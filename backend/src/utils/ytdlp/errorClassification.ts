@@ -105,6 +105,12 @@ const URL_QUERY_OR_FRAGMENT_PATTERN = /(:\/\/[^\s?#]*)[?#]\S*/g;
 const URL_PARSE_FAILURE_PATTERN =
   /failed to parse:|not a valid (?:host|port)|could not be cast to integer|nonnumeric port|invalid (?:ipv6 )?url|port out of range/i;
 
+// HTTP traffic that `--print-traffic` dumps untagged (`send: b'GET ...'`,
+// `reply: ...`, `header: ...`), or any line carrying a cookie or authorization
+// header, which can hold a session.
+const HTTP_TRAFFIC_PATTERN =
+  /^(?:send|reply|header):|\b(?:set-)?cookie:|\b(?:proxy-)?authorization:/i;
+
 // A terminal escape sequence (CSI, OSC or a two-character one). With `--color
 // stderr:always` yt-dlp colours its output, so a line can start with one
 // before its `ERROR:` or `[debug]`.
@@ -144,14 +150,15 @@ function proxiesInUse(proxy: unknown): unknown[] {
 /**
  * A stderr line with every URL's query string and fragment cut off, or null
  * when it is empty, carries a credential (such as a proxy URL) or a local
- * path, or reports a malformed URL.
+ * path, reports a malformed URL, or is HTTP traffic.
  */
 function sanitizeStderrLine(line: string): string | null {
   const sanitized = line.replace(URL_QUERY_OR_FRAGMENT_PATTERN, "$1").trim();
   return sanitized &&
     redactSensitive(sanitized) === sanitized &&
     !LOCAL_PATH_PATTERN.test(sanitized) &&
-    !URL_PARSE_FAILURE_PATTERN.test(sanitized)
+    !URL_PARSE_FAILURE_PATTERN.test(sanitized) &&
+    !HTTP_TRAFFIC_PATTERN.test(sanitized)
     ? sanitized
     : null;
 }

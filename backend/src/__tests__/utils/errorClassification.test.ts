@@ -309,6 +309,26 @@ describe("getYtDlpFailureDetails", () => {
     );
   });
 
+  it("leaves out HTTP traffic and cookie or authorization headers (--print-traffic)", () => {
+    const stderr =
+      "send: b'GET /watch HTTP/1.1\\r\\nHost: www.youtube.com\\r\\nCookie: SID=abc123\\r\\n\\r\\n'\n" +
+      "reply: 'HTTP/1.1 403 Forbidden\\r\\n'\n" +
+      "header: Set-Cookie: YSC=xyz; path=/\n" +
+      "WARNING: request sent with Authorization: Bearer token123\n" +
+      "ERROR: [youtube] abc: Video unavailable\n";
+
+    expect(getYtDlpFailureDetails(stderr)).toBe(
+      "ERROR: [youtube] abc: Video unavailable"
+    );
+    expect(
+      getYtDlpFailureReason("ERROR: Unable to download: Cookie: SID=abc123\n")
+    ).toBeNull();
+    // The plural is ordinary wording.
+    expect(
+      getYtDlpFailureReason("ERROR: [youtube] abc: Sign in to confirm. Use --cookies-from-browser or --cookies for the authentication\n")
+    ).toBe("Sign in to confirm. Use --cookies-from-browser or --cookies for the authentication");
+  });
+
   it("removes terminal colours before reading the lines (--color stderr:always)", () => {
     const stderr =
       "\u001b[0;34m[debug]\u001b[0m Command-line config: ['--password', 's3cret']\n" +
