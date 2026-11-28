@@ -176,6 +176,14 @@ describe("getYtDlpFailureReason", () => {
         "ERROR: unable to open for writing: Permission denied: '/ media/alice/video.mp4'\n"
       )
     ).toBeNull();
+    // yt-dlp hands FFmpeg its paths as `file:` URLs.
+    for (const line of [
+      "ERROR: Error opening output file:/home/alice/videos/clip.temp.mp4: Permission denied",
+      "ERROR: Error opening output file:///home/alice/videos/clip.temp.mp4",
+      "ERROR: Error opening output FILE:C:\\Users\\alice\\clip.temp.mp4",
+    ]) {
+      expect(getYtDlpFailureReason(`${line}\n`)).toBeNull();
+    }
   });
 
   it("keeps a line with a slash between words", () => {
@@ -241,9 +249,15 @@ describe("getYtDlpFailureReason", () => {
     );
   });
 
-  it("drops a line that would be read as a cancellation", () => {
+  it("drops a line that would be read as a cancellation or a paused task", () => {
     expect(
       getYtDlpFailureReason("ERROR: [twitch] abc: This stream was cancelled\n")
+    ).toBeNull();
+    expect(
+      getYtDlpFailureReason("ERROR: [vimeo] abc: This account is not active\n")
+    ).toBeNull();
+    expect(
+      getYtDlpFailureReason("ERROR: [twitch] abc: The stream is paused\n")
     ).toBeNull();
   });
 });
@@ -283,6 +297,7 @@ describe("getYtDlpFailureDetails", () => {
       "[debug] Command-line config: ['--cookies', 'cookies.txt', '--embed-thumbnail']\n" +
       "[download] Destination: /app/uploads/videos/video.mp4\n" +
       "  File \"/usr/lib/python3/site-packages/yt_dlp/YoutubeDL.py\", line 1\n" +
+      "Error opening output file:/home/alice/videos/clip.temp.mp4: Permission denied\n" +
       "ERROR: Unable to connect to proxy http://alice:s3cret@proxy.example:8080\n" +
       "ERROR: [youtube] abc: Video unavailable\n";
 

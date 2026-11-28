@@ -77,6 +77,10 @@ export function isHttpForbiddenError(error: unknown): boolean {
 /** Longest yt-dlp reason kept in a failure message. */
 const MAX_FAILURE_REASON_LENGTH = 300;
 
+// Wording the continuous download task processor reads as its task being
+// paused or stopped rather than as a failed download.
+const PAUSE_WORDING_PATTERN = /not active|paused/i;
+
 /** Most stderr lines, and longest text, kept as a failure's details. */
 const MAX_FAILURE_DETAILS_LINES = 30;
 const MAX_FAILURE_DETAILS_LENGTH = 3000;
@@ -84,9 +88,10 @@ const MAX_FAILURE_DETAILS_LENGTH = 3000;
 // A local absolute path (POSIX, Windows drive or UNC), such as the cookies file
 // or an output path, in any script. A quoted one may start with anything; an
 // unquoted one must not start with a space, so prose like "audio / video"
-// doesn't count. The slashes of a URL never start a token, so URLs don't match.
+// doesn't count. The slashes of a URL never start a token, so URLs don't match,
+// except a `file:` one, which is how yt-dlp hands FFmpeg its paths.
 const LOCAL_PATH_PATTERN =
-  /['"](?:\\\\|\/)|(?:^|[\s(=[])(?:\\\\|\/)(?=[^\s/\\'"])|\b[A-Za-z]:[\\/]/;
+  /['"](?:\\\\|\/)|(?:^|[\s(=[])(?:\\\\|\/)(?=[^\s/\\'"])|\b[A-Za-z]:[\\/]|\bfile:[\\/]/i;
 
 // A URL's query string or fragment, through to the next space. Either can carry
 // a signature or token under a name redactSensitive doesn't know, such as in a
@@ -149,8 +154,9 @@ function sanitizeStderrLine(line: string): string | null {
  * The reason is stored in download history and shown to the user, so every
  * URL's query string and fragment are cut off, and a line that carries a
  * credential (such as a proxy URL) or a local path is dropped rather than
- * redacted. So is one that would read as a cancellation, since
- * isAnyCancellationError matches on message text. No line is used at all when
+ * redacted. So is one that would read as a cancellation or a paused task, since
+ * isAnyCancellationError and the task processor match on message text. No line
+ * is used at all when
  * a proxy the run can use has ambiguous credentials: `proxy`, or the inherited
  * proxy environment when `proxy` is unset. Returns null when no usable line is
  * left.
@@ -170,7 +176,13 @@ export function getYtDlpFailureReason(
   const reason = sanitizeStderrLine(
     errorLine.replace(/^ERROR:\s*(?:\[[^\]]+\]\s*(?:[^\s:]+:\s+)?)?/, "")
   );
-  if (!reason || isAnyCancellationError(new Error(reason))) return null;
+  if (
+    !reason ||
+    isAnyCancellationError(new Error(reason)) ||
+    PAUSE_WORDING_PATTERN.test(reason)
+  ) {
+    return null;
+  }
 
   return reason.length <= MAX_FAILURE_REASON_LENGTH
     ? reason
