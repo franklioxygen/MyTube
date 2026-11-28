@@ -1045,6 +1045,7 @@ export const zh = {
   cancelRetry: "取消重试",
   retryScheduledFor: "计划重试时间",
   retryAttemptProgress: "第 {current} 次重试，共 {total} 次",
+  downloadErrorDetails: "yt-dlp 输出",
   missingEpisodes: "缺少分集",
   missingVideos: "缺少视频",
   incompleteDownloadVideoGap: "视频缺失 {seconds} 秒，位置：{positions}",

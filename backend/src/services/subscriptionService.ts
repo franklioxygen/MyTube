@@ -23,7 +23,10 @@ import {
 import { logger } from "../utils/logger";
 import { getBilibiliAuthorId } from "../utils/bilibiliAuthor";
 import { runWithConcurrencyLimit } from "../utils/concurrency";
-import { isMembersOnlyError } from "../utils/ytdlp/errorClassification";
+import {
+  getYtDlpErrorDetails,
+  isMembersOnlyError,
+} from "../utils/ytdlp/errorClassification";
 import { getEffectiveUserYtDlpConfig } from "../utils/ytDlpUtils";
 import { resolveDownloadAudioMode } from "./downloaders/ytdlp/ytdlpConfig";
 import downloadManager from "./downloadManager";
@@ -1011,6 +1014,7 @@ export class SubscriptionService {
               finishedAt: Date.now(),
               status: "failed",
               error: errorMessage,
+              errorDetails: getYtDlpErrorDetails(downloadError),
               subscriptionId: sub.id,
               sourceCollectionName: sub.subscriptionType === "playlist" ? sub.playlistTitle : undefined,
               platform:
@@ -1196,6 +1200,7 @@ export class SubscriptionService {
               finishedAt: Date.now(),
               status: "failed",
               error: errorMessage,
+              errorDetails: getYtDlpErrorDetails(downloadError),
               subscriptionId: sub.id,
               sourceCollectionName: sub.subscriptionType === "playlist" ? sub.playlistTitle : undefined,
               platform:

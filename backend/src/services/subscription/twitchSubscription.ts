@@ -8,6 +8,7 @@ import {
   normalizeTwitchChannelUrl,
 } from "../../utils/helpers";
 import { logger } from "../../utils/logger";
+import { getYtDlpErrorDetails } from "../../utils/ytdlp/errorClassification";
 import { downloadYouTubeVideo } from "../downloadService";
 import {
   getTwitchChannelVideos,
@@ -443,6 +444,7 @@ export async function processTwitchSubscriptionVideos(
         finishedAt: Date.now(),
         status: "failed",
         error: errorMessage,
+        errorDetails: getYtDlpErrorDetails(downloadError),
         subscriptionId: sub.id,
         platform: platformFromUrl(video.url),
         sourceKind: "subscription",

@@ -1116,6 +1116,7 @@ export const de = {
   cancelRetry: "Wiederholung abbrechen",
   retryScheduledFor: "Wiederholung geplant für",
   retryAttemptProgress: "Wiederholung {current} von {total}",
+  downloadErrorDetails: "yt-dlp-Ausgabe",
   missingEpisodes: "Fehlende Folgen",
   missingVideos: "Fehlende Videos",
   incompleteDownloadVideoGap: "Video: {seconds} s fehlen bei {positions}",

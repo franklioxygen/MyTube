@@ -11,7 +11,7 @@ UPDATE_KEY_LIST=1 npx vitest run src/utils/locales/__tests__/localeParity.test.t
 
 This list is intentionally unnumbered. When new keys are inserted, only the local section order changes.
 
-Total keys: 1627
+Total keys: 1628
 
 ## Summary
 
@@ -40,7 +40,7 @@ Total keys: 1627
 | Video Card | 9 | `unknownDate` | `weeksAgo` |
 | Upload Modal | 19 | `selectVideoFile` | `thumbnailUploaded` |
 | Bilibili Modal | 22 | `bilibiliCollectionDetected` | `waitingInQueue` |
-| Downloads | 36 | `downloads` | `incompleteDownloadFragments` |
+| Downloads | 37 | `downloads` | `incompleteDownloadFragments` |
 | Snackbar Messages | 22 | `videoDownloading` | `subtitleDeleted` |
 | Batch Download | 6 | `batchDownload` | `addBatchTasks` |
 | Subscriptions | 78 | `subscribeToAuthor` | `clear` |
@@ -1053,6 +1053,7 @@ Total keys: 1627
 | `cancelRetry` |
 | `retryScheduledFor` |
 | `retryAttemptProgress` |
+| `downloadErrorDetails` |
 | `missingEpisodes` |
 | `missingVideos` |
 | `incompleteDownloadVideoGap` |

@@ -1,0 +1,1 @@
+ALTER TABLE `download_history` ADD `error_details` text;

@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  getYtDlpErrorDetails,
+  getYtDlpFailureDetails,
   getYtDlpFailureReason,
   isMembersOnlyError,
 } from "../../utils/ytdlp/errorClassification";
@@ -225,5 +227,115 @@ describe("getYtDlpFailureReason", () => {
     expect(
       getYtDlpFailureReason("ERROR: [twitch] abc: This stream was cancelled\n")
     ).toBeNull();
+  });
+});
+
+describe("getYtDlpFailureDetails", () => {
+  // Without a proxy argument the inherited *_proxy variables are checked, so
+  // clear any this test process inherited.
+  beforeEach(() => {
+    for (const name of Object.keys(process.env)) {
+      if (/_proxy$/i.test(name) && !/^no_proxy$/i.test(name)) {
+        vi.stubEnv(name, "");
+      }
+    }
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("keeps every line that is safe to show, with URL queries cut", () => {
+    const stderr =
+      "WARNING: [youtube] abc: Some formats are missing\n" +
+      "[download]  45.0% of 10.00MiB\r" +
+      "ERROR: [generic] '# 嵌入视频封面' is not a valid URL\n" +
+      "ERROR: Unsupported URL: https://cdn.example/video.mp4?Signature=abc123\n";
+
+    expect(getYtDlpFailureDetails(stderr)).toBe(
+      "WARNING: [youtube] abc: Some formats are missing\n" +
+        "[download]  45.0% of 10.00MiB\n" +
+        "ERROR: [generic] '# 嵌入视频封面' is not a valid URL\n" +
+        "ERROR: Unsupported URL: https://cdn.example/video.mp4"
+    );
+  });
+
+  it("leaves out lines with a credential, a local path or debug output", () => {
+    const stderr =
+      "[debug] Command-line config: ['--cookies', 'cookies.txt', '--embed-thumbnail']\n" +
+      "[download] Destination: /app/uploads/videos/video.mp4\n" +
+      "  File \"/usr/lib/python3/site-packages/yt_dlp/YoutubeDL.py\", line 1\n" +
+      "ERROR: Unable to connect to proxy http://alice:s3cret@proxy.example:8080\n" +
+      "ERROR: [youtube] abc: Video unavailable\n";
+
+    expect(getYtDlpFailureDetails(stderr)).toBe(
+      "ERROR: [youtube] abc: Video unavailable"
+    );
+  });
+
+  it("keeps nothing when the proxy's credentials would be split by a parser", () => {
+    expect(
+      getYtDlpFailureDetails(
+        "ERROR: [youtube] abc: Video unavailable\n",
+        "http://alice:pa#ss@proxy.example:8080"
+      )
+    ).toBeNull();
+    vi.stubEnv("ALL_PROXY", "http://alice:pa/ss@proxy.example:8080");
+    expect(
+      getYtDlpFailureDetails("ERROR: [youtube] abc: Video unavailable\n")
+    ).toBeNull();
+  });
+
+  it("keeps the last 30 lines and at most 3000 characters", () => {
+    const manyLines = Array.from({ length: 40 }, (_, i) => `line ${i}`).join("\n");
+    expect(getYtDlpFailureDetails(manyLines)?.split("\n")).toEqual(
+      Array.from({ length: 30 }, (_, i) => `line ${i + 10}`)
+    );
+
+    const details = getYtDlpFailureDetails(`ERROR: ${"x".repeat(5000)}\nlast line\n`);
+    expect(details).toHaveLength(3000);
+    expect(details?.startsWith("…")).toBe(true);
+    expect(details?.endsWith("\nlast line")).toBe(true);
+  });
+
+  it("returns null when no line is left", () => {
+    expect(getYtDlpFailureDetails("")).toBeNull();
+    expect(getYtDlpFailureDetails("[debug] yt-dlp version 2026.11.23\n\n")).toBeNull();
+  });
+});
+
+describe("getYtDlpErrorDetails", () => {
+  const failure = () =>
+    new YtDlpExecutionError("Video unavailable", {
+      stderr: "ERROR: [youtube] abc: Video unavailable\n",
+      code: 1,
+      details: "ERROR: [youtube] abc: Video unavailable",
+    });
+
+  it("reads the details of a yt-dlp failure, also when it is wrapped", () => {
+    expect(getYtDlpErrorDetails(failure())).toBe(
+      "ERROR: [youtube] abc: Video unavailable"
+    );
+    expect(
+      getYtDlpErrorDetails(
+        Object.assign(new Error("Download failed"), { cause: failure() })
+      )
+    ).toBe("ERROR: [youtube] abc: Video unavailable");
+    expect(
+      getYtDlpErrorDetails(
+        Object.assign(new Error("Download failed"), { originalError: failure() })
+      )
+    ).toBe("ERROR: [youtube] abc: Video unavailable");
+  });
+
+  it("ignores other errors and a yt-dlp failure without details", () => {
+    expect(getYtDlpErrorDetails(undefined)).toBeUndefined();
+    expect(getYtDlpErrorDetails("boom")).toBeUndefined();
+    expect(
+      getYtDlpErrorDetails(Object.assign(new Error("other"), { details: "x" }))
+    ).toBeUndefined();
+    expect(
+      getYtDlpErrorDetails(new YtDlpExecutionError("yt-dlp process cancelled"))
+    ).toBeUndefined();
   });
 });

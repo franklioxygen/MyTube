@@ -7,6 +7,7 @@ import {
 } from "../downloadService";
 import { platformFromUrl } from "../statistics";
 import { getEffectiveUserYtDlpConfig } from "../../utils/ytDlpUtils";
+import { getYtDlpErrorDetails } from "../../utils/ytdlp/errorClassification";
 import { resolveDownloadAudioMode } from "../downloaders/ytdlp/ytdlpConfig";
 import { DownloadResult } from "../downloaders/bilibili/types";
 import { stripChannelSuffixFromPlaylistName } from "../filenameTemplate/sourceNaming";
@@ -364,6 +365,7 @@ export class TaskProcessor {
           status: "failed",
           sourceCollectionName: task.playlistName,
           error: downloadErrorMessage || "Download failed",
+          errorDetails: getYtDlpErrorDetails(downloadError),
           taskId: task.id,
           subscriptionId: task.subscriptionId,
           platform: platformFromUrl(videoUrl),

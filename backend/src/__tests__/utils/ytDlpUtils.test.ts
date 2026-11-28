@@ -1670,6 +1670,7 @@ describe("ytDlpUtils", () => {
       await expect(promise).rejects.toMatchObject({
         message: "Video unavailable",
         code: 1,
+        details: "ERROR: [generic] video: Video unavailable",
       });
     });
 
@@ -2171,6 +2172,7 @@ describe("ytDlpUtils", () => {
           "The uploader has not made this video available in your country",
         code: 1,
         stderr: geoBlockedStderr,
+        details: geoBlockedStderr.trimEnd(),
       });
     });
 
@@ -2194,6 +2196,7 @@ describe("ytDlpUtils", () => {
         message: "yt-dlp process exited with code 1",
       });
       expect((error as Error).message).not.toContain("s3cret");
+      expect((error as { details?: string }).details).toBeUndefined();
     });
 
     it("should keep the exit code when the proxy's credentials would be split", async () => {

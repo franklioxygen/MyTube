@@ -1100,6 +1100,7 @@ export const ru = {
   cancelRetry: "Отменить повтор",
   retryScheduledFor: "Повтор запланирован на",
   retryAttemptProgress: "Повтор {current} из {total}",
+  downloadErrorDetails: "Вывод yt-dlp",
   missingEpisodes: "Отсутствующие эпизоды",
   missingVideos: "Отсутствующие видео",
   incompleteDownloadVideoGap: "Видео: пропущено {seconds} с на {positions}",

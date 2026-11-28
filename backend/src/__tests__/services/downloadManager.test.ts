@@ -590,6 +590,35 @@ describe('DownloadManager', () => {
       }
     });
 
+    it("stores a yt-dlp failure's sanitized details on the failed row (issue #561)", async () => {
+      const failure = Object.assign(new Error('Video unavailable'), {
+        name: 'YtDlpExecutionError',
+        details: 'ERROR: [generic] video: Video unavailable',
+      });
+      const mockDownloadFn = vi.fn().mockRejectedValue(failure);
+      (storageService.getSettings as any).mockReturnValue({ autoRetryEnabled: false });
+
+      await expect(
+        downloadManager.addDownload(
+          mockDownloadFn,
+          'manual-details-1',
+          'Unavailable Video',
+          'https://example.com/video',
+          'generic',
+          { sourceKind: 'manual' },
+        ),
+      ).rejects.toThrow('Video unavailable');
+
+      expect(storageService.addDownloadHistoryItem).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: 'manual-details-1',
+          status: 'failed',
+          error: 'Video unavailable',
+          errorDetails: 'ERROR: [generic] video: Video unavailable',
+        }),
+      );
+    });
+
     it('fires task_fail and records a failed row for a manual members-only download with retry disabled (PR #395 review)', async () => {
       const telegram = await import('../../services/telegramService');
       const mockDownloadFn = vi.fn().mockRejectedValue(membersOnlyError());

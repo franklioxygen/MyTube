@@ -1158,6 +1158,20 @@ export function migrateColumnsAndTables(): void {
       downloadHistoryColumns.push("media_type");
     }
 
+    // Sanitized yt-dlp stderr for failed rows (issue #561).
+    if (!downloadHistoryColumns.includes("error_details")) {
+      logger.info(
+        "Migrating database: Adding error_details column to download_history table..."
+      );
+      sqlite
+        .prepare("ALTER TABLE download_history ADD COLUMN error_details TEXT")
+        .run();
+      logger.info(
+        "Migration successful: error_details added to download_history."
+      );
+      downloadHistoryColumns.push("error_details");
+    }
+
     if (
       downloadHistoryColumns.includes("subscription_id") &&
       downloadHistoryColumns.includes("status") &&

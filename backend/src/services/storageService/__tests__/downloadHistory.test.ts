@@ -87,6 +87,50 @@ describe("downloadHistory", () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 
+  it("stores a failure's error details and reads them back", () => {
+    const run = vi.fn();
+    const onConflictDoUpdate = vi.fn(() => ({ run }));
+    const values = vi.fn(() => ({ onConflictDoUpdate }));
+    vi.mocked(db.insert).mockReturnValue({ values } as any);
+
+    addDownloadHistoryItem({
+      id: "h3",
+      title: "Broken",
+      status: "failed",
+      finishedAt: 1,
+      error: "Video unavailable",
+      errorDetails: "ERROR: [generic] video: Video unavailable",
+    });
+    // A later row without details, such as a successful retry, clears them.
+    addDownloadHistoryItem({ id: "h3", title: "Done", status: "success", finishedAt: 2 });
+
+    expect(values).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        errorDetails: "ERROR: [generic] video: Video unavailable",
+      })
+    );
+    expect(values).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ errorDetails: null })
+    );
+
+    const get = vi.fn().mockReturnValue({
+      id: "h3",
+      title: "Broken",
+      status: "failed",
+      finishedAt: 1,
+      errorDetails: "ERROR: [generic] video: Video unavailable",
+    });
+    const where = vi.fn(() => ({ get }));
+    const from = vi.fn(() => ({ where }));
+    vi.mocked(db.select).mockReturnValue({ from } as any);
+
+    expect(getDownloadHistoryItem("h3")?.errorDetails).toBe(
+      "ERROR: [generic] video: Video unavailable"
+    );
+  });
+
   it("swallows add history errors and logs", () => {
     vi.mocked(db.insert).mockImplementation(() => {
       throw new Error("insert failed");

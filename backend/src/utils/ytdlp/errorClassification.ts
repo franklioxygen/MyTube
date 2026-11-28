@@ -77,6 +77,10 @@ export function isHttpForbiddenError(error: unknown): boolean {
 /** Longest yt-dlp reason kept in a failure message. */
 const MAX_FAILURE_REASON_LENGTH = 300;
 
+/** Most stderr lines, and longest text, kept as a failure's details. */
+const MAX_FAILURE_DETAILS_LINES = 30;
+const MAX_FAILURE_DETAILS_LENGTH = 3000;
+
 // A local absolute path (POSIX, Windows drive or UNC), such as the cookies file
 // or an output path, in any script. A quoted one may start with anything; an
 // unquoted one must not start with a space, so prose like "audio / video"
@@ -115,6 +119,20 @@ function proxiesInUse(proxy: unknown): unknown[] {
 }
 
 /**
+ * A stderr line with every URL's query string and fragment cut off, or null
+ * when it is empty or carries a credential (such as a proxy URL) or a local
+ * path.
+ */
+function sanitizeStderrLine(line: string): string | null {
+  const sanitized = line.replace(URL_QUERY_OR_FRAGMENT_PATTERN, "$1").trim();
+  return sanitized &&
+    redactSensitive(sanitized) === sanitized &&
+    !LOCAL_PATH_PATTERN.test(sanitized)
+    ? sanitized
+    : null;
+}
+
+/**
  * yt-dlp's own reason for a failure: the last `ERROR:` line on stderr without
  * its `ERROR: [extractor] id:` prefix, capped in length. For a geo-blocked
  * video that is "The uploader has not made this video available in your
@@ -141,20 +159,64 @@ export function getYtDlpFailureReason(
     return null;
   }
 
-  const reason = errorLine
-    .replace(/^ERROR:\s*(?:\[[^\]]+\]\s*(?:[^\s:]+:\s+)?)?/, "")
-    .replace(URL_QUERY_OR_FRAGMENT_PATTERN, "$1")
-    .trim();
-  if (
-    !reason ||
-    redactSensitive(reason) !== reason ||
-    LOCAL_PATH_PATTERN.test(reason) ||
-    isAnyCancellationError(new Error(reason))
-  ) {
-    return null;
-  }
+  const reason = sanitizeStderrLine(
+    errorLine.replace(/^ERROR:\s*(?:\[[^\]]+\]\s*(?:[^\s:]+:\s+)?)?/, "")
+  );
+  if (!reason || isAnyCancellationError(new Error(reason))) return null;
 
   return reason.length <= MAX_FAILURE_REASON_LENGTH
     ? reason
     : `${reason.slice(0, MAX_FAILURE_REASON_LENGTH - 1).trimEnd()}…`;
+}
+
+/**
+ * yt-dlp's stderr as it can be stored with a failure and shown to the user
+ * (issue #561): its last lines, each cleaned as getYtDlpFailureReason cleans
+ * its reason. A line that can't be cleaned is left out, and so is every
+ * `[debug]` line, since verbose output echoes the whole command line and
+ * config. Nothing is kept when a proxy the run can use has ambiguous
+ * credentials. Returns null when no line is left.
+ */
+export function getYtDlpFailureDetails(
+  stderr: string,
+  proxy?: unknown
+): string | null {
+  if (proxiesInUse(proxy).some(hasAmbiguousProxyCredentials)) return null;
+
+  const details = stderr
+    .split(/[\r\n]+/)
+    .filter((line) => !line.startsWith("[debug]"))
+    .map(sanitizeStderrLine)
+    .filter((line): line is string => line !== null)
+    .slice(-MAX_FAILURE_DETAILS_LINES)
+    .join("\n");
+  if (!details) return null;
+
+  return details.length <= MAX_FAILURE_DETAILS_LENGTH
+    ? details
+    : `…${details.slice(-(MAX_FAILURE_DETAILS_LENGTH - 1))}`;
+}
+
+/**
+ * The details a yt-dlp failure carries (YtDlpExecutionError.details), looking
+ * through `cause` and `originalError` wrappers.
+ */
+export function getYtDlpErrorDetails(
+  error: unknown,
+  depth = 0
+): string | undefined {
+  if (error == null || typeof error !== "object" || depth > 3) return undefined;
+  const err = error as {
+    name?: unknown;
+    details?: unknown;
+    cause?: unknown;
+    originalError?: unknown;
+  };
+  if (err.name === "YtDlpExecutionError" && typeof err.details === "string") {
+    return err.details;
+  }
+  return (
+    getYtDlpErrorDetails(err.cause, depth + 1) ??
+    getYtDlpErrorDetails(err.originalError, depth + 1)
+  );
 }
