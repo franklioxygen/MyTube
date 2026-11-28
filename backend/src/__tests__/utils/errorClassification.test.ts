@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getYtDlpFailureReason,
   isMembersOnlyError,
@@ -71,6 +71,20 @@ describe("getYtDlpFailureReason", () => {
     "ERROR: [youtube] WTbGSD_UHZk: The uploader has not made this video available in your country\n" +
     "This video is available in Poland.\n" +
     "You might want to use a VPN or a proxy server (with --proxy) to workaround.\n";
+
+  // Without a proxy argument the inherited *_proxy variables are checked, so
+  // clear any this test process inherited.
+  beforeEach(() => {
+    for (const name of Object.keys(process.env)) {
+      if (/_proxy$/i.test(name) && !/^no_proxy$/i.test(name)) {
+        vi.stubEnv(name, "");
+      }
+    }
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
 
   it("returns the ERROR line without its prefix and extractor id", () => {
     expect(getYtDlpFailureReason(geoBlockedStderr)).toBe(
@@ -185,21 +199,17 @@ describe("getYtDlpFailureReason", () => {
   it("checks the inherited proxy environment when no proxy is passed", () => {
     const stderr = "ERROR: Failed to parse: 'alice:pa' is not a valid host or port\n";
     vi.stubEnv("https_proxy", "http://alice:pa#ss@proxy.example:8080");
-    try {
-      expect(getYtDlpFailureReason(stderr)).toBeNull();
-      expect(getYtDlpFailureReason(stderr, null)).toBeNull();
-      // An explicit --proxy replaces the environment, as it does for yt-dlp.
-      expect(getYtDlpFailureReason(geoBlockedStderr, "")).toBe(
-        "The uploader has not made this video available in your country"
-      );
-      vi.stubEnv("https_proxy", "http://alice:s3cret@proxy.example:8080");
-      vi.stubEnv("NO_PROXY", "a/b@c");
-      expect(getYtDlpFailureReason(geoBlockedStderr)).toBe(
-        "The uploader has not made this video available in your country"
-      );
-    } finally {
-      vi.unstubAllEnvs();
-    }
+    expect(getYtDlpFailureReason(stderr)).toBeNull();
+    expect(getYtDlpFailureReason(stderr, null)).toBeNull();
+    // An explicit --proxy replaces the environment, as it does for yt-dlp.
+    expect(getYtDlpFailureReason(geoBlockedStderr, "")).toBe(
+      "The uploader has not made this video available in your country"
+    );
+    vi.stubEnv("https_proxy", "http://alice:s3cret@proxy.example:8080");
+    vi.stubEnv("NO_PROXY", "a/b@c");
+    expect(getYtDlpFailureReason(geoBlockedStderr)).toBe(
+      "The uploader has not made this video available in your country"
+    );
   });
 
   it("keeps a line whose only slashes belong to URLs", () => {

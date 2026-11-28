@@ -339,10 +339,18 @@ describe("ytDlpUtils", () => {
     process.env.YT_DLP_PATH = "yt-dlp";
     delete process.env.YT_DLP_JS_RUNTIME;
     delete process.env.PYTHONPATH;
+    // A failure reason is dropped when an inherited *_proxy variable has
+    // ambiguous credentials, so clear any this test process inherited.
+    for (const name of Object.keys(process.env)) {
+      if (/_proxy$/i.test(name) && !/^no_proxy$/i.test(name)) {
+        vi.stubEnv(name, "");
+      }
+    }
   });
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllEnvs();
     if (originalYtDlpPath === undefined) {
       delete process.env.YT_DLP_PATH;
     } else {
