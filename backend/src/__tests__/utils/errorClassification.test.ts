@@ -198,6 +198,24 @@ describe("getYtDlpFailureReason", () => {
     );
   });
 
+  it("drops a URL parser's complaint, whatever set the proxy", () => {
+    // Such as a proxy from yt-dlp's own config file, which is never passed in.
+    for (const line of [
+      "ERROR: Failed to parse: 'alice:pa' is not a valid host or port",
+      "ERROR: Unable to download webpage: Port could not be cast to integer value as 'pa'",
+      "ERROR: Unable to download webpage: nonnumeric port: 'pa'",
+    ]) {
+      expect(getYtDlpFailureReason(`${line}\n`)).toBeNull();
+      expect(getYtDlpFailureDetails(`${line}\nERROR: [youtube] abc: Video unavailable\n`)).toBe(
+        "ERROR: [youtube] abc: Video unavailable"
+      );
+    }
+    // A bad video URL is not a parser's complaint about a host or port.
+    expect(
+      getYtDlpFailureReason("ERROR: [generic] '# 嵌入视频封面' is not a valid URL\n")
+    ).toBe("'# 嵌入视频封面' is not a valid URL");
+  });
+
   it("checks the inherited proxy environment when no proxy is passed", () => {
     const stderr = "ERROR: Failed to parse: 'alice:pa' is not a valid host or port\n";
     vi.stubEnv("https_proxy", "http://alice:pa#ss@proxy.example:8080");

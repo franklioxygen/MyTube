@@ -93,6 +93,13 @@ const LOCAL_PATH_PATTERN =
 // signed CDN URL or a share link's `#key`.
 const URL_QUERY_OR_FRAGMENT_PATTERN = /(:\/\/[^\s?#]*)[?#]\S*/g;
 
+// A URL parser's complaint about a malformed host or port. It can quote a piece
+// of a proxy's credentials that the parser split in the wrong place, such as
+// `'alice:pa'`, and the proxy may come from yt-dlp's own config files, which
+// hasAmbiguousProxyCredentials never sees.
+const URL_PARSE_FAILURE_PATTERN =
+  /failed to parse|not a valid (?:host|port)|could not be cast to integer|nonnumeric port|invalid (?:ipv6 )?url|port out of range/i;
+
 /**
  * Whether the proxy's credentials hold a character that ends a URL's userinfo
  * early (`/`, `?`, `#`, `@` or a space). A parser then splits them in the wrong
@@ -120,14 +127,15 @@ function proxiesInUse(proxy: unknown): unknown[] {
 
 /**
  * A stderr line with every URL's query string and fragment cut off, or null
- * when it is empty or carries a credential (such as a proxy URL) or a local
- * path.
+ * when it is empty, carries a credential (such as a proxy URL) or a local
+ * path, or reports a malformed URL.
  */
 function sanitizeStderrLine(line: string): string | null {
   const sanitized = line.replace(URL_QUERY_OR_FRAGMENT_PATTERN, "$1").trim();
   return sanitized &&
     redactSensitive(sanitized) === sanitized &&
-    !LOCAL_PATH_PATTERN.test(sanitized)
+    !LOCAL_PATH_PATTERN.test(sanitized) &&
+    !URL_PARSE_FAILURE_PATTERN.test(sanitized)
     ? sanitized
     : null;
 }
