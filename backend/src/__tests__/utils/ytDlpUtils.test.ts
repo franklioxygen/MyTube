@@ -513,6 +513,40 @@ describe("ytDlpUtils", () => {
       });
     });
 
+    it("should drop a comment after an option (issue #561)", () => {
+      const config = `
+        --sub-langs "(ai-)?en(-orig)?, (ai-)?zh(-Han[st])?, zh-CN"  # 英文、中文
+        --write-auto-subs  # 建议手动开启
+        --embed-subs # 将字幕嵌入文件
+        --embed-thumbnail\t# 嵌入视频封面
+        -f best # short option
+        # --convert-subs ass  # 转ass格式
+        --remote-components ejs:github
+      `;
+
+      expect(parseYtDlpConfig(config)).toEqual({
+        subLangs: "(ai-)?en(-orig)?, (ai-)?zh(-Han[st])?, zh-CN",
+        writeAutoSubs: true,
+        embedSubs: true,
+        embedThumbnail: true,
+        f: "best",
+        remoteComponents: "ejs:github",
+      });
+    });
+
+    it("should keep a # inside quotes or a word", () => {
+      expect(
+        parseYtDlpConfig(
+          `--output "%(title)s #%(id)s.%(ext)s"\n--format 'best # 1'\n--referer https://example.com/a#b\n--match-filter "title ~= \\"a\\" # x"`
+        )
+      ).toEqual({
+        output: "%(title)s #%(id)s.%(ext)s",
+        format: "best # 1",
+        referer: "https://example.com/a#b",
+        matchFilter: 'title ~= \\"a\\" # x',
+      });
+    });
+
     it("should return empty object for empty input", () => {
       expect(parseYtDlpConfig("")).toEqual({});
       expect(parseYtDlpConfig(undefined as unknown as string)).toEqual({});

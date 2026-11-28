@@ -4,6 +4,28 @@ import { isYouTubeUrl } from "../helpers";
 import { logger } from "../logger";
 
 /**
+ * The line without its comment. As in yt-dlp's own config files, a comment
+ * starts at a `#` that begins a word outside quotes, so `--embed-subs  # note`
+ * is just the flag (issue #561) while `"a # b"` and `a#b` stay values.
+ */
+function stripConfigComment(line: string): string {
+  let quote: string | null = null;
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i];
+    if (char === "\\" && quote !== "'") {
+      i++;
+    } else if (quote) {
+      if (char === quote) quote = null;
+    } else if (char === '"' || char === "'") {
+      quote = char;
+    } else if (char === "#" && (i === 0 || /\s/.test(line[i - 1]))) {
+      return line.slice(0, i).trimEnd();
+    }
+  }
+  return line;
+}
+
+/**
  * Parse yt-dlp configuration text into flags object
  * Supports standard yt-dlp config file format (one option per line, # for comments)
  */
@@ -17,10 +39,10 @@ export function parseYtDlpConfig(configText: string): Record<string, any> {
   const lines = configText.split("\n");
 
   for (const rawLine of lines) {
-    const line = rawLine.trim();
+    const line = stripConfigComment(rawLine.trim());
 
     // Skip empty lines and comments
-    if (!line || line.startsWith("#")) {
+    if (!line) {
       continue;
     }
 
