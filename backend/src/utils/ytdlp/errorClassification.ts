@@ -103,6 +103,18 @@ function hasAmbiguousProxyCredentials(proxy: unknown): boolean {
 }
 
 /**
+ * The proxies a yt-dlp run can use: its `--proxy` when set, else every
+ * `*_proxy` variable it inherits from this process, which yt-dlp reads on its
+ * own (such as HTTPS_PROXY).
+ */
+function proxiesInUse(proxy: unknown): unknown[] {
+  if (proxy != null) return [proxy];
+  return Object.entries(process.env)
+    .filter(([name]) => /_proxy$/i.test(name) && !/^no_proxy$/i.test(name))
+    .map(([, value]) => value);
+}
+
+/**
  * yt-dlp's own reason for a failure: the last `ERROR:` line on stderr without
  * its `ERROR: [extractor] id:` prefix, capped in length. For a geo-blocked
  * video that is "The uploader has not made this video available in your
@@ -113,8 +125,9 @@ function hasAmbiguousProxyCredentials(proxy: unknown): boolean {
  * credential (such as a proxy URL) or a local path is dropped rather than
  * redacted. So is one that would read as a cancellation, since
  * isAnyCancellationError matches on message text. No line is used at all when
- * the run's `proxy` has ambiguous credentials. Returns null when no usable line
- * is left.
+ * a proxy the run can use has ambiguous credentials: `proxy`, or the inherited
+ * proxy environment when `proxy` is unset. Returns null when no usable line is
+ * left.
  */
 export function getYtDlpFailureReason(
   stderr: string,
@@ -124,7 +137,9 @@ export function getYtDlpFailureReason(
     .split(/[\r\n]+/)
     .filter((line) => line.startsWith("ERROR:"))
     .pop();
-  if (!errorLine || hasAmbiguousProxyCredentials(proxy)) return null;
+  if (!errorLine || proxiesInUse(proxy).some(hasAmbiguousProxyCredentials)) {
+    return null;
+  }
 
   const reason = errorLine
     .replace(/^ERROR:\s*(?:\[[^\]]+\]\s*(?:[^\s:]+:\s+)?)?/, "")
