@@ -218,10 +218,13 @@ describe("getYtDlpFailureReason", () => {
         "ERROR: [youtube] abc: Video unavailable"
       );
     }
-    // A bad video URL is not a parser's complaint about a host or port.
+    // A bad video URL or JSON is not a parser's complaint about a host or port.
     expect(
       getYtDlpFailureReason("ERROR: [generic] '# 嵌入视频封面' is not a valid URL\n")
     ).toBe("'# 嵌入视频封面' is not a valid URL");
+    expect(
+      getYtDlpFailureReason("ERROR: [youtube] abc: Failed to parse JSON (caused by JSONDecodeError)\n")
+    ).toBe("Failed to parse JSON (caused by JSONDecodeError)");
   });
 
   it("checks the inherited proxy environment when no proxy is passed", () => {
@@ -304,6 +307,17 @@ describe("getYtDlpFailureDetails", () => {
     expect(getYtDlpFailureDetails(stderr)).toBe(
       "ERROR: [youtube] abc: Video unavailable"
     );
+  });
+
+  it("removes terminal colours before reading the lines (--color stderr:always)", () => {
+    const stderr =
+      "\u001b[0;34m[debug]\u001b[0m Command-line config: ['--password', 's3cret']\n" +
+      "\u001b[0;31mERROR:\u001b[0m [youtube] abc: Video unavailable\n";
+
+    expect(getYtDlpFailureDetails(stderr)).toBe(
+      "ERROR: [youtube] abc: Video unavailable"
+    );
+    expect(getYtDlpFailureReason(stderr)).toBe("Video unavailable");
   });
 
   it("keeps nothing when the proxy's credentials would be split by a parser", () => {

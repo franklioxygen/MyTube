@@ -103,7 +103,18 @@ const URL_QUERY_OR_FRAGMENT_PATTERN = /(:\/\/[^\s?#]*)[?#]\S*/g;
 // `'alice:pa'`, and the proxy may come from yt-dlp's own config files, which
 // hasAmbiguousProxyCredentials never sees.
 const URL_PARSE_FAILURE_PATTERN =
-  /failed to parse|not a valid (?:host|port)|could not be cast to integer|nonnumeric port|invalid (?:ipv6 )?url|port out of range/i;
+  /failed to parse:|not a valid (?:host|port)|could not be cast to integer|nonnumeric port|invalid (?:ipv6 )?url|port out of range/i;
+
+// A terminal escape sequence (CSI, OSC or a two-character one). With `--color
+// stderr:always` yt-dlp colours its output, so a line can start with one
+// before its `ERROR:` or `[debug]`.
+const ANSI_ESCAPE_PATTERN =
+  /\u001b(?:\[[0-?]*[ -/]*[@-~]|\][^\u0007\u001b]*(?:\u0007|\u001b\\)|[@-Z\\-_])/g;
+
+/** stderr's lines, without terminal escape sequences. */
+function stderrLines(stderr: string): string[] {
+  return stderr.replace(ANSI_ESCAPE_PATTERN, "").split(/[\r\n]+/);
+}
 
 /**
  * Whether the proxy's credentials hold a character that ends a URL's userinfo
@@ -165,8 +176,7 @@ export function getYtDlpFailureReason(
   stderr: string,
   proxy?: unknown
 ): string | null {
-  const errorLine = stderr
-    .split(/[\r\n]+/)
+  const errorLine = stderrLines(stderr)
     .filter((line) => line.startsWith("ERROR:"))
     .pop();
   if (!errorLine || proxiesInUse(proxy).some(hasAmbiguousProxyCredentials)) {
@@ -203,9 +213,8 @@ export function getYtDlpFailureDetails(
 ): string | null {
   if (proxiesInUse(proxy).some(hasAmbiguousProxyCredentials)) return null;
 
-  const details = stderr
-    .split(/[\r\n]+/)
-    .filter((line) => !line.startsWith("[debug]"))
+  const details = stderrLines(stderr)
+    .filter((line) => !line.trimStart().startsWith("[debug]"))
     .map(sanitizeStderrLine)
     .filter((line): line is string => line !== null)
     .slice(-MAX_FAILURE_DETAILS_LINES)
