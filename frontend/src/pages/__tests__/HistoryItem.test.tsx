@@ -242,27 +242,6 @@ describe('HistoryItem', () => {
             renderHistoryItem({ status: 'success', error: undefined });
             expect(screen.queryByText(/Download failed/)).not.toBeInTheDocument();
         });
-
-        it('shows the yt-dlp output in a collapsed details section (issue #561)', () => {
-            const errorDetails =
-                "WARNING: [youtube] abc: Some formats are missing\nERROR: [youtube] abc: Video unavailable";
-            const { container } = renderHistoryItem({
-                status: 'failed',
-                error: 'Video unavailable',
-                errorDetails,
-            });
-
-            const details = container.querySelector('details');
-            expect(details).not.toBeNull();
-            expect(details).not.toHaveAttribute('open');
-            expect(screen.getByText('downloadErrorDetails').tagName).toBe('SUMMARY');
-            expect(container.querySelector('pre')?.textContent).toBe(errorDetails);
-        });
-
-        it('shows no details section without yt-dlp output', () => {
-            const { container } = renderHistoryItem({ status: 'failed', error: 'Download failed: 404' });
-            expect(container.querySelector('details')).toBeNull();
-        });
     });
 
     // --- Action buttons ---

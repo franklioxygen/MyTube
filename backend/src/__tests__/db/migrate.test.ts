@@ -12,7 +12,6 @@ const ensureGestureCredentialTableMock = vi.hoisted(() => vi.fn());
 const ensureAuthorProfilesTableMock = vi.hoisted(() => vi.fn());
 const ensureFederationTablesMock = vi.hoisted(() => vi.fn());
 const ensureVideoAutoTagsColumnMock = vi.hoisted(() => vi.fn());
-const ensureDownloadHistoryErrorDetailsColumnMock = vi.hoisted(() => vi.fn());
 const sqliteGetMock = vi.hoisted(() => vi.fn());
 const sqlitePrepareMock = vi.hoisted(() => vi.fn());
 const securityMocks = vi.hoisted(() => ({
@@ -75,7 +74,6 @@ vi.mock("../../services/storageService/migrations/schemaMigrations", () => ({
   ensureAuthorProfilesTable: ensureAuthorProfilesTableMock,
   ensureFederationTables: ensureFederationTablesMock,
   ensureVideoAutoTagsColumn: ensureVideoAutoTagsColumnMock,
-  ensureDownloadHistoryErrorDetailsColumn: ensureDownloadHistoryErrorDetailsColumnMock,
 }));
 
 describe("runMigrations", () => {
@@ -160,7 +158,6 @@ describe("runMigrations", () => {
     expect(ensureFederationTablesMock).toHaveBeenCalledTimes(1);
     // Import/restore never rerun the startup column checks.
     expect(ensureVideoAutoTagsColumnMock).toHaveBeenCalledTimes(1);
-    expect(ensureDownloadHistoryErrorDetailsColumnMock).toHaveBeenCalledTimes(1);
     expect(migrateLegacySharedVisitorPasswordMock).toHaveBeenCalledTimes(1);
     expect(runDataMigrationMock).not.toHaveBeenCalled();
   });

@@ -21,7 +21,6 @@ function mapDownloadHistoryRow(row: typeof downloadHistory.$inferSelect): Downlo
     mediaInfo: parseStoredMediaInfo(row.mediaInfo),
     sourceUrl: row.sourceUrl || undefined,
     error: row.error || undefined,
-    errorDetails: row.errorDetails || undefined,
     videoPath: row.videoPath || undefined,
     thumbnailPath: row.thumbnailPath || undefined,
     totalSize: row.totalSize || undefined,
@@ -65,7 +64,6 @@ export function addDownloadHistoryItem(item: DownloadHistoryItem): void {
       error: item.error ?? (item.status === "success" && item.incompleteDownloadNote
         ? JSON.stringify(item.incompleteDownloadNote)
         : null),
-      errorDetails: item.errorDetails ?? null,
       videoPath: item.videoPath ?? null,
       thumbnailPath: item.thumbnailPath ?? null,
       totalSize: item.totalSize ?? null,

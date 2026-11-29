@@ -40,7 +40,6 @@ export interface DownloadHistoryItem {
     finishedAt: number;
     status: 'success' | 'failed' | 'partial' | 'skipped' | 'deleted' | 'pending_retry';
     error?: string;
-    errorDetails?: string;
     videoPath?: string;
     thumbnailPath?: string;
     totalSize?: string;
@@ -287,31 +286,6 @@ export function HistoryItem({
                                 <Typography variant="caption" color="error" component="span">
                                     {errorKey ? t(errorKey) : item.error}
                                 </Typography>
-                            )}
-                            {item.errorDetails && (
-                                <Box component="details" sx={{ typography: 'caption', color: 'text.secondary' }}>
-                                    <Box component="summary" sx={{ cursor: 'pointer' }}>
-                                        {t('downloadErrorDetails')}
-                                    </Box>
-                                    <Box
-                                        component="pre"
-                                        sx={{
-                                            m: 0,
-                                            mt: 0.5,
-                                            p: 1,
-                                            maxHeight: 240,
-                                            overflow: 'auto',
-                                            borderRadius: 1,
-                                            bgcolor: 'action.hover',
-                                            fontFamily: 'monospace',
-                                            fontSize: '0.75rem',
-                                            whiteSpace: 'pre-wrap',
-                                            overflowWrap: 'anywhere',
-                                        }}
-                                    >
-                                        {item.errorDetails}
-                                    </Box>
-                                </Box>
                             )}
                             {retryGapSummary && (
                                 <Typography variant="caption" color="warning.main" component="span">

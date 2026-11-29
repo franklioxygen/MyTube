@@ -11,7 +11,6 @@ import { logger } from "../logger";
 import { ensureCookiesFileIsNormalized } from "./cookies";
 import {
   YOUTUBE_COOKIES_EXPIRED_MESSAGE,
-  getYtDlpFailureDetails,
   getYtDlpFailureReason,
   isHttpForbiddenError,
   isMembersOnlyError,
@@ -33,22 +32,15 @@ import { appendYouTubeJsRuntimeArg } from "./runtime";
 export class YtDlpExecutionError extends Error {
   readonly stderr?: string;
   readonly code?: string | number | null;
-  /** The stderr safe to store and show to the user (getYtDlpFailureDetails). */
-  readonly details?: string;
 
   constructor(
     message: string,
-    options: {
-      stderr?: string;
-      code?: string | number | null;
-      details?: string | null;
-    } = {}
+    options: { stderr?: string; code?: string | number | null } = {}
   ) {
     super(message);
     this.name = "YtDlpExecutionError";
     this.stderr = options.stderr;
     this.code = options.code;
-    this.details = options.details ?? undefined;
   }
 }
 
@@ -220,11 +212,7 @@ async function executeYtDlpJsonWithRelease(
         reject(
           new YtDlpExecutionError(
             exitCodeMessage(stderr, code, effectiveFlags.proxy),
-            {
-              stderr,
-              code,
-              details: getYtDlpFailureDetails(stderr, effectiveFlags.proxy),
-            }
+            { stderr, code }
           )
         );
         return;
@@ -574,14 +562,7 @@ export function executeYtDlpSpawn(
                       : youtubeCookiesExpired
                         ? YOUTUBE_COOKIES_EXPIRED_MESSAGE
                         : exitCodeMessage(stderr, code, effectiveFlags.proxy),
-                    {
-                      stderr,
-                      code: signal || code,
-                      details: getYtDlpFailureDetails(
-                        stderr,
-                        effectiveFlags.proxy
-                      ),
-                    }
+                    { stderr, code: signal || code }
                   )
                 );
               }

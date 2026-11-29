@@ -1077,7 +1077,6 @@ export const ar = {
   cancelRetry: "إلغاء إعادة المحاولة",
   retryScheduledFor: "إعادة المحاولة مجدولة في",
   retryAttemptProgress: "إعادة المحاولة {current} من {total}",
-  downloadErrorDetails: "مخرجات yt-dlp",
   missingEpisodes: "الحلقات المفقودة",
   missingVideos: "مقاطع الفيديو المفقودة",
   incompleteDownloadVideoGap: "الفيديو: {seconds} ث مفقودة عند {positions}",

@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  getYtDlpErrorDetails,
-  getYtDlpFailureDetails,
   getYtDlpFailureReason,
   isMembersOnlyError,
 } from "../../utils/ytdlp/errorClassification";
@@ -214,9 +212,6 @@ describe("getYtDlpFailureReason", () => {
       "ERROR: Unable to download webpage: nonnumeric port: 'pa'",
     ]) {
       expect(getYtDlpFailureReason(`${line}\n`)).toBeNull();
-      expect(getYtDlpFailureDetails(`${line}\nERROR: [youtube] abc: Video unavailable\n`)).toBe(
-        "ERROR: [youtube] abc: Video unavailable"
-      );
     }
     // A bad video URL or JSON is not a parser's complaint about a host or port.
     expect(
@@ -263,65 +258,13 @@ describe("getYtDlpFailureReason", () => {
       getYtDlpFailureReason("ERROR: [twitch] abc: The stream is paused\n")
     ).toBeNull();
   });
-});
 
-describe("getYtDlpFailureDetails", () => {
-  // Without a proxy argument the inherited *_proxy variables are checked, so
-  // clear any this test process inherited.
-  beforeEach(() => {
-    for (const name of Object.keys(process.env)) {
-      if (/_proxy$/i.test(name) && !/^no_proxy$/i.test(name)) {
-        vi.stubEnv(name, "");
-      }
-    }
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
-  it("keeps every line that is safe to show, with URL queries cut", () => {
-    const stderr =
-      "WARNING: [youtube] abc: Some formats are missing\n" +
-      "[download]  45.0% of 10.00MiB\r" +
-      "ERROR: [generic] '# 嵌入视频封面' is not a valid URL\n" +
-      "ERROR: Unsupported URL: https://cdn.example/video.mp4?Signature=abc123\n";
-
-    expect(getYtDlpFailureDetails(stderr)).toBe(
-      "WARNING: [youtube] abc: Some formats are missing\n" +
-        "[download]  45.0% of 10.00MiB\n" +
-        "ERROR: [generic] '# 嵌入视频封面' is not a valid URL\n" +
-        "ERROR: Unsupported URL: https://cdn.example/video.mp4"
-    );
-  });
-
-  it("leaves out lines with a credential, a local path or debug output", () => {
-    const stderr =
-      "[debug] Command-line config: ['--cookies', 'cookies.txt', '--embed-thumbnail']\n" +
-      "[download] Destination: /app/uploads/videos/video.mp4\n" +
-      "  File \"/usr/lib/python3/site-packages/yt_dlp/YoutubeDL.py\", line 1\n" +
-      "Error opening output file:/home/alice/videos/clip.temp.mp4: Permission denied\n" +
-      "ERROR: Unable to connect to proxy http://alice:s3cret@proxy.example:8080\n" +
-      "ERROR: [youtube] abc: Video unavailable\n";
-
-    expect(getYtDlpFailureDetails(stderr)).toBe(
-      "ERROR: [youtube] abc: Video unavailable"
-    );
-  });
-
-  it("leaves out HTTP traffic and cookie or authorization headers (--print-traffic)", () => {
-    const stderr =
-      "send: b'GET /watch HTTP/1.1\\r\\nHost: www.youtube.com\\r\\nCookie: SID=abc123\\r\\n\\r\\n'\n" +
-      "reply: 'HTTP/1.1 403 Forbidden\\r\\n'\n" +
-      "header: Set-Cookie: YSC=xyz; path=/\n" +
-      "WARNING: request sent with Authorization: Bearer token123\n" +
-      "ERROR: [youtube] abc: Video unavailable\n";
-
-    expect(getYtDlpFailureDetails(stderr)).toBe(
-      "ERROR: [youtube] abc: Video unavailable"
-    );
+  it("drops a line with a cookie or authorization header", () => {
     expect(
       getYtDlpFailureReason("ERROR: Unable to download: Cookie: SID=abc123\n")
+    ).toBeNull();
+    expect(
+      getYtDlpFailureReason("ERROR: Request rejected (Proxy-Authorization: Basic YWxpY2U6czNjcmV0)\n")
     ).toBeNull();
     // The plural is ordinary wording.
     expect(
@@ -329,80 +272,9 @@ describe("getYtDlpFailureDetails", () => {
     ).toBe("Sign in to confirm. Use --cookies-from-browser or --cookies for the authentication");
   });
 
-  it("removes terminal colours before reading the lines (--color stderr:always)", () => {
-    const stderr =
-      "\u001b[0;34m[debug]\u001b[0m Command-line config: ['--password', 's3cret']\n" +
-      "\u001b[0;31mERROR:\u001b[0m [youtube] abc: Video unavailable\n";
-
-    expect(getYtDlpFailureDetails(stderr)).toBe(
-      "ERROR: [youtube] abc: Video unavailable"
-    );
-    expect(getYtDlpFailureReason(stderr)).toBe("Video unavailable");
-  });
-
-  it("keeps nothing when the proxy's credentials would be split by a parser", () => {
+  it("removes terminal colours before looking for the line (--color stderr:always)", () => {
     expect(
-      getYtDlpFailureDetails(
-        "ERROR: [youtube] abc: Video unavailable\n",
-        "http://alice:pa#ss@proxy.example:8080"
-      )
-    ).toBeNull();
-    vi.stubEnv("ALL_PROXY", "http://alice:pa/ss@proxy.example:8080");
-    expect(
-      getYtDlpFailureDetails("ERROR: [youtube] abc: Video unavailable\n")
-    ).toBeNull();
-  });
-
-  it("keeps the last 30 lines and at most 3000 characters", () => {
-    const manyLines = Array.from({ length: 40 }, (_, i) => `line ${i}`).join("\n");
-    expect(getYtDlpFailureDetails(manyLines)?.split("\n")).toEqual(
-      Array.from({ length: 30 }, (_, i) => `line ${i + 10}`)
-    );
-
-    const details = getYtDlpFailureDetails(`ERROR: ${"x".repeat(5000)}\nlast line\n`);
-    expect(details).toHaveLength(3000);
-    expect(details?.startsWith("…")).toBe(true);
-    expect(details?.endsWith("\nlast line")).toBe(true);
-  });
-
-  it("returns null when no line is left", () => {
-    expect(getYtDlpFailureDetails("")).toBeNull();
-    expect(getYtDlpFailureDetails("[debug] yt-dlp version 2026.11.23\n\n")).toBeNull();
-  });
-});
-
-describe("getYtDlpErrorDetails", () => {
-  const failure = () =>
-    new YtDlpExecutionError("Video unavailable", {
-      stderr: "ERROR: [youtube] abc: Video unavailable\n",
-      code: 1,
-      details: "ERROR: [youtube] abc: Video unavailable",
-    });
-
-  it("reads the details of a yt-dlp failure, also when it is wrapped", () => {
-    expect(getYtDlpErrorDetails(failure())).toBe(
-      "ERROR: [youtube] abc: Video unavailable"
-    );
-    expect(
-      getYtDlpErrorDetails(
-        Object.assign(new Error("Download failed"), { cause: failure() })
-      )
-    ).toBe("ERROR: [youtube] abc: Video unavailable");
-    expect(
-      getYtDlpErrorDetails(
-        Object.assign(new Error("Download failed"), { originalError: failure() })
-      )
-    ).toBe("ERROR: [youtube] abc: Video unavailable");
-  });
-
-  it("ignores other errors and a yt-dlp failure without details", () => {
-    expect(getYtDlpErrorDetails(undefined)).toBeUndefined();
-    expect(getYtDlpErrorDetails("boom")).toBeUndefined();
-    expect(
-      getYtDlpErrorDetails(Object.assign(new Error("other"), { details: "x" }))
-    ).toBeUndefined();
-    expect(
-      getYtDlpErrorDetails(new YtDlpExecutionError("yt-dlp process cancelled"))
-    ).toBeUndefined();
+      getYtDlpFailureReason("\u001b[0;31mERROR:\u001b[0m [youtube] abc: Video unavailable\n")
+    ).toBe("Video unavailable");
   });
 });

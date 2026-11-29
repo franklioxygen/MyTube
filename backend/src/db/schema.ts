@@ -380,7 +380,6 @@ export const downloadHistory = sqliteTable(
     finishedAt: integer("finished_at").notNull(), // Timestamp
     status: text("status").notNull(), // 'success', 'failed', 'partial', 'skipped', 'deleted', or 'pending_retry'
     error: text("error"), // Error message if failed
-    errorDetails: text("error_details"), // Sanitized yt-dlp stderr if failed (issue #561)
     videoPath: text("video_path"), // Path to video file if successful
     thumbnailPath: text("thumbnail_path"), // Path to thumbnail if successful
     totalSize: text("total_size"),

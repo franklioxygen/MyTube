@@ -1083,7 +1083,6 @@ export const ko = {
   cancelRetry: "재시도 취소",
   retryScheduledFor: "재시도 예정 시간",
   retryAttemptProgress: "재시도 {current}/{total}회",
-  downloadErrorDetails: "yt-dlp 출력",
   missingEpisodes: "누락된 에피소드",
   missingVideos: "누락된 비디오",
   incompleteDownloadVideoGap: "영상 {seconds}초 누락 (위치: {positions})",

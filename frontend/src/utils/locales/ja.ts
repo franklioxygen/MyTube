@@ -1096,7 +1096,6 @@ export const ja = {
   cancelRetry: "再試行をキャンセル",
   retryScheduledFor: "再試行予定時刻",
   retryAttemptProgress: "再試行 {current} / {total}",
-  downloadErrorDetails: "yt-dlp の出力",
   missingEpisodes: "不足しているエピソード",
   missingVideos: "不足している動画",
   incompleteDownloadVideoGap: "動画が {seconds} 秒欠落しています（位置：{positions}）",

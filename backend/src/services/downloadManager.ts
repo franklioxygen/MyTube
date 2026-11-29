@@ -4,10 +4,7 @@ import {
 } from "../errors/DownloadErrors";
 import { extractSourceVideoId } from "../utils/helpers";
 import { getErrorMessage } from "../utils/errors";
-import {
-  getYtDlpErrorDetails,
-  isMembersOnlyError,
-} from "../utils/ytdlp/errorClassification";
+import { isMembersOnlyError } from "../utils/ytdlp/errorClassification";
 import { sanitizeLogMessage } from "../utils/logger";
 import { CloudStorageService } from "./CloudStorageService";
 import {
@@ -910,9 +907,6 @@ class DownloadManager {
             error: membersOnlySkip
               ? "Skipped members-only content"
               : getErrorMessage(error),
-            errorDetails: membersOnlySkip
-              ? undefined
-              : getYtDlpErrorDetails(error),
             sourceUrl: task.sourceUrl,
             author: task.options?.author,
             sourceCollectionName: task.options?.sourceCollectionName,

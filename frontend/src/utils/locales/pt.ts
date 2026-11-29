@@ -1107,7 +1107,6 @@ export const pt = {
   cancelRetry: "Cancelar tentativa",
   retryScheduledFor: "Nova tentativa agendada para",
   retryAttemptProgress: "Tentativa {current} de {total}",
-  downloadErrorDetails: "Saída do yt-dlp",
   missingEpisodes: "Episódios ausentes",
   missingVideos: "Vídeos ausentes",
   incompleteDownloadVideoGap: "Vídeo: faltam {seconds} s em {positions}",

@@ -567,26 +567,6 @@ export function ensureVideoAutoTagsColumn(): void {
 }
 
 /**
- * Self-heal for migration 0035's download_history.error_details (issue #561).
- * Every full-row history read selects it, so a batch drizzle aborted would
- * empty the history view; import/restore also call this, since they never
- * rerun the startup checks.
- */
-export function ensureDownloadHistoryErrorDetailsColumn(): void {
-  const columns = columnNames(
-    sqlite.prepare("PRAGMA table_info(download_history)").all()
-  );
-  if (columns.length === 0 || columns.includes("error_details")) return;
-  logger.info(
-    "Migrating database: Adding error_details column to download_history table..."
-  );
-  sqlite
-    .prepare("ALTER TABLE download_history ADD COLUMN error_details TEXT")
-    .run();
-  logger.info("Migration successful: error_details added to download_history.");
-}
-
-/**
  * Self-heal for migrations 0032 and 0033's federation tables. Like the gesture
  * table, a new table is not recovered by the column checks when drizzle aborts
  * its batch, so every federation request would fail with "no such table".
@@ -1177,8 +1157,6 @@ export function migrateColumnsAndTables(): void {
       );
       downloadHistoryColumns.push("media_type");
     }
-
-    ensureDownloadHistoryErrorDetailsColumn();
 
     if (
       downloadHistoryColumns.includes("subscription_id") &&

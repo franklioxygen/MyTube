@@ -81,10 +81,6 @@ const MAX_FAILURE_REASON_LENGTH = 300;
 // paused or stopped rather than as a failed download.
 const PAUSE_WORDING_PATTERN = /not active|paused/i;
 
-/** Most stderr lines, and longest text, kept as a failure's details. */
-const MAX_FAILURE_DETAILS_LINES = 30;
-const MAX_FAILURE_DETAILS_LENGTH = 3000;
-
 // A local absolute path (POSIX, Windows drive or UNC), such as the cookies file
 // or an output path, in any script. A quoted one may start with anything; an
 // unquoted one must not start with a space, so prose like "audio / video"
@@ -105,22 +101,14 @@ const URL_QUERY_OR_FRAGMENT_PATTERN = /(:\/\/[^\s?#]*)[?#]\S*/g;
 const URL_PARSE_FAILURE_PATTERN =
   /failed to parse:|not a valid (?:host|port)|could not be cast to integer|nonnumeric port|invalid (?:ipv6 )?url|port out of range/i;
 
-// HTTP traffic that `--print-traffic` dumps untagged (`send: b'GET ...'`,
-// `reply: ...`, `header: ...`), or any line carrying a cookie or authorization
-// header, which can hold a session.
-const HTTP_TRAFFIC_PATTERN =
-  /^(?:send|reply|header):|\b(?:set-)?cookie:|\b(?:proxy-)?authorization:/i;
+// A cookie or authorization header, which can hold a session.
+const SESSION_HEADER_PATTERN = /\b(?:set-)?cookie:|\b(?:proxy-)?authorization:/i;
 
 // A terminal escape sequence (CSI, OSC or a two-character one). With `--color
 // stderr:always` yt-dlp colours its output, so a line can start with one
-// before its `ERROR:` or `[debug]`.
+// before its `ERROR:`.
 const ANSI_ESCAPE_PATTERN =
   /\u001b(?:\[[0-?]*[ -/]*[@-~]|\][^\u0007\u001b]*(?:\u0007|\u001b\\)|[@-Z\\-_])/g;
-
-/** stderr's lines, without terminal escape sequences. */
-function stderrLines(stderr: string): string[] {
-  return stderr.replace(ANSI_ESCAPE_PATTERN, "").split(/[\r\n]+/);
-}
 
 /**
  * Whether the proxy's credentials hold a character that ends a URL's userinfo
@@ -148,22 +136,6 @@ function proxiesInUse(proxy: unknown): unknown[] {
 }
 
 /**
- * A stderr line with every URL's query string and fragment cut off, or null
- * when it is empty, carries a credential (such as a proxy URL) or a local
- * path, reports a malformed URL, or is HTTP traffic.
- */
-function sanitizeStderrLine(line: string): string | null {
-  const sanitized = line.replace(URL_QUERY_OR_FRAGMENT_PATTERN, "$1").trim();
-  return sanitized &&
-    redactSensitive(sanitized) === sanitized &&
-    !LOCAL_PATH_PATTERN.test(sanitized) &&
-    !URL_PARSE_FAILURE_PATTERN.test(sanitized) &&
-    !HTTP_TRAFFIC_PATTERN.test(sanitized)
-    ? sanitized
-    : null;
-}
-
-/**
  * yt-dlp's own reason for a failure: the last `ERROR:` line on stderr without
  * its `ERROR: [extractor] id:` prefix, capped in length. For a geo-blocked
  * video that is "The uploader has not made this video available in your
@@ -171,30 +143,36 @@ function sanitizeStderrLine(line: string): string | null {
  *
  * The reason is stored in download history and shown to the user, so every
  * URL's query string and fragment are cut off, and a line that carries a
- * credential (such as a proxy URL) or a local path is dropped rather than
- * redacted. So is one that would read as a cancellation or a paused task, since
- * isAnyCancellationError and the task processor match on message text. No line
- * is used at all when
- * a proxy the run can use has ambiguous credentials: `proxy`, or the inherited
- * proxy environment when `proxy` is unset. Returns null when no usable line is
- * left.
+ * credential (such as a proxy URL or a cookie header) or a local path, or
+ * reports a malformed URL, is dropped rather than redacted. So is one that would read as a
+ * cancellation or a paused task, since isAnyCancellationError and the task
+ * processor match on message text. No line is used at all when a proxy the
+ * run can use has ambiguous credentials: `proxy`, or the inherited proxy
+ * environment when `proxy` is unset. Returns null when no usable line is left.
  */
 export function getYtDlpFailureReason(
   stderr: string,
   proxy?: unknown
 ): string | null {
-  const errorLine = stderrLines(stderr)
+  const errorLine = stderr
+    .replace(ANSI_ESCAPE_PATTERN, "")
+    .split(/[\r\n]+/)
     .filter((line) => line.startsWith("ERROR:"))
     .pop();
   if (!errorLine || proxiesInUse(proxy).some(hasAmbiguousProxyCredentials)) {
     return null;
   }
 
-  const reason = sanitizeStderrLine(
-    errorLine.replace(/^ERROR:\s*(?:\[[^\]]+\]\s*(?:[^\s:]+:\s+)?)?/, "")
-  );
+  const reason = errorLine
+    .replace(/^ERROR:\s*(?:\[[^\]]+\]\s*(?:[^\s:]+:\s+)?)?/, "")
+    .replace(URL_QUERY_OR_FRAGMENT_PATTERN, "$1")
+    .trim();
   if (
     !reason ||
+    redactSensitive(reason) !== reason ||
+    LOCAL_PATH_PATTERN.test(reason) ||
+    URL_PARSE_FAILURE_PATTERN.test(reason) ||
+    SESSION_HEADER_PATTERN.test(reason) ||
     isAnyCancellationError(new Error(reason)) ||
     PAUSE_WORDING_PATTERN.test(reason)
   ) {
@@ -204,55 +182,4 @@ export function getYtDlpFailureReason(
   return reason.length <= MAX_FAILURE_REASON_LENGTH
     ? reason
     : `${reason.slice(0, MAX_FAILURE_REASON_LENGTH - 1).trimEnd()}…`;
-}
-
-/**
- * yt-dlp's stderr as it can be stored with a failure and shown to the user
- * (issue #561): its last lines, each cleaned as getYtDlpFailureReason cleans
- * its reason. A line that can't be cleaned is left out, and so is every
- * `[debug]` line, since verbose output echoes the whole command line and
- * config. Nothing is kept when a proxy the run can use has ambiguous
- * credentials. Returns null when no line is left.
- */
-export function getYtDlpFailureDetails(
-  stderr: string,
-  proxy?: unknown
-): string | null {
-  if (proxiesInUse(proxy).some(hasAmbiguousProxyCredentials)) return null;
-
-  const details = stderrLines(stderr)
-    .filter((line) => !line.trimStart().startsWith("[debug]"))
-    .map(sanitizeStderrLine)
-    .filter((line): line is string => line !== null)
-    .slice(-MAX_FAILURE_DETAILS_LINES)
-    .join("\n");
-  if (!details) return null;
-
-  return details.length <= MAX_FAILURE_DETAILS_LENGTH
-    ? details
-    : `…${details.slice(-(MAX_FAILURE_DETAILS_LENGTH - 1))}`;
-}
-
-/**
- * The details a yt-dlp failure carries (YtDlpExecutionError.details), looking
- * through `cause` and `originalError` wrappers.
- */
-export function getYtDlpErrorDetails(
-  error: unknown,
-  depth = 0
-): string | undefined {
-  if (error == null || typeof error !== "object" || depth > 3) return undefined;
-  const err = error as {
-    name?: unknown;
-    details?: unknown;
-    cause?: unknown;
-    originalError?: unknown;
-  };
-  if (err.name === "YtDlpExecutionError" && typeof err.details === "string") {
-    return err.details;
-  }
-  return (
-    getYtDlpErrorDetails(err.cause, depth + 1) ??
-    getYtDlpErrorDetails(err.originalError, depth + 1)
-  );
 }

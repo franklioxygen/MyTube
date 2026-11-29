@@ -1,6 +1,5 @@
 import { sanitizeLogMessage } from "../../utils/logger";
 import { getErrorMessage } from "../../utils/errors";
-import { getYtDlpErrorDetails } from "../../utils/ytdlp/errorClassification";
 import { createDownloadTask } from "../downloadService";
 import {
   canRestoreDetachedTask,
@@ -86,7 +85,6 @@ export function buildRetryHistoryItem({
     finishedAt: Date.now(),
     status: PENDING_RETRY_STATUS,
     error: getErrorMessage(error),
-    errorDetails: getYtDlpErrorDetails(error),
     sourceUrl: task.sourceUrl,
     platform: platformFromUrl(task.sourceUrl),
     sourceKind: task.statistics?.sourceKind ?? existingHistory?.sourceKind ?? "unknown",

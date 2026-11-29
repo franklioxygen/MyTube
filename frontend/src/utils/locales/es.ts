@@ -1113,7 +1113,6 @@ export const es = {
   cancelRetry: "Cancelar reintento",
   retryScheduledFor: "Reintento programado para",
   retryAttemptProgress: "Reintento {current} de {total}",
-  downloadErrorDetails: "Salida de yt-dlp",
   missingEpisodes: "Episodios faltantes",
   missingVideos: "Videos faltantes",
   incompleteDownloadVideoGap: "Vídeo: faltan {seconds} s en {positions}",

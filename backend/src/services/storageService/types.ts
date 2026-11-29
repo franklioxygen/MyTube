@@ -127,8 +127,6 @@ export interface DownloadHistoryItem {
   finishedAt: number;
   status: "success" | "failed" | "partial" | "skipped" | "deleted" | "pending_retry";
   error?: string;
-  /** yt-dlp's stderr for a failure, sanitized (getYtDlpFailureDetails). */
-  errorDetails?: string;
   /** Transient note from the matching download result, serialized into `error`. */
   incompleteDownloadNote?: IncompleteDownloadNote;
   videoPath?: string;

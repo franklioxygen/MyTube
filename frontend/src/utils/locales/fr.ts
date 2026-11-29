@@ -1116,7 +1116,6 @@ export const fr = {
   cancelRetry: "Annuler la relance",
   retryScheduledFor: "Relance prévue pour",
   retryAttemptProgress: "Relance {current} sur {total}",
-  downloadErrorDetails: "Sortie de yt-dlp",
   missingEpisodes: "Épisodes manquants",
   missingVideos: "Vidéos manquantes",
   incompleteDownloadVideoGap: "Vidéo : {seconds} s manquantes à {positions}",

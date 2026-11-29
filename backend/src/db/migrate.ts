@@ -393,14 +393,11 @@ export async function runMigrations(options: RunMigrationsOptions = {}) {
     configureDatabase(sqlite);
     logger.info("Database configuration applied (NTFS/FUSE compatible mode).");
 
-    // Before the legacy JSON import, which inserts full video rows. Full-row
-    // history reads need error_details just the same.
-    const {
-      ensureDownloadHistoryErrorDetailsColumn,
-      ensureVideoAutoTagsColumn,
-    } = await import("../services/storageService/migrations/schemaMigrations");
+    // Before the legacy JSON import, which inserts full video rows.
+    const { ensureVideoAutoTagsColumn } = await import(
+      "../services/storageService/migrations/schemaMigrations"
+    );
     ensureVideoAutoTagsColumn();
-    ensureDownloadHistoryErrorDetailsColumn();
 
     // Check for legacy data files and run data migration if found. Skipped for
     // database import/restore: re-inserting on-disk JSON there would overwrite

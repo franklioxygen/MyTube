@@ -1053,7 +1053,6 @@ export const en = {
   cancelRetry: "Cancel Retry",
   retryScheduledFor: "Retry scheduled for",
   retryAttemptProgress: "Retry {current} of {total}",
-  downloadErrorDetails: "yt-dlp output",
   missingEpisodes: "Missing episodes",
   missingVideos: "Missing videos",
   incompleteDownloadVideoGap: "Video: {seconds}s missing at {positions}",
