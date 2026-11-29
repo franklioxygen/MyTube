@@ -163,12 +163,15 @@ export function getYtDlpFailureReason(
     return null;
   }
 
-  const reason = errorLine
+  const rawReason = errorLine
     .replace(/^ERROR:\s*(?:\[[^\]]+\]\s*(?:[^\s:]+:\s+)?)?/, "")
-    .replace(URL_QUERY_OR_FRAGMENT_PATTERN, "$1")
     .trim();
+  // Cutting a URL's query can also cut the `@` of a password holding `?` or
+  // `#`, after which redactSensitive no longer sees a credential in what's left.
+  const reason = rawReason.replace(URL_QUERY_OR_FRAGMENT_PATTERN, "$1").trim();
   if (
     !reason ||
+    redactSensitive(rawReason) !== rawReason ||
     redactSensitive(reason) !== reason ||
     LOCAL_PATH_PATTERN.test(reason) ||
     URL_PARSE_FAILURE_PATTERN.test(reason) ||

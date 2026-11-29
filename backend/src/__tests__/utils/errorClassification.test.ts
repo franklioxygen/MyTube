@@ -130,6 +130,19 @@ describe("getYtDlpFailureReason", () => {
     expect(getYtDlpFailureReason(stderr)).toBeNull();
   });
 
+  it("drops a proxy URL whose password holds a ? or # before cutting queries", () => {
+    // Such a proxy can come from yt-dlp's own config file, which is never
+    // passed in, so only the line itself can show it.
+    for (const proxyUrl of [
+      "http://alice:pa?ss@proxy.example:8080",
+      "http://alice:pa#ss@proxy.example:8080",
+    ]) {
+      expect(
+        getYtDlpFailureReason(`ERROR: Unable to connect to proxy ${proxyUrl}\n`)
+      ).toBeNull();
+    }
+  });
+
   it("cuts the query string and fragment off every URL", () => {
     expect(
       getYtDlpFailureReason(
