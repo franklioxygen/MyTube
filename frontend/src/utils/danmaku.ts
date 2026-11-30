@@ -64,13 +64,15 @@ export function danmakuPanelPlacement(anchorTop: number, anchorBottom: number, v
 /**
  * Allocate bounded, non-overlapping rows once per viewport/track/display, using content time.
  * Top comments take the area's first row, bottom comments its last, and scrolling ones the rows
- * between; three rows always fit, so a short picture can spill a little past a small area.
+ * between. Only rows that fit are used: below three, scrolling comments get them all and fixed
+ * ones are left out, since they are the fewest and scrolling ones carry most of a track.
  */
 export function layoutDanmaku(events: DanmakuEvent[], width: number, height: number,
     measure: (text: string, size: number) => number, display: DanmakuDisplay = DEFAULT_DANMAKU_DISPLAY): DanmakuLayout {
     const row = ROW_HEIGHT * display.scale;
-    const rows = Math.max(3, Math.floor((height * Math.min(display.area, FULL_AREA_BOTTOM) - TOP_INSET) / row));
-    const lanes = rows - 2;
+    const rows = Math.max(0, Math.floor((height * Math.min(display.area, FULL_AREA_BOTTOM) - TOP_INSET) / row));
+    const fixedRows = rows >= 3;
+    const lanes = fixedRows ? rows - 2 : rows;
     const scrollSeconds = SCROLL_SECONDS / display.speed;
     const scroll: Array<DanmakuPlacement | undefined> = Array(lanes);
     const fixed = { top: [0], bottom: [0] };
@@ -93,10 +95,10 @@ export function layoutDanmaku(events: DanmakuEvent[], width: number, height: num
                 return gap > 20 && (speed <= previousSpeed || gap - 20 >= (speed - previousSpeed) * (previous.end - event.time));
             });
         } else {
-            lane = fixed[event.mode].findIndex(end => end <= event.time);
+            lane = fixedRows ? fixed[event.mode].findIndex(end => end <= event.time) : -1;
         }
         if (lane < 0) continue;
-        const rowIndex = event.mode === 'top' ? 0 : event.mode === 'bottom' ? rows - 1 : lane + 1;
+        const rowIndex = event.mode === 'top' ? 0 : event.mode === 'bottom' ? rows - 1 : fixedRows ? lane + 1 : lane;
         const item = { ...event, fontSize: size * display.scale, width: textWidth, lane, y: TOP_INSET + rowIndex * row, end: event.time + duration };
         placed.push(item);
         if (event.mode === 'scroll') scroll[lane] = item;

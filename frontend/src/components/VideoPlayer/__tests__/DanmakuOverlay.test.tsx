@@ -77,7 +77,8 @@ describe('DanmakuOverlay', () => {
 
         view.rerender(<DanmakuOverlay events={events} getTime={pausedAt(2)} opacity={0.8} offset={0} display={{ area: 1 / 3, scale: 2, speed: 1 }} />);
         nextFrame();
-        expect(context.fillText).toHaveBeenLastCalledWith('Comment', expect.any(Number), 72, 1280);
+        // A third of this picture holds one row at double size, which the scrolling comment takes.
+        expect(context.fillText).toHaveBeenLastCalledWith('Comment', expect.any(Number), 8, 1280);
         expect(context.font).toBe('600 50px sans-serif');
 
         // Equal settings in a new object, as a parent re-render passes, change nothing.

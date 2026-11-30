@@ -41,6 +41,16 @@ describe('danmaku display preferences', () => {
         expect(full.length).toBeGreaterThan(placed.length);
         expect(Math.max(...full.map(item => item.y + 32))).toBeLessThanOrEqual(720 * 0.8);
     });
+    it('uses only the rows a short picture\'s area holds, leaving fixed comments out below three', () => {
+        const quarter = { ...DEFAULT_DANMAKU_DISPLAY, area: 1 / 4 };
+        // A 45px quarter holds one row: scrolling comments keep it, inside the area.
+        const { placed } = layoutDanmaku(crowd, 390, 180, measure, quarter);
+        expect(placed.map(item => [item.mode, item.y])).toEqual([['scroll', 8]]);
+        // Two rows both scroll.
+        expect(layoutDanmaku(crowd, 390, 240, measure, { ...quarter, area: 1 / 3 }).placed.map(item => item.y)).toEqual([8, 40]);
+        // No row fits at double size, so nothing is drawn rather than spilling out.
+        expect(layoutDanmaku(crowd, 390, 180, measure, { ...quarter, scale: 2 }).placed).toEqual([]);
+    });
     it('scales text, its measured width and the rows it needs without measuring at the new size', () => {
         const sizes: number[] = [];
         const counting = (text: string, size: number) => { sizes.push(size); return measure(text); };
