@@ -11,8 +11,10 @@ const role = vi.hoisted(() => ({ value: 'admin' }));
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ userRole: role.value }) }));
 vi.mock('../../../contexts/LanguageContext', () => ({ useLanguage: () => ({ t: (key: string) => key }) }));
 vi.mock('../../../utils/apiClient', () => ({ api: { get: vi.fn(), post: vi.fn(), delete: vi.fn() } }));
-vi.mock('../DanmakuOverlay', () => ({ default: ({ events, getTime, offset, opacity }: { events: Array<{ text: string }>; getTime: () => number; offset: number; opacity: number }) =>
-    <div data-testid="danmaku-overlay" data-offset={offset} data-opacity={opacity}>{events.map(event => event.text).join(',')} at {getTime()}</div> }));
+vi.mock('../DanmakuOverlay', () => ({ default: ({ events, getTime, offset, opacity, display }: {
+    events: Array<{ text: string }>; getTime: () => number; offset: number; opacity: number; display: { area: number; scale: number; speed: number };
+}) => <div data-testid="danmaku-overlay" data-offset={offset} data-opacity={opacity} data-area={display.area} data-scale={display.scale} data-speed={display.speed}>
+    {events.map(event => event.text).join(',')} at {getTime()}</div> }));
 const track = { status: 'ready', loading: false, revision: 'first', eventCount: 1, ignoredCount: 0 };
 let currentTrack: DanmakuTrack;
 const response = (data: unknown): AxiosResponse => ({ data, status: 200, statusText: 'OK', headers: {}, config: { headers: new AxiosHeaders() } });
@@ -147,11 +149,13 @@ describe('danmaku controls', () => {
     });
     it('disables display controls while danmaku is off', async () => {
         show(); await open();
-        expect(screen.getByRole('slider')).toBeDisabled();
+        screen.getAllByRole('slider').forEach(slider => expect(slider).toBeDisabled());
+        expect(screen.getByRole('button', { name: '1/3' })).toBeDisabled();
         expect(screen.getByRole('spinbutton')).toBeDisabled();
         expect(screen.getByRole('button', { name: 'danmakuOffset +0.5' })).toBeDisabled();
         fireEvent.click(screen.getByRole('switch'));
-        expect(screen.getByRole('slider')).toBeEnabled();
+        screen.getAllByRole('slider').forEach(slider => expect(slider).toBeEnabled());
+        expect(screen.getByRole('button', { name: '1/3' })).toBeEnabled();
         expect(screen.getByRole('spinbutton')).toBeEnabled();
         expect(screen.getByRole('button', { name: 'danmakuOffset +0.5' })).toBeEnabled();
     });
@@ -179,24 +183,64 @@ describe('danmaku controls', () => {
         const view = show(); await open();
         await screen.findByTestId('danmaku-overlay');
         fireEvent.click(screen.getByRole('button', { name: 'danmakuOffset +0.5' }));
-        fireEvent.change(screen.getByRole('slider'), { target: { value: 0.5 } });
+        fireEvent.change(screen.getByRole('slider', { name: 'danmakuOpacity' }), { target: { value: 0.5 } });
+        fireEvent.change(screen.getByRole('slider', { name: 'danmakuSize' }), { target: { value: 1.5 } });
+        fireEvent.change(screen.getByRole('slider', { name: 'danmakuSpeed' }), { target: { value: 0.75 } });
+        fireEvent.click(screen.getByRole('button', { name: '1/3' }));
         view.unmount();
         show(); await open();
         const overlay = await screen.findByTestId('danmaku-overlay');
         expect(overlay).toHaveAttribute('data-offset', '0.5');
         expect(overlay).toHaveAttribute('data-opacity', '0.5');
+        expect(overlay).toHaveAttribute('data-scale', '1.5');
+        expect(overlay).toHaveAttribute('data-speed', '0.75');
+        expect(overlay).toHaveAttribute('data-area', String(1 / 3));
         expect(screen.getByRole('spinbutton')).toHaveValue(0.5);
-        expect(screen.getByRole('slider')).toHaveValue('0.5');
+        expect(screen.getByRole('slider', { name: 'danmakuOpacity' })).toHaveValue('0.5');
+        expect(screen.getByRole('slider', { name: 'danmakuSize' })).toHaveValue('1.5');
+        expect(screen.getByRole('button', { name: '1/3' })).toHaveAttribute('aria-pressed', 'true');
     });
     it('ignores another video\'s offset and unusable stored values', async () => {
         localStorage.setItem('danmakuEnabled', 'true');
         localStorage.setItem('danmakuOpacity', '5');
+        localStorage.setItem('danmakuScale', '0');
+        localStorage.setItem('danmakuSpeed', 'fast');
+        localStorage.setItem('danmakuArea', 'toString');
         sessionStorage.setItem('danmakuOffset:video', 'not a number');
         sessionStorage.setItem('danmakuOffset:other', '12');
         show(); await open();
         const overlay = await screen.findByTestId('danmaku-overlay');
         expect(overlay).toHaveAttribute('data-offset', '0');
         expect(overlay).toHaveAttribute('data-opacity', '0.8');
+        expect(overlay).toHaveAttribute('data-scale', '1');
+        expect(overlay).toHaveAttribute('data-speed', '1');
+        expect(overlay).toHaveAttribute('data-area', '1');
+        expect(screen.getByRole('button', { name: 'danmakuAreaFull' })).toHaveAttribute('aria-pressed', 'true');
+    });
+    it('limits comments to the chosen share of the picture and keeps a choice when it is pressed again', async () => {
+        localStorage.setItem('danmakuEnabled', 'true');
+        show(); await open();
+        const overlay = await screen.findByTestId('danmaku-overlay');
+        expect(screen.getByRole('group', { name: 'danmakuArea' })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: '1/4' }));
+        expect(overlay).toHaveAttribute('data-area', '0.25');
+        expect(localStorage.getItem('danmakuArea')).toBe('quarter');
+        fireEvent.click(screen.getByRole('button', { name: '1/4' }));
+        expect(overlay).toHaveAttribute('data-area', '0.25');
+        expect(screen.getByRole('button', { name: '1/4' })).toHaveAttribute('aria-pressed', 'true');
+    });
+    it('applies a dragged size when the drag ends, while its label follows the drag', async () => {
+        localStorage.setItem('danmakuEnabled', 'true');
+        show(); await open();
+        const overlay = await screen.findByTestId('danmaku-overlay');
+        const track = screen.getByRole('slider', { name: 'danmakuSize' }).closest<HTMLElement>('.MuiSlider-root')!;
+        vi.spyOn(track, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 100, top: 0, height: 10, right: 100, bottom: 10, x: 0, y: 0, toJSON: () => ({}) });
+        fireEvent.mouseDown(track, { button: 0, clientX: 100 });
+        expect(screen.getByText('200%')).toBeInTheDocument();
+        expect(overlay).toHaveAttribute('data-scale', '1');
+        fireEvent.mouseUp(document, { clientX: 100 });
+        expect(overlay).toHaveAttribute('data-scale', '2');
+        expect(localStorage.getItem('danmakuScale')).toBe('2');
     });
     it('clamps a stored offset to the allowed range', async () => {
         localStorage.setItem('danmakuEnabled', 'true');

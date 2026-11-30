@@ -1,12 +1,12 @@
 import { Add, ChatBubbleOutline, Close, DeleteOutline, FileUploadOutlined, InfoOutlined, Refresh, Remove } from '@mui/icons-material';
-import { Alert, Box, Button, CircularProgress, Divider, IconButton, InputBase, Popover, Slider, Stack, Switch, Tooltip, Typography, useMediaQuery, useTheme } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Divider, IconButton, InputBase, Popover, Slider, Stack, Switch, ToggleButton, ToggleButtonGroup, Tooltip, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type MouseEvent, useId, useRef, useState } from 'react';
+import { type MouseEvent, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { api } from '../../utils/apiClient';
-import { danmakuPanelPlacement, type DanmakuEvent, type DanmakuTrack } from '../../utils/danmaku';
+import { DANMAKU_AREAS, danmakuPanelPlacement, type DanmakuArea, type DanmakuEvent, type DanmakuTrack } from '../../utils/danmaku';
 import { cancelAutomotiveZoom } from '../../utils/viewportUnits';
 import DanmakuOverlay from './DanmakuOverlay';
 import ActionSheet from '../ActionSheet';
@@ -16,7 +16,39 @@ const OFFSET_LIMIT = 3600;
 const OFFSET_STEP = 0.5;
 const MIN_OPACITY = 0.2;
 const DEFAULT_OPACITY = 0.8;
+const SCALE_RANGE = { min: 0.5, max: 2, step: 0.1 };
+const SPEED_RANGE = { min: 0.5, max: 2, step: 0.25 };
+const AREA_LABELS: Record<DanmakuArea, string> = { quarter: '1/4', third: '1/3', half: '1/2', full: '' };
 const clampOffset = (value: number) => Math.min(OFFSET_LIMIT, Math.max(-OFFSET_LIMIT, Math.round(value * 10) / 10));
+// Anything missing, unparsable or out of range falls back, since every range starts above zero.
+const storedNumber = (key: string, min: number, max: number, fallback: number) => {
+    const stored = Number(localStorage.getItem(key));
+    return stored >= min && stored <= max ? stored : fallback;
+};
+const storedArea = (): DanmakuArea => {
+    const stored = localStorage.getItem('danmakuArea');
+    return stored && Object.keys(DANMAKU_AREAS).includes(stored) ? stored as DanmakuArea : 'full';
+};
+const percent = (value: number) => `${Math.round(value * 100)}%`;
+const times = (value: number) => `${value}×`;
+
+/** Size and speed lay the whole track out again, so they apply when a drag ends; the slider and label follow it live. */
+function DisplaySlider({ label, value, range, format, disabled, touch, onChange, applyOnRelease = false }: {
+    label: string; value: number; range: { min: number; max: number; step: number }; format: (value: number) => string;
+    disabled: boolean; touch: boolean; onChange: (value: number) => void; applyOnRelease?: boolean;
+}) {
+    const [dragged, setDragged] = useState<number | null>(null);
+    const shown = dragged ?? value;
+    return <Box sx={{ color: disabled ? 'text.disabled' : 'text.primary' }}>
+        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
+            <Typography variant="body2">{label}</Typography>
+            <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{format(shown)}</Typography>
+        </Stack>
+        <Slider aria-label={label} size={touch ? 'medium' : 'small'} disabled={disabled} {...range} value={shown}
+            getAriaValueText={format} onChange={(_, next) => applyOnRelease ? setDragged(next as number) : onChange(next as number)}
+            onChangeCommitted={applyOnRelease ? (_, next) => { setDragged(null); onChange(next as number); } : undefined} sx={{ display: 'block' }} />
+    </Box>;
+}
 
 /** Steppers cover what a phone's numeric keypad cannot type (a minus sign); the field stays for large jumps. */
 function OffsetStepper({ value, label, disabled, touch, onChange }: {
@@ -62,18 +94,27 @@ export default function DanmakuPlayer({ videoId, getTime, overlayContainer, canR
     // The control bar re-parents this component across the mobile breakpoint, so rotating a phone
     // remounts it. Opacity is a general preference; an offset only syncs this one video's track.
     const offsetKey = `danmakuOffset:${videoId}`;
-    const [opacity, setOpacity] = useState(() => {
-        const stored = Number(localStorage.getItem('danmakuOpacity'));
-        return stored >= MIN_OPACITY && stored <= 1 ? stored : DEFAULT_OPACITY;
-    });
+    const [opacity, setOpacity] = useState(() => storedNumber('danmakuOpacity', MIN_OPACITY, 1, DEFAULT_OPACITY));
+    const [scale, setScale] = useState(() => storedNumber('danmakuScale', SCALE_RANGE.min, SCALE_RANGE.max, 1));
+    const [speed, setSpeed] = useState(() => storedNumber('danmakuSpeed', SPEED_RANGE.min, SPEED_RANGE.max, 1));
+    const [area, setArea] = useState(storedArea);
+    const display = useMemo(() => ({ area: DANMAKU_AREAS[area], scale, speed }), [area, scale, speed]);
     const [offset, setOffset] = useState(() => clampOffset(Number(sessionStorage.getItem(offsetKey)) || 0));
     const changeOpacity = (value: number) => { setOpacity(value); localStorage.setItem('danmakuOpacity', String(value)); };
+    const changeScale = (value: number) => { setScale(value); localStorage.setItem('danmakuScale', String(value)); };
+    const changeSpeed = (value: number) => { setSpeed(value); localStorage.setItem('danmakuSpeed', String(value)); };
+    const changeArea = (value: DanmakuArea | null) => {
+        // An exclusive group reports null when its selected button is pressed again.
+        if (!value) return;
+        setArea(value); localStorage.setItem('danmakuArea', value);
+    };
     const changeOffset = (value: number) => { setOffset(value); sessionStorage.setItem(offsetKey, String(value)); };
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);
     const [placement, setPlacement] = useState({ opensUp: false, maxHeight: 0 });
     const [message, setMessage] = useState('');
     const fileRef = useRef<HTMLInputElement>(null);
     const titleId = useId();
+    const areaLabelId = useId();
     const endpoint = `/videos/${encodeURIComponent(videoId)}/danmaku`;
     const key = ['danmaku', videoId];
     const track = useQuery({ queryKey: key, queryFn: async () => (await api.get<DanmakuTrack>(endpoint)).data,
@@ -145,13 +186,21 @@ export default function DanmakuPlayer({ videoId, getTime, overlayContainer, canR
                 <Divider />
                 <Stack spacing={1.5} sx={{ px: 2, py: 1.5 }}>
                     <Box sx={{ color: enabled ? 'text.primary' : 'text.disabled' }}>
-                        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
-                            <Typography variant="body2">{t('danmakuOpacity')}</Typography>
-                            <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{Math.round(opacity * 100)}%</Typography>
-                        </Stack>
-                        <Slider aria-label={t('danmakuOpacity')} size={isTouch ? 'medium' : 'small'} disabled={!enabled} min={MIN_OPACITY} max={1} step={0.1} value={opacity}
-                            getAriaValueText={value => `${Math.round(value * 100)}%`} onChange={(_, value) => changeOpacity(value as number)} sx={{ display: 'block' }} />
+                        <Typography id={areaLabelId} variant="body2" sx={{ mb: 0.75 }}>{t('danmakuArea')}</Typography>
+                        <ToggleButtonGroup exclusive fullWidth size="small" value={area} disabled={!enabled} aria-labelledby={areaLabelId}
+                            onChange={(_, value: DanmakuArea | null) => changeArea(value)}>
+                            {(Object.keys(DANMAKU_AREAS) as DanmakuArea[]).map(key => <ToggleButton key={key} value={key}
+                                sx={{ minHeight: isTouch ? 44 : 32, py: 0, textTransform: 'none', fontVariantNumeric: 'tabular-nums' }}>
+                                {AREA_LABELS[key] || t('danmakuAreaFull')}
+                            </ToggleButton>)}
+                        </ToggleButtonGroup>
                     </Box>
+                    <DisplaySlider label={t('danmakuOpacity')} value={opacity} range={{ min: MIN_OPACITY, max: 1, step: 0.1 }} format={percent}
+                        disabled={!enabled} touch={isTouch} onChange={changeOpacity} />
+                    <DisplaySlider label={t('danmakuSize')} value={scale} range={SCALE_RANGE} format={percent}
+                        disabled={!enabled} touch={isTouch} onChange={changeScale} applyOnRelease />
+                    <DisplaySlider label={t('danmakuSpeed')} value={speed} range={SPEED_RANGE} format={times}
+                        disabled={!enabled} touch={isTouch} onChange={changeSpeed} applyOnRelease />
                     <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', color: enabled ? 'text.primary' : 'text.disabled' }}>
                         <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }}>{t('danmakuOffset')}</Typography>
                         <OffsetStepper value={offset} label={t('danmakuOffset')} disabled={!enabled} touch={isTouch} onChange={changeOffset} />
@@ -196,7 +245,7 @@ export default function DanmakuPlayer({ videoId, getTime, overlayContainer, canR
     const paperSx = { display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundImage: 'none' };
     return <>
         {enabled && !timeline.isError && timeline.data && overlayContainer && createPortal(
-            <DanmakuOverlay events={timeline.data ?? EMPTY_EVENTS} getTime={getTime} opacity={opacity} offset={offset} />, overlayContainer)}
+            <DanmakuOverlay events={timeline.data ?? EMPTY_EVENTS} getTime={getTime} opacity={opacity} offset={offset} display={display} />, overlayContainer)}
         <Tooltip title={t('danmaku')} disableHoverListener={isTouch}><IconButton aria-label={t('danmaku')} aria-expanded={!!anchor} aria-haspopup="dialog"
             size="small" color={enabled ? 'primary' : 'inherit'} onClick={openPanel} sx={{ p: '8px' }}>
             <ChatBubbleOutline fontSize="small" />
