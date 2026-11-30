@@ -32,17 +32,21 @@ const storedArea = (): DanmakuArea => {
 const percent = (value: number) => `${Math.round(value * 100)}%`;
 const times = (value: number) => `${value}×`;
 
-function DisplaySlider({ label, value, range, format, disabled, touch, onChange }: {
+/** Size and speed lay the whole track out again, so they apply when a drag ends; the slider and label follow it live. */
+function DisplaySlider({ label, value, range, format, disabled, touch, onChange, applyOnRelease = false }: {
     label: string; value: number; range: { min: number; max: number; step: number }; format: (value: number) => string;
-    disabled: boolean; touch: boolean; onChange: (value: number) => void;
+    disabled: boolean; touch: boolean; onChange: (value: number) => void; applyOnRelease?: boolean;
 }) {
+    const [dragged, setDragged] = useState<number | null>(null);
+    const shown = dragged ?? value;
     return <Box sx={{ color: disabled ? 'text.disabled' : 'text.primary' }}>
         <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
             <Typography variant="body2">{label}</Typography>
-            <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{format(value)}</Typography>
+            <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{format(shown)}</Typography>
         </Stack>
-        <Slider aria-label={label} size={touch ? 'medium' : 'small'} disabled={disabled} {...range} value={value}
-            getAriaValueText={format} onChange={(_, next) => onChange(next as number)} sx={{ display: 'block' }} />
+        <Slider aria-label={label} size={touch ? 'medium' : 'small'} disabled={disabled} {...range} value={shown}
+            getAriaValueText={format} onChange={(_, next) => applyOnRelease ? setDragged(next as number) : onChange(next as number)}
+            onChangeCommitted={applyOnRelease ? (_, next) => { setDragged(null); onChange(next as number); } : undefined} sx={{ display: 'block' }} />
     </Box>;
 }
 
@@ -194,9 +198,9 @@ export default function DanmakuPlayer({ videoId, getTime, overlayContainer, canR
                     <DisplaySlider label={t('danmakuOpacity')} value={opacity} range={{ min: MIN_OPACITY, max: 1, step: 0.1 }} format={percent}
                         disabled={!enabled} touch={isTouch} onChange={changeOpacity} />
                     <DisplaySlider label={t('danmakuSize')} value={scale} range={SCALE_RANGE} format={percent}
-                        disabled={!enabled} touch={isTouch} onChange={changeScale} />
+                        disabled={!enabled} touch={isTouch} onChange={changeScale} applyOnRelease />
                     <DisplaySlider label={t('danmakuSpeed')} value={speed} range={SPEED_RANGE} format={times}
-                        disabled={!enabled} touch={isTouch} onChange={changeSpeed} />
+                        disabled={!enabled} touch={isTouch} onChange={changeSpeed} applyOnRelease />
                     <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', color: enabled ? 'text.primary' : 'text.disabled' }}>
                         <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }}>{t('danmakuOffset')}</Typography>
                         <OffsetStepper value={offset} label={t('danmakuOffset')} disabled={!enabled} touch={isTouch} onChange={changeOffset} />

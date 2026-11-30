@@ -229,6 +229,19 @@ describe('danmaku controls', () => {
         expect(overlay).toHaveAttribute('data-area', '0.25');
         expect(screen.getByRole('button', { name: '1/4' })).toHaveAttribute('aria-pressed', 'true');
     });
+    it('applies a dragged size when the drag ends, while its label follows the drag', async () => {
+        localStorage.setItem('danmakuEnabled', 'true');
+        show(); await open();
+        const overlay = await screen.findByTestId('danmaku-overlay');
+        const track = screen.getByRole('slider', { name: 'danmakuSize' }).closest<HTMLElement>('.MuiSlider-root')!;
+        vi.spyOn(track, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 100, top: 0, height: 10, right: 100, bottom: 10, x: 0, y: 0, toJSON: () => ({}) });
+        fireEvent.mouseDown(track, { button: 0, clientX: 100 });
+        expect(screen.getByText('200%')).toBeInTheDocument();
+        expect(overlay).toHaveAttribute('data-scale', '1');
+        fireEvent.mouseUp(document, { clientX: 100 });
+        expect(overlay).toHaveAttribute('data-scale', '2');
+        expect(localStorage.getItem('danmakuScale')).toBe('2');
+    });
     it('clamps a stored offset to the allowed range', async () => {
         localStorage.setItem('danmakuEnabled', 'true');
         sessionStorage.setItem('danmakuOffset:video', '99999');
