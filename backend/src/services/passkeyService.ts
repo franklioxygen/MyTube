@@ -51,6 +51,68 @@ interface StoredPasskey {
   origin?: string; // Store the origin used during registration for debugging
 }
 
+const CEREMONY_TIMEOUT_MS = 60_000;
+// Long enough to cover the browser ceremony plus network latency.
+const CHALLENGE_TTL_MS = CEREMONY_TIMEOUT_MS + 60_000;
+// Bounds memory when the public options endpoint is flooded. Evicting the
+// oldest challenge only fails that pending ceremony; the user can retry.
+export const MAX_PENDING_CHALLENGES = 10_000;
+
+type ChallengePurpose = "registration" | "authentication";
+
+interface PendingChallenge {
+  purpose: ChallengePurpose;
+  expiresAt: number;
+}
+
+// Challenges this server issued and has not seen used yet. In-memory like the
+// auth sessions in authService, so a restart clears both together.
+const pendingChallenges = new Map<string, PendingChallenge>();
+
+function rememberChallenge(challenge: string, purpose: ChallengePurpose): void {
+  const now = Date.now();
+  // Every entry has the same TTL and the map keeps insertion order, so the
+  // oldest entries come first: drop expired ones and any over the cap, then
+  // stop at the first entry that stays.
+  for (const [key, pending] of pendingChallenges) {
+    if (
+      pending.expiresAt > now &&
+      pendingChallenges.size < MAX_PENDING_CHALLENGES
+    ) {
+      break;
+    }
+    pendingChallenges.delete(key);
+  }
+  // Re-adding moves a reissued challenge to the end, keeping the order intact.
+  pendingChallenges.delete(challenge);
+  pendingChallenges.set(challenge, {
+    purpose,
+    expiresAt: now + CHALLENGE_TTL_MS,
+  });
+}
+
+/**
+ * Reports whether this server issued the challenge for this purpose and it has
+ * not expired. Every call removes the challenge, so each one verifies at most
+ * once and a captured assertion cannot be replayed, even from authenticators
+ * whose signature counter always stays at 0.
+ */
+function consumeChallenge(
+  challenge: unknown,
+  purpose: ChallengePurpose
+): boolean {
+  if (typeof challenge !== "string") {
+    return false;
+  }
+  const pending = pendingChallenges.get(challenge);
+  pendingChallenges.delete(challenge);
+  return (
+    pending !== undefined &&
+    pending.purpose === purpose &&
+    pending.expiresAt > Date.now()
+  );
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
@@ -183,7 +245,7 @@ export async function generatePasskeyRegistrationOptions(
     rpID: effectiveRPID,
     userID: Buffer.from(userName),
     userName,
-    timeout: 60000,
+    timeout: CEREMONY_TIMEOUT_MS,
     attestationType: "none",
     excludeCredentials: existingPasskeys.map((passkey) => ({
       id: Buffer.from(passkey.credentialID, "base64url").toString("base64url"),
@@ -199,9 +261,8 @@ export async function generatePasskeyRegistrationOptions(
   };
 
   const options = await generateRegistrationOptions(opts);
+  rememberChallenge(options.challenge, "registration");
 
-  // Store challenge temporarily (in a real app, you'd use a session or cache)
-  // For simplicity, we'll return it and the frontend will send it back
   return {
     options,
     challenge: options.challenge,
@@ -217,6 +278,12 @@ export async function verifyPasskeyRegistration(
   originOverride?: string,
   rpIDOverride?: string
 ): Promise<{ verified: boolean; passkey?: StoredPasskey }> {
+  // Consume before any await so concurrent requests cannot share a challenge.
+  if (!consumeChallenge(challenge, "registration")) {
+    logger.warn("Passkey registration rejected: unknown, expired or reused challenge");
+    return { verified: false };
+  }
+
   try {
     const existingPasskeys = getPasskeys();
     const effectiveRPID = rpIDOverride || rpID;
@@ -338,7 +405,7 @@ export async function generatePasskeyAuthenticationOptions(
   // to ensure the browser uses the platform authenticator (fingerprint/face ID) instead of
   // falling back to cross-platform authentication (QR code)
   const opts: GenerateAuthenticationOptionsOpts = {
-    timeout: 60000,
+    timeout: CEREMONY_TIMEOUT_MS,
     allowCredentials: matchingPasskeys.map((passkey) => ({
       id: passkey.credentialID,
       type: "public-key" as const,
@@ -351,6 +418,7 @@ export async function generatePasskeyAuthenticationOptions(
   };
 
   const options = await generateAuthenticationOptions(opts);
+  rememberChallenge(options.challenge, "authentication");
 
   return {
     options,
@@ -361,16 +429,18 @@ export async function generatePasskeyAuthenticationOptions(
 /**
  * Verify passkey authentication
  */
-
-/**
- * Verify passkey authentication
- */
 export async function verifyPasskeyAuthentication(
   body: PasskeyAuthenticationBody,
   challenge: string,
   originOverride?: string,
   rpIDOverride?: string
 ): Promise<{ verified: boolean; token?: string; role?: "admin" | "visitor" }> {
+  // Consume before any await so concurrent requests cannot share a challenge.
+  if (!consumeChallenge(challenge, "authentication")) {
+    logger.warn("Passkey authentication rejected: unknown, expired or reused challenge");
+    return { verified: false };
+  }
+
   try {
     const passkeys = getPasskeys();
     // Find passkey by matching the credential ID

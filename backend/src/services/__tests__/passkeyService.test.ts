@@ -6,6 +6,7 @@ import {
 } from "@simplewebauthn/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+    MAX_PENDING_CHALLENGES,
     generatePasskeyAuthenticationOptions,
     generatePasskeyRegistrationOptions,
     removeAllPasskeys,
@@ -50,6 +51,16 @@ describe("passkeyService", () => {
     createdAt: "2023-01-01T00:00:00.000Z",
     rpID: "localhost",
     origin: "http://localhost:5550",
+  };
+
+  const issueRegistrationChallenge = async (challenge: string) => {
+    (generateRegistrationOptions as any).mockResolvedValue({ challenge });
+    await generatePasskeyRegistrationOptions("testuser");
+  };
+
+  const issueAuthenticationChallenge = async (challenge: string) => {
+    (generateAuthenticationOptions as any).mockResolvedValue({ challenge });
+    await generatePasskeyAuthenticationOptions("localhost");
   };
 
   beforeEach(() => {
@@ -120,6 +131,7 @@ describe("passkeyService", () => {
         },
       };
       (verifyRegistrationResponse as any).mockResolvedValue(mockVerification);
+      await issueRegistrationChallenge("mock-challenge");
 
       const result = await verifyPasskeyRegistration(
         {
@@ -154,11 +166,63 @@ describe("passkeyService", () => {
 
     it("should handle verification failure", async () => {
       (verifyRegistrationResponse as any).mockResolvedValue({ verified: false });
+      await issueRegistrationChallenge("mock-challenge");
 
       const result = await verifyPasskeyRegistration({}, "mock-challenge");
 
       expect(result.verified).toBe(false);
       expect(storageService.saveSettings).not.toHaveBeenCalled();
+    });
+
+    it("should reject a challenge the server never issued", async () => {
+      const result = await verifyPasskeyRegistration(
+        {
+          id: "cred-id",
+          response: {
+            clientDataJSON: "client-data",
+            attestationObject: "attestation-object",
+          },
+        },
+        "never-issued-registration-challenge"
+      );
+
+      expect(result.verified).toBe(false);
+      expect(verifyRegistrationResponse).not.toHaveBeenCalled();
+      expect(storageService.saveSettings).not.toHaveBeenCalled();
+    });
+
+    it("should accept each registration challenge only once", async () => {
+      (verifyRegistrationResponse as any).mockResolvedValue({
+        verified: true,
+        registrationInfo: {
+          credential: {
+            id: "cred-id",
+            publicKey: Buffer.from("mock-public-key"),
+            counter: 0,
+          },
+        },
+      });
+      await issueRegistrationChallenge("single-use-registration-challenge");
+      const attestation = {
+        id: "cred-id",
+        response: {
+          clientDataJSON: "client-data",
+          attestationObject: "attestation-object",
+        },
+      };
+
+      const first = await verifyPasskeyRegistration(
+        attestation,
+        "single-use-registration-challenge"
+      );
+      const replay = await verifyPasskeyRegistration(
+        attestation,
+        "single-use-registration-challenge"
+      );
+
+      expect(first.verified).toBe(true);
+      expect(replay.verified).toBe(false);
+      expect(verifyRegistrationResponse).toHaveBeenCalledTimes(1);
     });
 
     it("should accept registration payloads without rawId and clientExtensionResults", async () => {
@@ -174,6 +238,7 @@ describe("passkeyService", () => {
         },
       };
       (verifyRegistrationResponse as any).mockResolvedValue(mockVerification);
+      await issueRegistrationChallenge("mock-challenge");
 
       const result = await verifyPasskeyRegistration(
         {
@@ -288,6 +353,7 @@ describe("passkeyService", () => {
         authenticationInfo: { newCounter: 1 },
       };
       (verifyAuthenticationResponse as any).mockResolvedValue(mockVerification);
+      await issueAuthenticationChallenge("mock-challenge");
 
       const result = await verifyPasskeyAuthentication(
         { id: "mock-credential-id", response: {} },
@@ -325,12 +391,63 @@ describe("passkeyService", () => {
         (storageService.getSettings as any).mockReturnValue({
             passkeys: [mockPasskey],
         });
-        
+        await issueAuthenticationChallenge("mock-challenge");
+
         const result = await verifyPasskeyAuthentication(
             { id: "unknown-id", response: {} },
             "mock-challenge"
         );
-        
+
+        expect(result.verified).toBe(false);
+        expect(verifyAuthenticationResponse).not.toHaveBeenCalled();
+    });
+
+    it("should evict the oldest pending challenge once the store is full", async () => {
+        (storageService.getSettings as any).mockReturnValue({
+            passkeys: [mockPasskey],
+        });
+        (verifyAuthenticationResponse as any).mockResolvedValue({
+            verified: true,
+            authenticationInfo: { newCounter: 0 },
+        });
+        let issued = 0;
+        (generateAuthenticationOptions as any).mockImplementation(async () => ({
+            challenge: `flood-challenge-${issued++}`,
+        }));
+
+        for (let i = 0; i <= MAX_PENDING_CHALLENGES; i++) {
+            await generatePasskeyAuthenticationOptions("localhost");
+        }
+
+        const oldest = await verifyPasskeyAuthentication(
+            { id: "mock-credential-id", response: {} },
+            "flood-challenge-0"
+        );
+        const newest = await verifyPasskeyAuthentication(
+            { id: "mock-credential-id", response: {} },
+            `flood-challenge-${MAX_PENDING_CHALLENGES}`
+        );
+
+        expect(oldest.verified).toBe(false);
+        expect(newest.verified).toBe(true);
+        expect(verifyAuthenticationResponse).toHaveBeenCalledTimes(1);
+    });
+
+    it("should not accept a registration challenge for authentication", async () => {
+        (storageService.getSettings as any).mockReturnValue({
+            passkeys: [mockPasskey],
+        });
+        (verifyAuthenticationResponse as any).mockResolvedValue({
+            verified: true,
+            authenticationInfo: { newCounter: 0 },
+        });
+        await issueRegistrationChallenge("registration-only-challenge");
+
+        const result = await verifyPasskeyAuthentication(
+            { id: "mock-credential-id", response: {} },
+            "registration-only-challenge"
+        );
+
         expect(result.verified).toBe(false);
         expect(verifyAuthenticationResponse).not.toHaveBeenCalled();
     });

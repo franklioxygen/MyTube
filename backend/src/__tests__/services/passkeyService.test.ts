@@ -71,6 +71,8 @@ describe("PasskeyService", () => {
                   }
               }
           } as any);
+          vi.mocked(generateRegistrationOptions).mockResolvedValue({ challenge: "challenge" } as any);
+          await generatePasskeyRegistrationOptions("user");
 
       const result = await verifyPasskeyRegistration(
         {
@@ -136,6 +138,8 @@ describe("PasskeyService", () => {
           } as any);
           
           vi.mocked(generateToken).mockReturnValue("mock-token");
+          vi.mocked(generateAuthenticationOptions).mockResolvedValue({ challenge: "challenge" } as any);
+          await generatePasskeyAuthenticationOptions();
 
           const result = await verifyPasskeyAuthentication({ id: "123" }, "challenge");
           
