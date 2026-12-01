@@ -6,6 +6,7 @@ import {
 } from "@simplewebauthn/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+    MAX_PENDING_CHALLENGES,
     generatePasskeyAuthenticationOptions,
     generatePasskeyRegistrationOptions,
     removeAllPasskeys,
@@ -399,6 +400,37 @@ describe("passkeyService", () => {
 
         expect(result.verified).toBe(false);
         expect(verifyAuthenticationResponse).not.toHaveBeenCalled();
+    });
+
+    it("should evict the oldest pending challenge once the store is full", async () => {
+        (storageService.getSettings as any).mockReturnValue({
+            passkeys: [mockPasskey],
+        });
+        (verifyAuthenticationResponse as any).mockResolvedValue({
+            verified: true,
+            authenticationInfo: { newCounter: 0 },
+        });
+        let issued = 0;
+        (generateAuthenticationOptions as any).mockImplementation(async () => ({
+            challenge: `flood-challenge-${issued++}`,
+        }));
+
+        for (let i = 0; i <= MAX_PENDING_CHALLENGES; i++) {
+            await generatePasskeyAuthenticationOptions("localhost");
+        }
+
+        const oldest = await verifyPasskeyAuthentication(
+            { id: "mock-credential-id", response: {} },
+            "flood-challenge-0"
+        );
+        const newest = await verifyPasskeyAuthentication(
+            { id: "mock-credential-id", response: {} },
+            `flood-challenge-${MAX_PENDING_CHALLENGES}`
+        );
+
+        expect(oldest.verified).toBe(false);
+        expect(newest.verified).toBe(true);
+        expect(verifyAuthenticationResponse).toHaveBeenCalledTimes(1);
     });
 
     it("should not accept a registration challenge for authentication", async () => {

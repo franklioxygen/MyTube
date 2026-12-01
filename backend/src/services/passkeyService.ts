@@ -54,6 +54,9 @@ interface StoredPasskey {
 const CEREMONY_TIMEOUT_MS = 60_000;
 // Long enough to cover the browser ceremony plus network latency.
 const CHALLENGE_TTL_MS = CEREMONY_TIMEOUT_MS + 60_000;
+// Bounds memory when the public options endpoint is flooded. Evicting the
+// oldest challenge only fails that pending ceremony; the user can retry.
+export const MAX_PENDING_CHALLENGES = 10_000;
 
 type ChallengePurpose = "registration" | "authentication";
 
@@ -68,11 +71,20 @@ const pendingChallenges = new Map<string, PendingChallenge>();
 
 function rememberChallenge(challenge: string, purpose: ChallengePurpose): void {
   const now = Date.now();
+  // Every entry has the same TTL and the map keeps insertion order, so the
+  // oldest entries come first: drop expired ones and any over the cap, then
+  // stop at the first entry that stays.
   for (const [key, pending] of pendingChallenges) {
-    if (pending.expiresAt <= now) {
-      pendingChallenges.delete(key);
+    if (
+      pending.expiresAt > now &&
+      pendingChallenges.size < MAX_PENDING_CHALLENGES
+    ) {
+      break;
     }
+    pendingChallenges.delete(key);
   }
+  // Re-adding moves a reissued challenge to the end, keeping the order intact.
+  pendingChallenges.delete(challenge);
   pendingChallenges.set(challenge, {
     purpose,
     expiresAt: now + CHALLENGE_TTL_MS,
