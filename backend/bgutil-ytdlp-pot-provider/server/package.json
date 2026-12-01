@@ -52,6 +52,6 @@
         "flatted": "^3.4.0",
         "ip-address": "^10.7.4",
         "undici": "^6.29.1",
-        "minimatch": "^11.0.1"
+        "minimatch": "^11.0.8"
     }
 }
