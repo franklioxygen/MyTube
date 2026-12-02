@@ -226,6 +226,35 @@ describe("getSponsorBlockSegments for Bilibili", () => {
     expect(await getSponsorBlockSegments(bilibili(2))).toEqual({ status: "none", segments: [] });
   });
 
+  it("rechecks a part without segments after an hour, even when another part has some", async () => {
+    vi.mocked(fetchSponsorSegments).mockResolvedValueOnce([part2]).mockResolvedValueOnce([part1, part2]);
+    vi.mocked(fetchBilibiliPartCid).mockImplementation(async ({ part }) => (part === 2 ? "222" : "111"));
+    expect((await getSponsorBlockSegments(bilibili())).status).toBe("none");
+    vi.setSystemTime(Date.now() + HOUR + 1);
+    expect((await getSponsorBlockSegments(bilibili(2))).status).toBe("ready");
+    expect(fetchSponsorSegments).toHaveBeenCalledTimes(1);
+    expect(await getSponsorBlockSegments(bilibili())).toEqual({ status: "ready", segments: [plain(part1)] });
+    expect(fetchSponsorSegments).toHaveBeenCalledTimes(2);
+  });
+
+  it("pauses only the part Bilibili does not list", async () => {
+    vi.mocked(fetchSponsorSegments).mockResolvedValue([part1]);
+    vi.mocked(fetchBilibiliPartCid).mockImplementation(async ({ part }) => {
+      if (part === 9) throw new Error("danmakuMissingCid");
+      return "111";
+    });
+    expect((await getSponsorBlockSegments(bilibili(9))).status).toBe("unavailable");
+    expect(await getSponsorBlockSegments(bilibili(1, "BV1xx411c7mD"))).toEqual({
+      status: "ready",
+      segments: [plain(part1)],
+    });
+    await getSponsorBlockSegments(bilibili(9));
+    expect(fetchBilibiliPartCid).toHaveBeenCalledTimes(2);
+    vi.setSystemTime(Date.now() + 61 * 1000);
+    await getSponsorBlockSegments(bilibili(9));
+    expect(fetchBilibiliPartCid).toHaveBeenCalledTimes(3);
+  });
+
   it("passes nothing on while Bilibili cannot name the part, and backs off", async () => {
     // Parts of the same length: the player's duration check could not tell them apart.
     vi.mocked(fetchSponsorSegments).mockResolvedValue([part1, { ...part2, videoDuration: 300 }]);

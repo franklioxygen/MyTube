@@ -67,6 +67,8 @@ const backoffUntil: Record<SponsorBlockProvider, number> = { youtube: 0, bilibil
 /** `${bvid}:${part}` → that part's CID, which never changes. */
 const partCids = new Map<string, string>();
 let partLookupBackoffUntil = 0;
+/** `${bvid}:${part}` → until when a part Bilibili does not list is not asked about again. */
+const missingPartsUntil = new Map<string, number>();
 
 /**
  * Which segment database knows this video, and by which ID. source_video_id
@@ -82,8 +84,12 @@ export function sponsorBlockIdentity(video: SponsorBlockVideo): SponsorBlockIden
   return null;
 }
 
-function isFresh(entry: CacheEntry, now: number): boolean {
-  const ttl = entry.segments.length > 0 ? TTL_WITH_SEGMENTS_MS : TTL_WITHOUT_SEGMENTS_MS;
+/**
+ * Counted by the segments this video gets, so a Bilibili part without any is
+ * rechecked as soon as an empty answer, even when other parts have some.
+ */
+function isFresh(entry: CacheEntry, segmentCount: number, now: number): boolean {
+  const ttl = segmentCount > 0 ? TTL_WITH_SEGMENTS_MS : TTL_WITHOUT_SEGMENTS_MS;
   return now - entry.fetchedAt < ttl;
 }
 
@@ -149,7 +155,7 @@ async function bilibiliPartCid(bvid: string, part: number): Promise<string | nul
     remember(partCids, key, known);
     return known;
   }
-  if (Date.now() < partLookupBackoffUntil) return null;
+  if (Date.now() < Math.max(partLookupBackoffUntil, missingPartsUntil.get(key) ?? 0)) return null;
   try {
     const cid = await fetchBilibiliPartCid(
       { id: bvid, part },
@@ -158,10 +164,14 @@ async function bilibiliPartCid(bvid: string, part: number): Promise<string | nul
     remember(partCids, key, cid);
     return cid;
   } catch (error) {
-    partLookupBackoffUntil = Date.now() + PART_LOOKUP_BACKOFF_MS;
-    logger.warn("Bilibili part lookup for SponsorBlock failed", {
-      reason: error instanceof Error ? error.message : "unknown",
-    });
+    const reason = error instanceof Error ? error.message : "unknown";
+    // A part the page list lacks (a stale ?p=) says nothing about other videos.
+    if (reason === "danmakuMissingCid") {
+      remember(missingPartsUntil, key, Date.now() + PART_LOOKUP_BACKOFF_MS);
+    } else {
+      partLookupBackoffUntil = Date.now() + PART_LOOKUP_BACKOFF_MS;
+    }
+    logger.warn("Bilibili part lookup for SponsorBlock failed", { reason });
     return null;
   }
 }
@@ -203,18 +213,25 @@ export async function getSponsorBlockSegments(
     return { status: "disabled", segments: [] };
   }
 
+  const segmentsOf = (entry: CacheEntry): Promise<SponsorSegment[] | null> =>
+    identity.provider === "youtube"
+      ? Promise.resolve(entry.segments)
+      : segmentsForBilibiliPart(identity.id, video, entry.segments);
+
   const key = `${identity.provider}:${identity.id}`;
   const cached = cache.get(key);
-  let entry: CacheEntry | null | undefined = cached;
-  if (cached && isFresh(cached, Date.now())) {
+  if (cached) {
+    // Touched before the part lookup, so a refresh finishing meanwhile is not overwritten.
     remember(cache, key, cached);
-  } else {
-    // An expired answer is still better than none while upstream is down.
-    entry = (await refresh(key, identity)) ?? cached;
+    const segments = await segmentsOf(cached);
+    // A refresh cannot name the part either.
+    if (!segments) return unavailable();
+    if (isFresh(cached, segments.length, Date.now())) return resultOf(segments);
   }
+  // An expired answer is still better than none while upstream is down.
+  const entry = (await refresh(key, identity)) ?? cached;
   if (!entry) return unavailable();
-  if (identity.provider === "youtube") return resultOf(entry.segments);
-  const segments = await segmentsForBilibiliPart(identity.id, video, entry.segments);
+  const segments = await segmentsOf(entry);
   return segments ? resultOf(segments) : unavailable();
 }
 
@@ -222,6 +239,7 @@ export function resetSponsorBlockCacheForTests(): void {
   cache.clear();
   inFlight.clear();
   partCids.clear();
+  missingPartsUntil.clear();
   backoffUntil.youtube = 0;
   backoffUntil.bilibili = 0;
   partLookupBackoffUntil = 0;
