@@ -171,4 +171,11 @@ describe("normalizeSponsorSegments", () => {
     expect(result.filter((item) => item.cid === "111")).toHaveLength(200);
     expect(result.filter((item) => item.cid === "222").map((item) => item.uuid)).toEqual(["late"]);
   });
+
+  it("bounds a Bilibili answer in total, however many parts it names", () => {
+    const manyParts = Array.from({ length: 1500 }, (_, index) =>
+      segment({ UUID: `u${index}`, cid: String(index + 1), segment: [index, index + 1] })
+    );
+    expect(normalizeSponsorSegments(manyParts, "bilibili")).toHaveLength(1000);
+  });
 });

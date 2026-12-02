@@ -25,6 +25,8 @@ const HASH_PREFIX_LENGTH = 4;
 const REQUEST_TIMEOUT_MS = 8_000;
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const MAX_SEGMENTS = 200;
+/** What one cache entry holds at most: a Bilibili answer covers every part of a BV id. */
+const MAX_TOTAL_SEGMENTS = 1_000;
 const MAX_UUID_LENGTH = 128;
 const BILIBILI_CID = /^[1-9]\d{0,19}$/;
 
@@ -139,7 +141,8 @@ export function normalizeSponsorSegments(
       const count = (perPart.get(segment.cid) ?? 0) + 1;
       perPart.set(segment.cid, count);
       return count <= MAX_SEGMENTS;
-    });
+    })
+    .slice(0, MAX_TOTAL_SEGMENTS);
 }
 
 /** Segments for one video; an empty list when it has none. */
