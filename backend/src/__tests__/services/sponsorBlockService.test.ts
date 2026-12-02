@@ -56,6 +56,10 @@ describe("sponsorBlockIdentity", () => {
     expect(sponsorBlockIdentity(bilibili())).toEqual({ provider: "bilibili", id: BVID });
     expect(sponsorBlockIdentity({ source: "bilibili", sourceVideoId: "dQw4w9WgXcQ" })).toBeNull();
     expect(sponsorBlockIdentity({ source: "bilibili", sourceVideoId: "av170001" })).toBeNull();
+    // Without a readable source URL, the part the file came from is unknown.
+    for (const sourceUrl of [undefined, "", "not a url", `https://b23.tv/${BVID}`]) {
+      expect(sponsorBlockIdentity({ source: "bilibili", sourceVideoId: BVID, sourceUrl })).toBeNull();
+    }
     expect(sponsorBlockIdentity({ source: "youtube", sourceVideoId: BVID.slice(1) })).toEqual({
       provider: "youtube", id: BVID.slice(1),
     });

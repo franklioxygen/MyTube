@@ -73,15 +73,18 @@ const missingPartsUntil = new Map<string, number>();
 
 /**
  * Which segment database knows this video, and by which ID. source_video_id
- * is backfilled from source_url at startup, so no URL parsing is needed here.
- * Bilibili videos stored by av number are not supported: BilibiliSponsorBlock
- * knows videos by BV ID only.
+ * is backfilled from source_url at startup. Bilibili videos stored by av
+ * number are not supported, since BilibiliSponsorBlock knows videos by BV ID
+ * only, nor ones whose source URL cannot say which part (分P) they are:
+ * another part's segments could skip the wrong content.
  */
 export function sponsorBlockIdentity(video: SponsorBlockVideo): SponsorBlockIdentity | null {
   const id = video.sourceVideoId;
   if (!id) return null;
   if (video.source === "youtube" && YOUTUBE_ID.test(id)) return { provider: "youtube", id };
-  if (video.source === "bilibili" && BILIBILI_BVID.test(id)) return { provider: "bilibili", id };
+  if (video.source === "bilibili" && BILIBILI_BVID.test(id) && bilibiliPart(video) !== null) {
+    return { provider: "bilibili", id };
+  }
   return null;
 }
 
@@ -139,12 +142,15 @@ function refresh(key: string, identity: SponsorBlockIdentity): Promise<CacheEntr
   return request;
 }
 
-/** The part a Bilibili file was downloaded from; 1, as on Bilibili, when the URL names none. */
-function bilibiliPart(video: SponsorBlockVideo): number {
+/**
+ * The part a Bilibili file was downloaded from: 1, as on Bilibili, when its
+ * URL names none, and null when there is no readable Bilibili URL.
+ */
+function bilibiliPart(video: SponsorBlockVideo): number | null {
   try {
     return bilibiliDanmakuIdentity({ sourceUrl: video.sourceUrl ?? "" }).part;
   } catch {
-    return 1;
+    return null;
   }
 }
 
@@ -197,7 +203,8 @@ async function segmentsForBilibiliPart(
   segments: SponsorSegment[]
 ): Promise<SponsorSegment[] | null> {
   if (segments.length === 0) return segments;
-  const cid = await bilibiliPartCid(bvid, bilibiliPart(video));
+  const part = bilibiliPart(video);
+  const cid = part === null ? null : await bilibiliPartCid(bvid, part);
   return cid ? segments.filter((segment) => segment.cid === cid) : null;
 }
 
