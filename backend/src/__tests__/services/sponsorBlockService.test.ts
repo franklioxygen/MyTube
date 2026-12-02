@@ -188,10 +188,21 @@ describe("getSponsorBlockSegments for Bilibili", () => {
 
   it("looks a BV id up on BilibiliSponsorBlock and leaves the CID out of the answer", async () => {
     vi.mocked(fetchSponsorSegments).mockResolvedValue([part1]);
+    vi.mocked(fetchBilibiliPartCid).mockResolvedValue("111");
     expect(await getSponsorBlockSegments(bilibili())).toEqual({ status: "ready", segments: [plain(part1)] });
-    expect(fetchSponsorSegments).toHaveBeenCalledWith(BVID, "bilibili");
-    // A single-part video needs nothing from Bilibili itself.
+    expect(fetchSponsorSegments).toHaveBeenCalledWith({ provider: "bilibili", id: BVID });
+  });
+
+  it("asks Bilibili nothing for a video without segments", async () => {
+    vi.mocked(fetchSponsorSegments).mockResolvedValue([]);
+    expect(await getSponsorBlockSegments(bilibili(2))).toEqual({ status: "none", segments: [] });
     expect(fetchBilibiliPartCid).not.toHaveBeenCalled();
+  });
+
+  it("does not hand part 1 the segments of the only other part that has some", async () => {
+    vi.mocked(fetchSponsorSegments).mockResolvedValue([part2]);
+    vi.mocked(fetchBilibiliPartCid).mockResolvedValue("111");
+    expect(await getSponsorBlockSegments(bilibili())).toEqual({ status: "none", segments: [] });
   });
 
   it("keeps only this part's segments when they span several parts", async () => {
@@ -215,15 +226,16 @@ describe("getSponsorBlockSegments for Bilibili", () => {
     expect(await getSponsorBlockSegments(bilibili(2))).toEqual({ status: "none", segments: [] });
   });
 
-  it("passes every segment on while Bilibili cannot name the part, and backs off", async () => {
-    vi.mocked(fetchSponsorSegments).mockResolvedValue([part1, part2]);
+  it("passes nothing on while Bilibili cannot name the part, and backs off", async () => {
+    // Parts of the same length: the player's duration check could not tell them apart.
+    vi.mocked(fetchSponsorSegments).mockResolvedValue([part1, { ...part2, videoDuration: 300 }]);
     vi.mocked(fetchBilibiliPartCid).mockRejectedValue(new Error("danmakuFetchFailed"));
-    expect((await getSponsorBlockSegments(bilibili(2))).segments).toEqual([plain(part1), plain(part2)]);
+    expect(await getSponsorBlockSegments(bilibili(2))).toEqual({ status: "unavailable", segments: [] });
     await getSponsorBlockSegments(bilibili(2));
     expect(fetchBilibiliPartCid).toHaveBeenCalledTimes(1);
     vi.setSystemTime(Date.now() + 61 * 1000);
     vi.mocked(fetchBilibiliPartCid).mockResolvedValue("222");
-    expect((await getSponsorBlockSegments(bilibili(2))).segments).toEqual([plain(part2)]);
+    expect((await getSponsorBlockSegments(bilibili(2))).segments).toEqual([plain({ ...part2, videoDuration: 300 })]);
   });
 
   it("backs off each database on its own", async () => {

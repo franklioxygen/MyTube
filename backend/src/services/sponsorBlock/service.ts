@@ -5,6 +5,7 @@ import type { Video } from "../storageService/types";
 import {
   fetchSponsorSegments,
   SponsorBlockUnavailableError,
+  type SponsorBlockIdentity,
   type SponsorBlockProvider,
   type SponsorSegment,
 } from "./client";
@@ -54,11 +55,6 @@ export interface SponsorBlockResult {
   segments: SponsorSegment[];
 }
 
-export interface SponsorBlockIdentity {
-  provider: SponsorBlockProvider;
-  id: string;
-}
-
 interface CacheEntry {
   segments: SponsorSegment[];
   fetchedAt: number;
@@ -103,13 +99,14 @@ function remember<T>(map: Map<string, T>, key: string, value: T): void {
 }
 
 /** Never rejects: a failed lookup is null, and upstream trouble backs off. */
-function refresh(key: string, { provider, id }: SponsorBlockIdentity): Promise<CacheEntry | null> {
+function refresh(key: string, identity: SponsorBlockIdentity): Promise<CacheEntry | null> {
+  const { provider } = identity;
   const pending = inFlight.get(key);
   if (pending) return pending;
   if (Date.now() < backoffUntil[provider] || inFlight.size >= MAX_IN_FLIGHT) {
     return Promise.resolve(null);
   }
-  const request = fetchSponsorSegments(id, provider)
+  const request = fetchSponsorSegments(identity)
     .then((segments) => {
       const entry = { segments, fetchedAt: Date.now() };
       remember(cache, key, entry);
@@ -171,24 +168,22 @@ async function bilibiliPartCid(bvid: string, part: number): Promise<string | nul
 
 /**
  * One BV ID covers every part (分P) of a video, and each segment names the
- * part it was made for by CID. A single-part video needs nothing more; for
- * a later part, or segments spread over several, Bilibili is asked for this
- * part's CID once. Without it every segment is passed on, and the player
- * still drops those whose recorded duration does not fit the file.
+ * part it was made for by CID, so only segments with this part's CID are
+ * used. Bilibili is asked for that CID once per part. Null while it cannot
+ * say: a segment of another part could skip this part's content, even one
+ * of the same length, so nothing is passed on unchecked.
  */
 async function segmentsForBilibiliPart(
   bvid: string,
   video: SponsorBlockVideo,
   segments: SponsorSegment[]
-): Promise<SponsorSegment[]> {
+): Promise<SponsorSegment[] | null> {
   if (segments.length === 0) return segments;
-  const part = bilibiliPart(video);
-  if (part === 1 && new Set(segments.map((segment) => segment.cid)).size === 1) {
-    return segments;
-  }
-  const cid = await bilibiliPartCid(bvid, part);
-  return cid ? segments.filter((segment) => segment.cid === cid) : segments;
+  const cid = await bilibiliPartCid(bvid, bilibiliPart(video));
+  return cid ? segments.filter((segment) => segment.cid === cid) : null;
 }
+
+const unavailable = (): SponsorBlockResult => ({ status: "unavailable", segments: [] });
 
 /** The CID only chooses the part; the response shape stays the same for both providers. */
 const resultOf = (segments: SponsorSegment[]): SponsorBlockResult => ({
@@ -217,12 +212,10 @@ export async function getSponsorBlockSegments(
     // An expired answer is still better than none while upstream is down.
     entry = (await refresh(key, identity)) ?? cached;
   }
-  if (!entry) return { status: "unavailable", segments: [] };
-  return resultOf(
-    identity.provider === "bilibili"
-      ? await segmentsForBilibiliPart(identity.id, video, entry.segments)
-      : entry.segments
-  );
+  if (!entry) return unavailable();
+  if (identity.provider === "youtube") return resultOf(entry.segments);
+  const segments = await segmentsForBilibiliPart(identity.id, video, entry.segments);
+  return segments ? resultOf(segments) : unavailable();
 }
 
 export function resetSponsorBlockCacheForTests(): void {

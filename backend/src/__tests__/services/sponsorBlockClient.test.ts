@@ -50,7 +50,7 @@ describe("fetchSponsorSegments", () => {
       ],
     });
 
-    const segments = await fetchSponsorSegments(ID);
+    const segments = await fetchSponsorSegments({ provider: "youtube", id: ID });
 
     expect(segments).toEqual([
       { uuid: "uuid-1", category: "sponsor", actionType: "skip", start: 10, end: 20, videoDuration: 212.1 },
@@ -65,28 +65,28 @@ describe("fetchSponsorSegments", () => {
 
   it("treats a 404 and a prefix without this video as no segments", async () => {
     vi.mocked(axios.get).mockResolvedValueOnce({ status: 404, data: [] });
-    expect(await fetchSponsorSegments(ID)).toEqual([]);
+    expect(await fetchSponsorSegments({ provider: "youtube", id: ID })).toEqual([]);
     vi.mocked(axios.get).mockResolvedValueOnce({ status: 200, data: [{ videoID: "otherVideo1", segments: [segment()] }] });
-    expect(await fetchSponsorSegments(ID)).toEqual([]);
+    expect(await fetchSponsorSegments({ provider: "youtube", id: ID })).toEqual([]);
   });
 
   it("sends nothing when the configured proxy is unusable", async () => {
     vi.mocked(resolveProxiedAxiosConfigForUrl).mockReturnValue(null);
-    await expect(fetchSponsorSegments(ID)).rejects.toMatchObject({ kind: "proxy" });
+    await expect(fetchSponsorSegments({ provider: "youtube", id: ID })).rejects.toMatchObject({ kind: "proxy" });
     expect(axios.get).not.toHaveBeenCalled();
   });
 
   it("reports 429 apart from other failures", async () => {
     vi.mocked(axios.isAxiosError).mockReturnValue(true);
     vi.mocked(axios.get).mockRejectedValueOnce({ response: { status: 429 } });
-    await expect(fetchSponsorSegments(ID)).rejects.toMatchObject({ kind: "rateLimited" });
+    await expect(fetchSponsorSegments({ provider: "youtube", id: ID })).rejects.toMatchObject({ kind: "rateLimited" });
     vi.mocked(axios.get).mockRejectedValueOnce({ response: { status: 503 } });
-    await expect(fetchSponsorSegments(ID)).rejects.toMatchObject({ kind: "upstream" });
+    await expect(fetchSponsorSegments({ provider: "youtube", id: ID })).rejects.toMatchObject({ kind: "upstream" });
   });
 
   it("rejects a body that is not a list", async () => {
     vi.mocked(axios.get).mockResolvedValue({ status: 200, data: "<html>maintenance</html>" });
-    await expect(fetchSponsorSegments(ID)).rejects.toBeInstanceOf(SponsorBlockUnavailableError);
+    await expect(fetchSponsorSegments({ provider: "youtube", id: ID })).rejects.toBeInstanceOf(SponsorBlockUnavailableError);
   });
 });
 
@@ -102,7 +102,7 @@ describe("fetchSponsorSegments for Bilibili", () => {
       ],
     });
 
-    const segments = await fetchSponsorSegments(BVID, "bilibili");
+    const segments = await fetchSponsorSegments({ provider: "bilibili", id: BVID });
 
     expect(segments).toEqual([
       { uuid: "uuid-1", category: "sponsor", actionType: "skip", start: 10, end: 20, videoDuration: 212.1, cid: "89475708" },

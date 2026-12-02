@@ -15,6 +15,12 @@ import { resolveProxiedAxiosConfigForUrl } from "../downloaders/bilibili/bilibil
 
 export type SponsorBlockProvider = "youtube" | "bilibili";
 
+/** Which segment database knows a video, and by which ID. */
+export interface SponsorBlockIdentity {
+  provider: SponsorBlockProvider;
+  id: string;
+}
+
 const HASH_PREFIX_LENGTH = 4;
 const REQUEST_TIMEOUT_MS = 8_000;
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
@@ -130,10 +136,10 @@ export function normalizeSponsorSegments(
 }
 
 /** Segments for one video; an empty list when it has none. */
-export async function fetchSponsorSegments(
-  videoId: string,
-  provider: SponsorBlockProvider = "youtube"
-): Promise<SponsorSegment[]> {
+export async function fetchSponsorSegments({
+  provider,
+  id: videoId,
+}: SponsorBlockIdentity): Promise<SponsorSegment[]> {
   const { apiUrl, categories, videoUrl } = PROVIDERS[provider];
   // Resolved for the video's own URL on purpose: "proxy only YouTube" users
   // need the proxy for YouTube-side services, and a broken proxy must mean
