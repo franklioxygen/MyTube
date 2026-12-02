@@ -76,6 +76,62 @@ describe("authorAvatar", () => {
     );
   });
 
+  it("lets local uploads use the avatar of a same-name author from any source", () => {
+    const downloaded = createVideo({
+      id: "downloaded",
+      author: "老湿",
+      source: "bilibili",
+      channelUrl: "https://space.bilibili.com/123",
+      authorAvatarPath: "/avatars/bilibili-laoshi.jpg",
+    });
+    const uploaded = createVideo({
+      id: "uploaded",
+      author: "老湿",
+      source: "local",
+      sourceUrl: "",
+    });
+    const otherUpload = createVideo({
+      id: "other-upload",
+      author: "Someone Else",
+      source: "local",
+      sourceUrl: "",
+    });
+    const caseVariantUpload = createVideo({
+      id: "case-variant-upload",
+      author: "老湿 ",
+      source: "local",
+      sourceUrl: "",
+    });
+
+    const result = withCanonicalAuthorAvatars([
+      uploaded,
+      downloaded,
+      otherUpload,
+      caseVariantUpload,
+    ]);
+    expect(result[0]).toEqual(
+      expect.objectContaining({
+        authorAvatarPath: "/avatars/bilibili-laoshi.jpg",
+        authorAvatarFilename: "bilibili-laoshi.jpg",
+      })
+    );
+    expect(result[2]).not.toHaveProperty("authorAvatarPath");
+    // Author names are exact identities, so a whitespace or case variant is a different author.
+    expect(result[3]).not.toHaveProperty("authorAvatarPath");
+    expect(
+      withCanonicalAuthorAvatar(
+        createVideo({ author: "alice", source: "local", sourceUrl: "" }),
+        buildAuthorAvatarPathMap([
+          createVideo({ author: "Alice", authorAvatarPath: "/avatars/alice.jpg" }),
+        ])
+      )
+    ).not.toHaveProperty("authorAvatarPath");
+    expect(
+      withCanonicalAuthorAvatar(uploaded, buildAuthorAvatarPathMap([downloaded]))
+        .authorAvatarPath
+    ).toBe("/avatars/bilibili-laoshi.jpg");
+  });
+
   it("normalizes a fetched detail row using the list avatar map", () => {
     const listVideos = [
       createVideo({

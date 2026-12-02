@@ -34,6 +34,11 @@ const getAuthorFallbackKey = (video: Video): string => {
   return `${getSourceKey(video)}:author:${author}`;
 };
 
+// Uploads are assigned to an exact author name (the backend's author identity),
+// so they may borrow that author's avatar from any source.
+const getAnySourceAuthorKey = (video: Video): string =>
+  video.author ? `*:author:${video.author}` : "";
+
 const getAuthorPrimaryKey = (video: Video): string => {
   const channelUrl = normalizeChannelUrl(video.channelUrl);
   if (channelUrl) {
@@ -59,12 +64,16 @@ export function buildAuthorAvatarPathMap(videos: Video[]): Map<string, string> {
 
     const primaryKey = getAuthorPrimaryKey(video);
     const fallbackKey = getAuthorFallbackKey(video);
+    const anySourceKey = getAnySourceAuthorKey(video);
 
     if (primaryKey && !avatarPathByKey.has(primaryKey)) {
       avatarPathByKey.set(primaryKey, video.authorAvatarPath);
     }
     if (fallbackKey && !avatarPathByKey.has(fallbackKey)) {
       avatarPathByKey.set(fallbackKey, video.authorAvatarPath);
+    }
+    if (anySourceKey && !avatarPathByKey.has(anySourceKey)) {
+      avatarPathByKey.set(anySourceKey, video.authorAvatarPath);
     }
   }
 
@@ -78,11 +87,13 @@ export function getCanonicalAuthorAvatarPath(
   if (video.authorAvatarOrigin === "custom") return video.authorAvatarPath;
   const primaryKey = getAuthorPrimaryKey(video);
   const fallbackKey = getAuthorFallbackKey(video);
+  const anySourceKey = getSourceKey(video) === "local" ? getAnySourceAuthorKey(video) : "";
 
   return (
     (primaryKey ? avatarPathByKey.get(primaryKey) : undefined) ||
     (fallbackKey ? avatarPathByKey.get(fallbackKey) : undefined) ||
-    video.authorAvatarPath
+    video.authorAvatarPath ||
+    (anySourceKey ? avatarPathByKey.get(anySourceKey) : undefined)
   );
 }
 
