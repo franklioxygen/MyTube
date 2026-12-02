@@ -34,11 +34,10 @@ const getAuthorFallbackKey = (video: Video): string => {
   return `${getSourceKey(video)}:author:${author}`;
 };
 
-// Uploads are assigned to an author by name, so they may borrow that author's avatar from any source.
-const getAnySourceAuthorKey = (video: Video): string => {
-  const author = normalizeAuthorName(video.author);
-  return author ? `*:author:${author}` : "";
-};
+// Uploads are assigned to an exact author name (the backend's author identity),
+// so they may borrow that author's avatar from any source.
+const getAnySourceAuthorKey = (video: Video): string =>
+  video.author ? `*:author:${video.author}` : "";
 
 const getAuthorPrimaryKey = (video: Video): string => {
   const channelUrl = normalizeChannelUrl(video.channelUrl);
