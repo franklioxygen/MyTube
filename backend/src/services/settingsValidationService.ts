@@ -125,6 +125,15 @@ export function validateSettings(newSettings: Partial<Settings>): void {
   if (newSettings.sponsorBlockEnabled !== undefined && typeof newSettings.sponsorBlockEnabled !== "boolean") {
     throw new ValidationError("SponsorBlock enabled flag must be a boolean.", "sponsorBlockEnabled");
   }
+  if (
+    newSettings.bilibiliSponsorBlockEnabled !== undefined &&
+    typeof newSettings.bilibiliSponsorBlockEnabled !== "boolean"
+  ) {
+    throw new ValidationError(
+      "Bilibili SponsorBlock enabled flag must be a boolean.",
+      "bilibiliSponsorBlockEnabled"
+    );
+  }
   if (newSettings.sponsorBlockCategories !== undefined) {
     const categories = normalizeSponsorBlockCategories(newSettings.sponsorBlockCategories);
     if (!categories) {

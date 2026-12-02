@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { SponsorSegment } from '../../types';
-import { buildSkipPlan, decideSkip, type SkipRange } from '../sponsorBlock';
+import {
+    buildSkipPlan,
+    decideSkip,
+    sponsorBlockCategoriesFor,
+    sponsorBlockProviderFor,
+    type SkipRange,
+} from '../sponsorBlock';
 
 const segment = (overrides: Partial<SponsorSegment> = {}): SponsorSegment => ({
     uuid: 'u1',
@@ -143,5 +149,26 @@ describe('decideSkip', () => {
 
     it('does nothing outside every range', () => {
         expect(decideSkip([auto, manual], { time: 25, previousTime: 24.8, natural: true }, free).kind).toBe('none');
+    });
+});
+
+describe('sponsorBlockProviderFor', () => {
+    it('asks each database only while its own switch is on', () => {
+        const both = { sponsorBlockEnabled: true, bilibiliSponsorBlockEnabled: true };
+        expect(sponsorBlockProviderFor({ source: 'youtube' }, both)).toBe('youtube');
+        expect(sponsorBlockProviderFor({ source: 'bilibili' }, both)).toBe('bilibili');
+        expect(sponsorBlockProviderFor({ source: 'bilibili' }, { sponsorBlockEnabled: true })).toBeUndefined();
+        expect(sponsorBlockProviderFor({ source: 'youtube' }, { bilibiliSponsorBlockEnabled: true })).toBeUndefined();
+        expect(sponsorBlockProviderFor({ source: 'twitch' }, both)).toBeUndefined();
+        expect(sponsorBlockProviderFor(undefined, both)).toBeUndefined();
+    });
+});
+
+describe('sponsorBlockCategoriesFor', () => {
+    it('leaves out categories BilibiliSponsorBlock does not have while only it is on', () => {
+        expect(sponsorBlockCategoriesFor({ youtube: false, bilibili: false })).toEqual([]);
+        expect(sponsorBlockCategoriesFor({ youtube: false, bilibili: true })).not.toContain('hook');
+        expect(sponsorBlockCategoriesFor({ youtube: false, bilibili: true })).toContain('sponsor');
+        expect(sponsorBlockCategoriesFor({ youtube: true, bilibili: true })).toContain('hook');
     });
 });

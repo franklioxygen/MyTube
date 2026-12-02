@@ -50,7 +50,7 @@ describe("fetchSponsorSegments", () => {
       ],
     });
 
-    const segments = await fetchSponsorSegments(ID);
+    const segments = await fetchSponsorSegments({ provider: "youtube", id: ID });
 
     expect(segments).toEqual([
       { uuid: "uuid-1", category: "sponsor", actionType: "skip", start: 10, end: 20, videoDuration: 212.1 },
@@ -60,33 +60,67 @@ describe("fetchSponsorSegments", () => {
     expect(url).not.toContain(ID);
     expect(config).toMatchObject({ proxy: false, maxRedirects: 0, timeout: 8000, maxContentLength: 2 * 1024 * 1024 });
     expect(JSON.parse((config as any).params.categories)).toContain("music_offtopic");
+    expect(Object.keys((config as any).headers)).toEqual(["Accept", "User-Agent"]);
     expect(resolveProxiedAxiosConfigForUrl).toHaveBeenCalledWith(`https://www.youtube.com/watch?v=${ID}`);
   });
 
   it("treats a 404 and a prefix without this video as no segments", async () => {
     vi.mocked(axios.get).mockResolvedValueOnce({ status: 404, data: [] });
-    expect(await fetchSponsorSegments(ID)).toEqual([]);
+    expect(await fetchSponsorSegments({ provider: "youtube", id: ID })).toEqual([]);
     vi.mocked(axios.get).mockResolvedValueOnce({ status: 200, data: [{ videoID: "otherVideo1", segments: [segment()] }] });
-    expect(await fetchSponsorSegments(ID)).toEqual([]);
+    expect(await fetchSponsorSegments({ provider: "youtube", id: ID })).toEqual([]);
   });
 
   it("sends nothing when the configured proxy is unusable", async () => {
     vi.mocked(resolveProxiedAxiosConfigForUrl).mockReturnValue(null);
-    await expect(fetchSponsorSegments(ID)).rejects.toMatchObject({ kind: "proxy" });
+    await expect(fetchSponsorSegments({ provider: "youtube", id: ID })).rejects.toMatchObject({ kind: "proxy" });
     expect(axios.get).not.toHaveBeenCalled();
   });
 
   it("reports 429 apart from other failures", async () => {
     vi.mocked(axios.isAxiosError).mockReturnValue(true);
     vi.mocked(axios.get).mockRejectedValueOnce({ response: { status: 429 } });
-    await expect(fetchSponsorSegments(ID)).rejects.toMatchObject({ kind: "rateLimited" });
+    await expect(fetchSponsorSegments({ provider: "youtube", id: ID })).rejects.toMatchObject({ kind: "rateLimited" });
     vi.mocked(axios.get).mockRejectedValueOnce({ response: { status: 503 } });
-    await expect(fetchSponsorSegments(ID)).rejects.toMatchObject({ kind: "upstream" });
+    await expect(fetchSponsorSegments({ provider: "youtube", id: ID })).rejects.toMatchObject({ kind: "upstream" });
   });
 
   it("rejects a body that is not a list", async () => {
     vi.mocked(axios.get).mockResolvedValue({ status: 200, data: "<html>maintenance</html>" });
-    await expect(fetchSponsorSegments(ID)).rejects.toBeInstanceOf(SponsorBlockUnavailableError);
+    await expect(fetchSponsorSegments({ provider: "youtube", id: ID })).rejects.toBeInstanceOf(SponsorBlockUnavailableError);
+  });
+});
+
+describe("fetchSponsorSegments for Bilibili", () => {
+  const BVID = "BV1D4411t7Ci";
+
+  it("asks BilibiliSponsorBlock by the hash prefix of the BV id, without YouTube-only categories", async () => {
+    vi.mocked(axios.get).mockResolvedValue({
+      status: 200,
+      data: [
+        { videoID: "BV1ua7pzrEQB", segments: [segment({ UUID: "other", cid: "1" })] },
+        { videoID: BVID, segments: [segment({ cid: "89475708" })] },
+      ],
+    });
+
+    const segments = await fetchSponsorSegments({ provider: "bilibili", id: BVID });
+
+    expect(segments).toEqual([
+      { uuid: "uuid-1", category: "sponsor", actionType: "skip", start: 10, end: 20, videoDuration: 212.1, cid: "89475708" },
+    ]);
+    const [url, config] = vi.mocked(axios.get).mock.calls[0];
+    // The prefix upstream itself documents for this video.
+    expect(url).toBe("https://bsbsb.top/api/skipSegments/abcd");
+    const categories = JSON.parse((config as any).params.categories);
+    expect(categories).toContain("sponsor");
+    // bsbsb.top rejects the whole request for a category it does not have.
+    expect(categories).not.toContain("hook");
+    // Its API asks every client to name itself and its version.
+    expect((config as any).headers).toMatchObject({
+      Origin: "https://github.com/franklioxygen/MyTube",
+      "X-Ext-Version": expect.any(String),
+    });
+    expect(resolveProxiedAxiosConfigForUrl).toHaveBeenCalledWith(`https://www.bilibili.com/video/${BVID}`);
   });
 });
 
@@ -117,8 +151,37 @@ describe("normalizeSponsorSegments", () => {
     expect(result.map((item) => item.actionType)).toEqual(["full", "poi"]);
   });
 
+  it("keeps a valid CID for Bilibili segments only", () => {
+    const raw = [
+      segment({ UUID: "string", cid: "42542826778" }),
+      segment({ UUID: "number", cid: 89475708, segment: [30, 40] }),
+      segment({ UUID: "bad", cid: "1; drop", segment: [50, 60] }),
+    ];
+    expect(normalizeSponsorSegments(raw, "bilibili").map((item) => item.cid)).toEqual([
+      "42542826778", "89475708", undefined,
+    ]);
+    expect(normalizeSponsorSegments(raw).some((item) => "cid" in item)).toBe(false);
+    expect(normalizeSponsorSegments([segment({ category: "hook" })], "bilibili")).toEqual([]);
+  });
+
   it("caps the number of segments", () => {
     const many = Array.from({ length: 250 }, (_, index) => segment({ UUID: `u${index}`, segment: [index, index + 1] }));
     expect(normalizeSponsorSegments(many)).toHaveLength(200);
+  });
+
+  it("caps each Bilibili part on its own", () => {
+    const busyPart = Array.from({ length: 250 }, (_, index) =>
+      segment({ UUID: `u${index}`, cid: "111", segment: [index, index + 1] })
+    );
+    const result = normalizeSponsorSegments([...busyPart, segment({ UUID: "late", cid: "222", segment: [900, 910] })], "bilibili");
+    expect(result.filter((item) => item.cid === "111")).toHaveLength(200);
+    expect(result.filter((item) => item.cid === "222").map((item) => item.uuid)).toEqual(["late"]);
+  });
+
+  it("bounds a Bilibili answer in total, however many parts it names", () => {
+    const manyParts = Array.from({ length: 1500 }, (_, index) =>
+      segment({ UUID: `u${index}`, cid: String(index + 1), segment: [index, index + 1] })
+    );
+    expect(normalizeSponsorSegments(manyParts, "bilibili")).toHaveLength(1000);
   });
 });

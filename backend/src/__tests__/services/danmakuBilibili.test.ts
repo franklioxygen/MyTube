@@ -17,14 +17,15 @@ beforeEach(() => {
 });
 describe("exact-part Bilibili XML adapter", () => {
   it("resolves the requested page instead of the top-level first-part CID", async () => {
-    vi.mocked(axios.get).mockResolvedValueOnce(response(JSON.stringify({ code: 0, data: { cid: 111, pages: [{ page: 1, cid: 111 }, { page: 2, cid: 222 }] } })))
+    vi.mocked(axios.get).mockResolvedValueOnce(response(JSON.stringify({ code: 0, data: [{ page: 1, cid: 111 }, { page: 2, cid: 222 }] })))
       .mockResolvedValueOnce(response("<i><chatid>222</chatid></i>"));
     expect(await fetchBilibiliDanmaku(item, new AbortController().signal)).toMatchObject({ cid: "222" });
+    expect(axios.get).toHaveBeenNthCalledWith(1, "https://api.bilibili.com/x/player/pagelist?bvid=BV1test", expect.anything());
     expect(axios.get).toHaveBeenLastCalledWith("https://comment.bilibili.com/222.xml", expect.objectContaining({ maxRedirects: 0, timeout: 15000 }));
   });
   it("uses page one for a collection episode, whose partNumber is its ordinal in the collection", async () => {
     const episode = { ...item, sourceUrl: "https://www.bilibili.com/video/BV1episode", partNumber: 3 };
-    vi.mocked(axios.get).mockResolvedValueOnce(response(JSON.stringify({ code: 0, data: { pages: [{ page: 1, cid: 111 }] } })))
+    vi.mocked(axios.get).mockResolvedValueOnce(response(JSON.stringify({ code: 0, data: [{ page: 1, cid: 111 }] })))
       .mockResolvedValueOnce(response("<i><chatid>111</chatid></i>"));
     expect(await fetchBilibiliDanmaku(episode, new AbortController().signal)).toMatchObject({ cid: "111" });
   });
@@ -35,7 +36,7 @@ describe("exact-part Bilibili XML adapter", () => {
     expect(resolveProxiedAxiosConfigForUrl).toHaveBeenCalledWith("https://comment.bilibili.com/222.xml", "--proxy http://proxy:8080");
   });
   it("does not fall back to the first page when the requested part is absent", async () => {
-    vi.mocked(axios.get).mockResolvedValueOnce(response(JSON.stringify({ code: 0, data: { cid: 111, pages: [{ page: 1, cid: 111 }] } })));
+    vi.mocked(axios.get).mockResolvedValueOnce(response(JSON.stringify({ code: 0, data: [{ page: 1, cid: 111 }] })));
     await expect(fetchBilibiliDanmaku(item, new AbortController().signal)).rejects.toThrow("danmakuMissingCid");
     expect(axios.get).toHaveBeenCalledTimes(1);
   });
