@@ -130,9 +130,16 @@ export function normalizeSponsorSegments(
     }
     segments.push(normalized);
   }
+  // A Bilibili answer covers every part, so each part (CID) gets its own cap;
+  // YouTube segments carry no CID and share one.
+  const perPart = new Map<string | undefined, number>();
   return segments
     .sort((a, b) => a.start - b.start)
-    .slice(0, MAX_SEGMENTS);
+    .filter((segment) => {
+      const count = (perPart.get(segment.cid) ?? 0) + 1;
+      perPart.set(segment.cid, count);
+      return count <= MAX_SEGMENTS;
+    });
 }
 
 /** Segments for one video; an empty list when it has none. */

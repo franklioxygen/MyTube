@@ -162,4 +162,13 @@ describe("normalizeSponsorSegments", () => {
     const many = Array.from({ length: 250 }, (_, index) => segment({ UUID: `u${index}`, segment: [index, index + 1] }));
     expect(normalizeSponsorSegments(many)).toHaveLength(200);
   });
+
+  it("caps each Bilibili part on its own", () => {
+    const busyPart = Array.from({ length: 250 }, (_, index) =>
+      segment({ UUID: `u${index}`, cid: "111", segment: [index, index + 1] })
+    );
+    const result = normalizeSponsorSegments([...busyPart, segment({ UUID: "late", cid: "222", segment: [900, 910] })], "bilibili");
+    expect(result.filter((item) => item.cid === "111")).toHaveLength(200);
+    expect(result.filter((item) => item.cid === "222").map((item) => item.uuid)).toEqual(["late"]);
+  });
 });

@@ -66,6 +66,7 @@ const inFlight = new Map<string, Promise<CacheEntry | null>>();
 const backoffUntil: Record<SponsorBlockProvider, number> = { youtube: 0, bilibili: 0 };
 /** `${bvid}:${part}` → that part's CID, which never changes. */
 const partCids = new Map<string, string>();
+const partLookups = new Map<string, Promise<string | null>>();
 let partLookupBackoffUntil = 0;
 /** `${bvid}:${part}` → until when a part Bilibili does not list is not asked about again. */
 const missingPartsUntil = new Map<string, number>();
@@ -147,33 +148,40 @@ function bilibiliPart(video: SponsorBlockVideo): number {
   }
 }
 
-/** Null when Bilibili cannot say just now; failures back off. */
-async function bilibiliPartCid(bvid: string, part: number): Promise<string | null> {
+/** Null when Bilibili cannot say just now; failures back off. Concurrent readers share one lookup. */
+function bilibiliPartCid(bvid: string, part: number): Promise<string | null> {
   const key = `${bvid}:${part}`;
   const known = partCids.get(key);
   if (known) {
     remember(partCids, key, known);
-    return known;
+    return Promise.resolve(known);
   }
-  if (Date.now() < Math.max(partLookupBackoffUntil, missingPartsUntil.get(key) ?? 0)) return null;
-  try {
-    const cid = await fetchBilibiliPartCid(
-      { id: bvid, part },
-      AbortSignal.timeout(PART_LOOKUP_TIMEOUT_MS)
-    );
-    remember(partCids, key, cid);
-    return cid;
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : "unknown";
-    // A part the page list lacks (a stale ?p=) says nothing about other videos.
-    if (reason === "danmakuMissingCid") {
-      remember(missingPartsUntil, key, Date.now() + PART_LOOKUP_BACKOFF_MS);
-    } else {
-      partLookupBackoffUntil = Date.now() + PART_LOOKUP_BACKOFF_MS;
-    }
-    logger.warn("Bilibili part lookup for SponsorBlock failed", { reason });
-    return null;
+  const pending = partLookups.get(key);
+  if (pending) return pending;
+  if (Date.now() < Math.max(partLookupBackoffUntil, missingPartsUntil.get(key) ?? 0)) {
+    return Promise.resolve(null);
   }
+  const lookup = fetchBilibiliPartCid({ id: bvid, part }, AbortSignal.timeout(PART_LOOKUP_TIMEOUT_MS))
+    .then((cid) => {
+      remember(partCids, key, cid);
+      return cid;
+    })
+    .catch((error: unknown) => {
+      const reason = error instanceof Error ? error.message : "unknown";
+      // A part the page list lacks (a stale ?p=) says nothing about other videos.
+      if (reason === "danmakuMissingCid") {
+        remember(missingPartsUntil, key, Date.now() + PART_LOOKUP_BACKOFF_MS);
+      } else {
+        partLookupBackoffUntil = Date.now() + PART_LOOKUP_BACKOFF_MS;
+      }
+      logger.warn("Bilibili part lookup for SponsorBlock failed", { reason });
+      return null;
+    })
+    .finally(() => {
+      partLookups.delete(key);
+    });
+  partLookups.set(key, lookup);
+  return lookup;
 }
 
 /**
@@ -239,6 +247,7 @@ export function resetSponsorBlockCacheForTests(): void {
   cache.clear();
   inFlight.clear();
   partCids.clear();
+  partLookups.clear();
   missingPartsUntil.clear();
   backoffUntil.youtube = 0;
   backoffUntil.bilibili = 0;

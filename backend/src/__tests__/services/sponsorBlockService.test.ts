@@ -220,6 +220,14 @@ describe("getSponsorBlockSegments for Bilibili", () => {
     expect(fetchBilibiliPartCid).toHaveBeenCalledTimes(2);
   });
 
+  it("shares one part lookup between concurrent readers", async () => {
+    vi.mocked(fetchSponsorSegments).mockResolvedValue([part1]);
+    vi.mocked(fetchBilibiliPartCid).mockResolvedValue("111");
+    const results = await Promise.all([getSponsorBlockSegments(bilibili()), getSponsorBlockSegments(bilibili())]);
+    expect(results.map((result) => result.status)).toEqual(["ready", "ready"]);
+    expect(fetchBilibiliPartCid).toHaveBeenCalledTimes(1);
+  });
+
   it("checks the part of a later-part file even when one part has segments", async () => {
     vi.mocked(fetchSponsorSegments).mockResolvedValue([part1]);
     vi.mocked(fetchBilibiliPartCid).mockResolvedValue("222");
