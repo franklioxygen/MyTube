@@ -39,6 +39,7 @@ interface ProviderConfig {
   categories: readonly string[];
   /** The video's own URL: the lookup goes through the proxy yt-dlp uses for it. */
   videoUrl: (id: string) => string;
+  headers?: Record<string, string>;
 }
 
 const PROVIDERS: Record<SponsorBlockProvider, ProviderConfig> = {
@@ -55,6 +56,11 @@ const PROVIDERS: Record<SponsorBlockProvider, ProviderConfig> = {
       ...NON_SKIP_CATEGORIES,
     ],
     videoUrl: (id) => `https://www.bilibili.com/video/${id}`,
+    // Its API asks every client to name itself and its version in these two headers.
+    headers: {
+      Origin: "https://github.com/franklioxygen/MyTube",
+      "X-Ext-Version": VERSION.number,
+    },
   },
 };
 
@@ -150,7 +156,7 @@ export async function fetchSponsorSegments({
   provider,
   id: videoId,
 }: SponsorBlockIdentity): Promise<SponsorSegment[]> {
-  const { apiUrl, categories, videoUrl } = PROVIDERS[provider];
+  const { apiUrl, categories, videoUrl, headers } = PROVIDERS[provider];
   // Resolved for the video's own URL on purpose: "proxy only YouTube" users
   // need the proxy for YouTube-side services, and a broken proxy must mean
   // "do not send", never "send directly".
@@ -169,6 +175,7 @@ export async function fetchSponsorSegments({
         headers: {
           Accept: "application/json",
           "User-Agent": `MyTube/${VERSION.number}`,
+          ...headers,
         },
         responseType: "json",
         timeout: REQUEST_TIMEOUT_MS,

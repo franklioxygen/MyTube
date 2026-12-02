@@ -60,6 +60,7 @@ describe("fetchSponsorSegments", () => {
     expect(url).not.toContain(ID);
     expect(config).toMatchObject({ proxy: false, maxRedirects: 0, timeout: 8000, maxContentLength: 2 * 1024 * 1024 });
     expect(JSON.parse((config as any).params.categories)).toContain("music_offtopic");
+    expect(Object.keys((config as any).headers)).toEqual(["Accept", "User-Agent"]);
     expect(resolveProxiedAxiosConfigForUrl).toHaveBeenCalledWith(`https://www.youtube.com/watch?v=${ID}`);
   });
 
@@ -114,6 +115,11 @@ describe("fetchSponsorSegments for Bilibili", () => {
     expect(categories).toContain("sponsor");
     // bsbsb.top rejects the whole request for a category it does not have.
     expect(categories).not.toContain("hook");
+    // Its API asks every client to name itself and its version.
+    expect((config as any).headers).toMatchObject({
+      Origin: "https://github.com/franklioxygen/MyTube",
+      "X-Ext-Version": expect.any(String),
+    });
     expect(resolveProxiedAxiosConfigForUrl).toHaveBeenCalledWith(`https://www.bilibili.com/video/${BVID}`);
   });
 });
