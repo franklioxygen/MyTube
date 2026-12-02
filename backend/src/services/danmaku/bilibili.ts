@@ -74,18 +74,24 @@ async function requestText(url: string, signal: AbortSignal, subscriptionConfig?
   } finally { releaseRequest(); }
 }
 
+/**
+ * The CID of one part (page) of a Bilibili video. The page list answers
+ * without cookies, where the view API now answers 412. Also used by SponsorBlock.
+ */
+export async function fetchBilibiliPartCid(identity: { id: string; part: number }, signal: AbortSignal, subscriptionConfig?: string | null): Promise<string> {
+  const key = identity.id.startsWith("BV") ? "bvid" : "aid";
+  const id = identity.id.startsWith("BV") ? identity.id : identity.id.slice(2);
+  const data = JSON.parse(await requestText(`https://api.bilibili.com/x/player/pagelist?${key}=${id}`, signal, subscriptionConfig));
+  if (data.code !== 0 || !Array.isArray(data.data)) throw new Error("danmakuFetchFailed");
+  const page = data.data.find((item: { page?: number }) => item.page === identity.part);
+  const cid = validCid(page?.cid);
+  if (!cid) throw new Error("danmakuMissingCid");
+  return cid;
+}
+
 export async function fetchBilibiliDanmaku(video: Video, signal: AbortSignal, options: { cid?: string; subscriptionConfig?: string | null } = {}) {
   const identity = bilibiliDanmakuIdentity(video);
-  let cid = validCid(options.cid);
-  if (!cid) {
-    const key = identity.id.startsWith("BV") ? "bvid" : "aid";
-    const id = identity.id.startsWith("BV") ? identity.id : identity.id.slice(2);
-    const data = JSON.parse(await requestText(`https://api.bilibili.com/x/web-interface/view?${key}=${id}`, signal, options.subscriptionConfig));
-    if (data.code !== 0 || !Array.isArray(data.data?.pages)) throw new Error("danmakuFetchFailed");
-    const page = data.data.pages.find((item: { page?: number }) => item.page === identity.part);
-    cid = validCid(page?.cid);
-    if (!cid) throw new Error("danmakuMissingCid");
-  }
+  const cid = validCid(options.cid) ?? await fetchBilibiliPartCid(identity, signal, options.subscriptionConfig);
   const xml = await requestText(`https://comment.bilibili.com/${cid}.xml`, signal, options.subscriptionConfig);
   return { xml, cid };
 }

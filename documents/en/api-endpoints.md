@@ -89,9 +89,11 @@ For both upload endpoints, `authorKey` takes precedence and must exactly match a
   - Supported upload formats: `.vtt`, `.srt`, `.ass`, `.ssa`
 - `DELETE /api/videos/:id` - Delete video record and related files
 - `GET /api/videos/:id/comments` - Get comments for the video (if available)
-- `GET /api/videos/:id/sponsorblock` - SponsorBlock segments for a YouTube video, used to skip them during playback
-  - Response: `{ status, segments }`. `status` is `disabled` (the setting is off), `unsupported` (not a YouTube video), `ready`, `none` or `unavailable` (the lookup failed and nothing is cached). Each segment is `{ uuid, category, actionType, start, end, videoDuration }`; `videoDuration` is `0` when unknown.
-  - The server looks segments up on sponsor.ajay.app by the first 4 characters of the SHA-256 of the YouTube ID, through the yt-dlp proxy used for YouTube, and keeps them in memory (24 hours, or 1 hour when there are none). Visitors can read only visible videos. Limited to 60 requests a minute per client. Segment data is from SponsorBlock, licensed CC BY-NC-SA 4.0; check that license before using it commercially.
+- `GET /api/videos/:id/sponsorblock` - SponsorBlock segments for a YouTube or Bilibili video, used to skip them during playback
+  - Response: `{ status, segments }`. `status` is `disabled` (the setting for the video's site is off), `unsupported` (neither a YouTube video nor a Bilibili video with a BV ID), `ready`, `none` or `unavailable` (the lookup failed and nothing is cached). Each segment is `{ uuid, category, actionType, start, end, videoDuration }`; `videoDuration` is `0` when unknown.
+  - YouTube: the server looks segments up on sponsor.ajay.app by the first 4 characters of the SHA-256 of the YouTube ID, through the yt-dlp proxy used for YouTube. Segment data is from SponsorBlock, licensed CC BY-NC-SA 4.0; check that license before using it commercially.
+  - Bilibili (`bilibiliSponsorBlockEnabled`): the same lookup on BilibiliSponsorBlock (bsbsb.top) by the BV ID, through the yt-dlp proxy used for Bilibili. Its segments name the part (分P) they belong to by CID; when a BV ID's segments span several parts, or the file is a later part (`?p=` in its source URL), the server asks Bilibili's view API for that part's CID once and returns only that part's segments.
+  - Answers are kept in memory (24 hours, or 1 hour when there are none). Visitors can read only visible videos. Limited to 60 requests a minute per client.
 - `POST /api/videos/:id/rate` - Rate a video
   - Body: `{ rating: number }` where `1 <= rating <= 5`
 - `POST /api/videos/:id/refresh-thumbnail` - Refresh thumbnail

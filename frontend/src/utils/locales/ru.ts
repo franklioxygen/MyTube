@@ -409,6 +409,8 @@ export const ru = {
   sponsorBlockTitle: "SponsorBlock",
   sponsorBlockDescription: "Пропускает спонсорские вставки и похожие фрагменты в видео с YouTube во время воспроизведения по данным сообщества SponsorBlock. Сервер запрашивает фрагменты у sponsor.ajay.app, отправляя только первые 4 символа хеша ID видео, через прокси, который ваши настройки yt-dlp используют для YouTube. Скачанные файлы никогда не изменяются. Данные о фрагментах: SponsorBlock, CC BY-NC-SA 4.0.",
   sponsorBlockEnable: "Пропускать фрагменты SponsorBlock при воспроизведении (только YouTube)",
+  sponsorBlockBilibiliDescription: "Для видео с Bilibili фрагменты берутся из BilibiliSponsorBlock — отдельного проекта сообщества. Сервер запрашивает их у bsbsb.top, отправляя только первые 4 символа хеша BV ID, через прокси, который ваши настройки yt-dlp используют для Bilibili. Для видео из нескольких частей он может также спросить у Bilibili, какой части соответствует файл. Категории ниже общие с YouTube.",
+  sponsorBlockBilibiliEnable: "Пропускать фрагменты BilibiliSponsorBlock при воспроизведении (только Bilibili)",
   sponsorBlockModeAuto: "Пропускать автоматически",
   sponsorBlockModeManual: "Показывать кнопку пропуска",
   sponsorBlockModeOff: "Выключено",
@@ -437,6 +439,7 @@ export const ru = {
   sponsorBlockAutoSkipOff: "Автопропуск SponsorBlock выключен на этом устройстве",
   sponsorBlockDurationMismatch: "Фрагменты не совпадают с длительностью этого файла (возможно, его обрезали при скачивании), поэтому ничего не пропускается.",
   sponsorBlockAttribution: "Данные о фрагментах: SponsorBlock",
+  sponsorBlockBilibiliAttribution: "Данные о фрагментах: BilibiliSponsorBlock",
   playFromBeginning: "Всегда перезапускать видео с начала",
   seekControls: "Управление перемоткой",
   seekControlsDescription:

@@ -8,17 +8,28 @@ import {
 import {
   getSponsorBlockSegments,
   resetSponsorBlockCacheForTests,
-  youtubeIdForVideo,
+  sponsorBlockIdentity,
 } from "../../services/sponsorBlock/service";
+import { fetchBilibiliPartCid } from "../../services/danmaku/bilibili";
 
 vi.mock("../../services/storageService", () => ({ getSettings: vi.fn() }));
 vi.mock("../../services/sponsorBlock/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../services/sponsorBlock/client")>()),
   fetchSponsorSegments: vi.fn(),
 }));
+vi.mock("../../services/danmaku/bilibili", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../services/danmaku/bilibili")>()),
+  fetchBilibiliPartCid: vi.fn(),
+}));
 
 const HOUR = 60 * 60 * 1000;
+const BVID = "BV1D4411t7Ci";
 const youtube = (id = "dQw4w9WgXcQ") => ({ source: "youtube", sourceVideoId: id });
+const bilibili = (part?: number, id = BVID) => ({
+  source: "bilibili",
+  sourceVideoId: id,
+  sourceUrl: `https://www.bilibili.com/video/${id}${part ? `?p=${part}` : ""}`,
+});
 const sponsor: SponsorSegment = {
   uuid: "u1", category: "sponsor", actionType: "skip", start: 10, end: 20, videoDuration: 100,
 };
@@ -34,12 +45,21 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("youtubeIdForVideo", () => {
-  it("uses the stored id of a YouTube video only", () => {
-    expect(youtubeIdForVideo(youtube())).toBe("dQw4w9WgXcQ");
-    expect(youtubeIdForVideo({ source: "bilibili", sourceVideoId: "dQw4w9WgXcQ" })).toBeNull();
-    expect(youtubeIdForVideo({ source: "youtube", sourceVideoId: null })).toBeNull();
-    expect(youtubeIdForVideo({ source: "youtube", sourceVideoId: "../../etc/pass" })).toBeNull();
+describe("sponsorBlockIdentity", () => {
+  it("uses the stored id of a YouTube video", () => {
+    expect(sponsorBlockIdentity(youtube())).toEqual({ provider: "youtube", id: "dQw4w9WgXcQ" });
+    expect(sponsorBlockIdentity({ source: "youtube", sourceVideoId: null })).toBeNull();
+    expect(sponsorBlockIdentity({ source: "youtube", sourceVideoId: "../../etc/pass" })).toBeNull();
+  });
+
+  it("uses the BV id of a Bilibili video, and nothing else", () => {
+    expect(sponsorBlockIdentity(bilibili())).toEqual({ provider: "bilibili", id: BVID });
+    expect(sponsorBlockIdentity({ source: "bilibili", sourceVideoId: "dQw4w9WgXcQ" })).toBeNull();
+    expect(sponsorBlockIdentity({ source: "bilibili", sourceVideoId: "av170001" })).toBeNull();
+    expect(sponsorBlockIdentity({ source: "youtube", sourceVideoId: BVID.slice(1) })).toEqual({
+      provider: "youtube", id: BVID.slice(1),
+    });
+    expect(sponsorBlockIdentity({ source: "twitch", sourceVideoId: BVID })).toBeNull();
   });
 });
 
@@ -147,5 +167,76 @@ describe("getSponsorBlockSegments", () => {
     expect(fetchSponsorSegments).not.toHaveBeenCalled();
     await getSponsorBlockSegments(youtube(id(1)));
     expect(fetchSponsorSegments).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("getSponsorBlockSegments for Bilibili", () => {
+  const part1 = { ...sponsor, uuid: "p1", cid: "111", videoDuration: 300 };
+  const part2 = { ...sponsor, uuid: "p2", cid: "222", videoDuration: 600 };
+  const plain = ({ cid: _cid, ...segment }: SponsorSegment) => segment;
+
+  beforeEach(() => {
+    vi.mocked(storageService.getSettings).mockReturnValue({ bilibiliSponsorBlockEnabled: true });
+  });
+
+  it("has its own switch, apart from YouTube's", async () => {
+    expect(await getSponsorBlockSegments(youtube())).toEqual({ status: "disabled", segments: [] });
+    vi.mocked(storageService.getSettings).mockReturnValue({ sponsorBlockEnabled: true });
+    expect(await getSponsorBlockSegments(bilibili())).toEqual({ status: "disabled", segments: [] });
+    expect(fetchSponsorSegments).not.toHaveBeenCalled();
+  });
+
+  it("looks a BV id up on BilibiliSponsorBlock and leaves the CID out of the answer", async () => {
+    vi.mocked(fetchSponsorSegments).mockResolvedValue([part1]);
+    expect(await getSponsorBlockSegments(bilibili())).toEqual({ status: "ready", segments: [plain(part1)] });
+    expect(fetchSponsorSegments).toHaveBeenCalledWith(BVID, "bilibili");
+    // A single-part video needs nothing from Bilibili itself.
+    expect(fetchBilibiliPartCid).not.toHaveBeenCalled();
+  });
+
+  it("keeps only this part's segments when they span several parts", async () => {
+    vi.mocked(fetchSponsorSegments).mockResolvedValue([part1, part2]);
+    vi.mocked(fetchBilibiliPartCid).mockImplementation(async ({ part }) => (part === 2 ? "222" : "111"));
+    expect(await getSponsorBlockSegments(bilibili())).toEqual({ status: "ready", segments: [plain(part1)] });
+    expect(await getSponsorBlockSegments(bilibili(2))).toEqual({ status: "ready", segments: [plain(part2)] });
+    expect(vi.mocked(fetchBilibiliPartCid).mock.calls.map(([identity]) => identity)).toEqual([
+      { id: BVID, part: 1 },
+      { id: BVID, part: 2 },
+    ]);
+    // Both parts share one BilibiliSponsorBlock lookup, and each CID is asked for once.
+    await getSponsorBlockSegments(bilibili(2));
+    expect(fetchSponsorSegments).toHaveBeenCalledTimes(1);
+    expect(fetchBilibiliPartCid).toHaveBeenCalledTimes(2);
+  });
+
+  it("checks the part of a later-part file even when one part has segments", async () => {
+    vi.mocked(fetchSponsorSegments).mockResolvedValue([part1]);
+    vi.mocked(fetchBilibiliPartCid).mockResolvedValue("222");
+    expect(await getSponsorBlockSegments(bilibili(2))).toEqual({ status: "none", segments: [] });
+  });
+
+  it("passes every segment on while Bilibili cannot name the part, and backs off", async () => {
+    vi.mocked(fetchSponsorSegments).mockResolvedValue([part1, part2]);
+    vi.mocked(fetchBilibiliPartCid).mockRejectedValue(new Error("danmakuFetchFailed"));
+    expect((await getSponsorBlockSegments(bilibili(2))).segments).toEqual([plain(part1), plain(part2)]);
+    await getSponsorBlockSegments(bilibili(2));
+    expect(fetchBilibiliPartCid).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(Date.now() + 61 * 1000);
+    vi.mocked(fetchBilibiliPartCid).mockResolvedValue("222");
+    expect((await getSponsorBlockSegments(bilibili(2))).segments).toEqual([plain(part2)]);
+  });
+
+  it("backs off each database on its own", async () => {
+    vi.mocked(storageService.getSettings).mockReturnValue({
+      sponsorBlockEnabled: true,
+      bilibiliSponsorBlockEnabled: true,
+    });
+    vi.mocked(fetchSponsorSegments)
+      .mockRejectedValueOnce(new SponsorBlockUnavailableError("rateLimited"))
+      .mockResolvedValueOnce([]);
+    expect((await getSponsorBlockSegments(youtube())).status).toBe("unavailable");
+    expect((await getSponsorBlockSegments(bilibili())).status).toBe("none");
+    expect((await getSponsorBlockSegments(youtube("aaaaaaaaaaa"))).status).toBe("unavailable");
+    expect(fetchSponsorSegments).toHaveBeenCalledTimes(2);
   });
 });

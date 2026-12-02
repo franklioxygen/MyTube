@@ -90,6 +90,34 @@ describe("fetchSponsorSegments", () => {
   });
 });
 
+describe("fetchSponsorSegments for Bilibili", () => {
+  const BVID = "BV1D4411t7Ci";
+
+  it("asks BilibiliSponsorBlock by the hash prefix of the BV id, without YouTube-only categories", async () => {
+    vi.mocked(axios.get).mockResolvedValue({
+      status: 200,
+      data: [
+        { videoID: "BV1ua7pzrEQB", segments: [segment({ UUID: "other", cid: "1" })] },
+        { videoID: BVID, segments: [segment({ cid: "89475708" })] },
+      ],
+    });
+
+    const segments = await fetchSponsorSegments(BVID, "bilibili");
+
+    expect(segments).toEqual([
+      { uuid: "uuid-1", category: "sponsor", actionType: "skip", start: 10, end: 20, videoDuration: 212.1, cid: "89475708" },
+    ]);
+    const [url, config] = vi.mocked(axios.get).mock.calls[0];
+    // The prefix upstream itself documents for this video.
+    expect(url).toBe("https://bsbsb.top/api/skipSegments/abcd");
+    const categories = JSON.parse((config as any).params.categories);
+    expect(categories).toContain("sponsor");
+    // bsbsb.top rejects the whole request for a category it does not have.
+    expect(categories).not.toContain("hook");
+    expect(resolveProxiedAxiosConfigForUrl).toHaveBeenCalledWith(`https://www.bilibili.com/video/${BVID}`);
+  });
+});
+
 describe("normalizeSponsorSegments", () => {
   it("drops malformed and unknown segments and keeps the rest in time order", () => {
     const result = normalizeSponsorSegments([
@@ -115,6 +143,19 @@ describe("normalizeSponsorSegments", () => {
       segment({ UUID: "full", category: "exclusive_access", actionType: "full", segment: [0, 0] }),
     ]);
     expect(result.map((item) => item.actionType)).toEqual(["full", "poi"]);
+  });
+
+  it("keeps a valid CID for Bilibili segments only", () => {
+    const raw = [
+      segment({ UUID: "string", cid: "42542826778" }),
+      segment({ UUID: "number", cid: 89475708, segment: [30, 40] }),
+      segment({ UUID: "bad", cid: "1; drop", segment: [50, 60] }),
+    ];
+    expect(normalizeSponsorSegments(raw, "bilibili").map((item) => item.cid)).toEqual([
+      "42542826778", "89475708", undefined,
+    ]);
+    expect(normalizeSponsorSegments(raw).some((item) => "cid" in item)).toBe(false);
+    expect(normalizeSponsorSegments([segment({ category: "hook" })], "bilibili")).toEqual([]);
   });
 
   it("caps the number of segments", () => {

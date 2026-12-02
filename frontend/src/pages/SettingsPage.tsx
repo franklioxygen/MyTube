@@ -217,6 +217,7 @@ const SettingsPage: React.FC = () => {
         telegramDownloadEnabled: false,
         mediaServerExportMode: 'off',
         sponsorBlockEnabled: false,
+        bilibiliSponsorBlockEnabled: false,
     }));
     const { setPreference } = useThemeContext();
     const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' | 'warning' | 'info' } | null>(null);

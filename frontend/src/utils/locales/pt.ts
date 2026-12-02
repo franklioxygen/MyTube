@@ -409,6 +409,8 @@ export const pt = {
   sponsorBlockTitle: "SponsorBlock",
   sponsorBlockDescription: "Pula patrocínios e segmentos parecidos dos vídeos do YouTube durante a reprodução, com os dados da comunidade do SponsorBlock. O servidor consulta os segmentos em sponsor.ajay.app, enviando só os 4 primeiros caracteres de um hash do ID do vídeo, pelo proxy que suas configurações do yt-dlp usam para o YouTube. Os arquivos baixados nunca são alterados. Dados dos segmentos: SponsorBlock, CC BY-NC-SA 4.0.",
   sponsorBlockEnable: "Pular segmentos do SponsorBlock durante a reprodução (só YouTube)",
+  sponsorBlockBilibiliDescription: "Os vídeos do Bilibili recebem os segmentos do BilibiliSponsorBlock, um projeto comunitário separado. O servidor os consulta em bsbsb.top, enviando só os 4 primeiros caracteres de um hash do ID BV, pelo proxy que suas configurações do yt-dlp usam para o Bilibili. Em um vídeo com várias partes, ele também pode perguntar ao Bilibili qual parte é um arquivo. As categorias abaixo são compartilhadas com o YouTube.",
+  sponsorBlockBilibiliEnable: "Pular segmentos do BilibiliSponsorBlock durante a reprodução (só Bilibili)",
   sponsorBlockModeAuto: "Pular automaticamente",
   sponsorBlockModeManual: "Mostrar um botão para pular",
   sponsorBlockModeOff: "Desativado",
@@ -437,6 +439,7 @@ export const pt = {
   sponsorBlockAutoSkipOff: "O pulo automático do SponsorBlock está desativado neste dispositivo",
   sponsorBlockDurationMismatch: "Os segmentos não batem com a duração deste arquivo (ele pode ter sido cortado no download), então nada é pulado.",
   sponsorBlockAttribution: "Dados dos segmentos do SponsorBlock",
+  sponsorBlockBilibiliAttribution: "Dados dos segmentos do BilibiliSponsorBlock",
   playFromBeginning: "Sempre reiniciar vídeos do início",
   seekControls: "Controles de salto",
   seekControlsDescription:

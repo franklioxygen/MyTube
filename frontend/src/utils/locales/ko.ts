@@ -404,6 +404,8 @@ export const ko = {
   sponsorBlockTitle: "SponsorBlock",
   sponsorBlockDescription: "YouTube 동영상을 재생할 때 SponsorBlock 커뮤니티 데이터로 스폰서 광고 등 구간을 건너뜁니다. 서버가 sponsor.ajay.app에 조회하며, 동영상 ID 해시값의 앞 4자만 보내고 yt-dlp 설정에서 YouTube에 쓰는 프록시를 거칩니다. 다운로드한 파일은 변경하지 않습니다. 구간 데이터: SponsorBlock(CC BY-NC-SA 4.0).",
   sponsorBlockEnable: "재생 중 SponsorBlock 구간 건너뛰기(YouTube 전용)",
+  sponsorBlockBilibiliDescription: "Bilibili 동영상의 구간은 별도 커뮤니티 프로젝트인 BilibiliSponsorBlock 데이터를 씁니다. 서버가 bsbsb.top에 조회하며, BV ID 해시값의 앞 4자만 보내고 yt-dlp 설정에서 Bilibili에 쓰는 프록시를 거칩니다. 여러 파트로 된 동영상은 파일이 어느 파트인지 Bilibili에 조회할 수도 있습니다. 아래 카테고리 설정은 YouTube와 공유합니다.",
+  sponsorBlockBilibiliEnable: "재생 중 BilibiliSponsorBlock 구간 건너뛰기(Bilibili 전용)",
   sponsorBlockModeAuto: "자동으로 건너뛰기",
   sponsorBlockModeManual: "건너뛰기 버튼 표시",
   sponsorBlockModeOff: "끄기",
@@ -432,6 +434,7 @@ export const ko = {
   sponsorBlockAutoSkipOff: "이 기기에서 SponsorBlock 자동 건너뛰기가 꺼져 있습니다",
   sponsorBlockDurationMismatch: "구간이 이 파일의 길이와 맞지 않아(다운로드할 때 잘렸을 수 있음) 아무것도 건너뛰지 않습니다.",
   sponsorBlockAttribution: "구간 데이터 제공: SponsorBlock",
+  sponsorBlockBilibiliAttribution: "구간 데이터 제공: BilibiliSponsorBlock",
   playFromBeginning: "항상 처음부터 동영상 다시 시작",
   seekControls: "탐색 컨트롤",
   seekControlsDescription:

@@ -410,6 +410,8 @@ export const fr = {
   sponsorBlockTitle: "SponsorBlock",
   sponsorBlockDescription: "Saute les placements de sponsors et segments similaires des vidéos YouTube pendant la lecture, grâce aux données communautaires de SponsorBlock. Le serveur interroge sponsor.ajay.app en n'envoyant que les 4 premiers caractères d'un hachage de l'ID de la vidéo, via le proxy que vos réglages yt-dlp utilisent pour YouTube. Les fichiers téléchargés ne sont jamais modifiés. Données des segments : SponsorBlock, CC BY-NC-SA 4.0.",
   sponsorBlockEnable: "Sauter les segments SponsorBlock pendant la lecture (YouTube uniquement)",
+  sponsorBlockBilibiliDescription: "Les vidéos Bilibili obtiennent leurs segments de BilibiliSponsorBlock, un projet communautaire distinct. Le serveur interroge bsbsb.top en n'envoyant que les 4 premiers caractères d'un hachage de l'ID BV, via le proxy que vos réglages yt-dlp utilisent pour Bilibili. Pour une vidéo en plusieurs parties, il peut aussi demander à Bilibili à quelle partie correspond un fichier. Les catégories ci-dessous sont partagées avec YouTube.",
+  sponsorBlockBilibiliEnable: "Sauter les segments BilibiliSponsorBlock pendant la lecture (Bilibili uniquement)",
   sponsorBlockModeAuto: "Sauter automatiquement",
   sponsorBlockModeManual: "Afficher un bouton pour sauter",
   sponsorBlockModeOff: "Désactivé",
@@ -438,6 +440,7 @@ export const fr = {
   sponsorBlockAutoSkipOff: "Le saut automatique SponsorBlock est désactivé sur cet appareil",
   sponsorBlockDurationMismatch: "Les segments ne correspondent pas à la durée de ce fichier (il a peut-être été coupé au téléchargement), donc rien n'est sauté.",
   sponsorBlockAttribution: "Données des segments : SponsorBlock",
+  sponsorBlockBilibiliAttribution: "Données des segments : BilibiliSponsorBlock",
   playFromBeginning: "Toujours redémarrer les vidéos depuis le début",
   seekControls: "Commandes de saut",
   seekControlsDescription:

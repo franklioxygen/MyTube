@@ -389,6 +389,8 @@ export const en = {
   sponsorBlockTitle: "SponsorBlock",
   sponsorBlockDescription: "Skips sponsor reads and similar segments of YouTube videos while they play, using SponsorBlock's community data. The server looks segments up on sponsor.ajay.app, sending only the first 4 characters of a hash of the video ID, through the proxy your yt-dlp settings use for YouTube. Downloaded files are never changed. Segment data: SponsorBlock, CC BY-NC-SA 4.0.",
   sponsorBlockEnable: "Skip SponsorBlock segments during playback (YouTube only)",
+  sponsorBlockBilibiliDescription: "Bilibili videos get their segments from BilibiliSponsorBlock, a separate community project. The server looks them up on bsbsb.top, sending only the first 4 characters of a hash of the BV ID, through the proxy your yt-dlp settings use for Bilibili. For a video with several parts, it may also ask Bilibili which part a file is. The category choices below are shared with YouTube.",
+  sponsorBlockBilibiliEnable: "Skip BilibiliSponsorBlock segments during playback (Bilibili only)",
   sponsorBlockModeAuto: "Skip automatically",
   sponsorBlockModeManual: "Show a skip button",
   sponsorBlockModeOff: "Off",
@@ -417,6 +419,7 @@ export const en = {
   sponsorBlockAutoSkipOff: "SponsorBlock auto-skip is off for this device",
   sponsorBlockDurationMismatch: "The segments don't match this file's length (it may have been trimmed when downloaded), so nothing is skipped.",
   sponsorBlockAttribution: "Segment data from SponsorBlock",
+  sponsorBlockBilibiliAttribution: "Segment data from BilibiliSponsorBlock",
   playFromBeginning: "Always restart videos from beginning",
   seekControls: "Seek controls",
   seekControlsDescription:

@@ -5,25 +5,51 @@ import { VERSION } from "../../version";
 import { resolveProxiedAxiosConfigForUrl } from "../downloaders/bilibili/bilibiliConfig";
 
 /**
- * Read-only SponsorBlock lookups (issue #555). Only the server talks to
- * sponsor.ajay.app, and only through the hash-prefix endpoint, so upstream
+ * Read-only SponsorBlock lookups (issue #555). Only the server talks to the
+ * segment databases, and only through the hash-prefix endpoint, so upstream
  * learns that one of roughly 1/65536 of all videos was looked up, never which.
+ *
+ * YouTube videos are looked up on sponsor.ajay.app; Bilibili videos on
+ * BilibiliSponsorBlock (bsbsb.top), which runs the same API keyed by BV ID.
  */
 
-const SPONSORBLOCK_API_URL = "https://sponsor.ajay.app/api/skipSegments";
+export type SponsorBlockProvider = "youtube" | "bilibili";
+
 const HASH_PREFIX_LENGTH = 4;
 const REQUEST_TIMEOUT_MS = 8_000;
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const MAX_SEGMENTS = 200;
 const MAX_UUID_LENGTH = 128;
+const BILIBILI_CID = /^[1-9]\d{0,19}$/;
 
 // Everything a later phase may use is fetched up front, so the cache never
 // depends on the viewer's category settings. Chapters are not fetched.
-const FETCHED_CATEGORIES: readonly string[] = [
-  ...SPONSORBLOCK_CATEGORIES,
-  "poi_highlight",
-  "exclusive_access",
-];
+const NON_SKIP_CATEGORIES = ["poi_highlight", "exclusive_access"];
+
+interface ProviderConfig {
+  apiUrl: string;
+  categories: readonly string[];
+  /** The video's own URL: the lookup goes through the proxy yt-dlp uses for it. */
+  videoUrl: (id: string) => string;
+}
+
+const PROVIDERS: Record<SponsorBlockProvider, ProviderConfig> = {
+  youtube: {
+    apiUrl: "https://sponsor.ajay.app/api/skipSegments",
+    categories: [...SPONSORBLOCK_CATEGORIES, ...NON_SKIP_CATEGORIES],
+    videoUrl: (id) => `https://www.youtube.com/watch?v=${id}`,
+  },
+  bilibili: {
+    apiUrl: "https://bsbsb.top/api/skipSegments",
+    // bsbsb.top answers 400 to the whole request for a category it lacks.
+    categories: [
+      ...SPONSORBLOCK_CATEGORIES.filter((category) => category !== "hook"),
+      ...NON_SKIP_CATEGORIES,
+    ],
+    videoUrl: (id) => `https://www.bilibili.com/video/${id}`,
+  },
+};
+
 const FETCHED_ACTION_TYPES = ["skip", "mute", "poi", "full"] as const;
 export type SponsorActionType = (typeof FETCHED_ACTION_TYPES)[number];
 
@@ -35,6 +61,8 @@ export interface SponsorSegment {
   end: number;
   /** Duration of the video the segment was submitted against; 0 when unknown. */
   videoDuration: number;
+  /** Bilibili only: the CID of the part (分P) the segment was submitted for. */
+  cid?: string;
 }
 
 /**
@@ -50,9 +78,10 @@ export class SponsorBlockUnavailableError extends Error {
   }
 }
 
-export function sponsorBlockHashPrefix(youtubeId: string): string {
+/** Both databases hash the raw ID: a YouTube ID, or a BV ID as written. */
+export function sponsorBlockHashPrefix(videoId: string): string {
   return createHash("sha256")
-    .update(youtubeId)
+    .update(videoId)
     .digest("hex")
     .slice(0, HASH_PREFIX_LENGTH);
 }
@@ -61,52 +90,64 @@ const finiteNonNegative = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value) && value >= 0;
 
 /** Upstream data is untrusted: keep only well-formed, known segments. */
-export function normalizeSponsorSegments(raw: unknown): SponsorSegment[] {
+export function normalizeSponsorSegments(
+  raw: unknown,
+  provider: SponsorBlockProvider = "youtube"
+): SponsorSegment[] {
+  const { categories } = PROVIDERS[provider];
   if (!Array.isArray(raw)) return [];
   const segments: SponsorSegment[] = [];
   for (const item of raw) {
     if (typeof item !== "object" || item === null) continue;
-    const { segment, category, actionType, UUID, videoDuration } =
+    const { segment, category, actionType, UUID, videoDuration, cid } =
       item as Record<string, unknown>;
     if (!Array.isArray(segment) || segment.length !== 2) continue;
     const [start, end] = segment;
     if (!finiteNonNegative(start) || !finiteNonNegative(end) || end < start) continue;
-    if (typeof category !== "string" || !FETCHED_CATEGORIES.includes(category)) continue;
+    if (typeof category !== "string" || !categories.includes(category)) continue;
     if (!FETCHED_ACTION_TYPES.includes(actionType as SponsorActionType)) continue;
     if (typeof UUID !== "string" || !UUID || UUID.length > MAX_UUID_LENGTH) continue;
-    segments.push({
+    const normalized: SponsorSegment = {
       uuid: UUID,
       category,
       actionType: actionType as SponsorActionType,
       start,
       end,
       videoDuration: finiteNonNegative(videoDuration) ? videoDuration : 0,
-    });
+    };
+    if (
+      provider === "bilibili" &&
+      (typeof cid === "string" || Number.isSafeInteger(cid)) &&
+      BILIBILI_CID.test(String(cid))
+    ) {
+      normalized.cid = String(cid);
+    }
+    segments.push(normalized);
   }
   return segments
     .sort((a, b) => a.start - b.start)
     .slice(0, MAX_SEGMENTS);
 }
 
-/** Segments for one YouTube video; an empty list when it has none. */
+/** Segments for one video; an empty list when it has none. */
 export async function fetchSponsorSegments(
-  youtubeId: string
+  videoId: string,
+  provider: SponsorBlockProvider = "youtube"
 ): Promise<SponsorSegment[]> {
-  // Resolved for the video's YouTube URL on purpose: "proxy only YouTube"
-  // users need the proxy for YouTube-side services, and a broken proxy must
-  // mean "do not send", never "send directly".
-  const proxyConfig = resolveProxiedAxiosConfigForUrl(
-    `https://www.youtube.com/watch?v=${youtubeId}`
-  );
+  const { apiUrl, categories, videoUrl } = PROVIDERS[provider];
+  // Resolved for the video's own URL on purpose: "proxy only YouTube" users
+  // need the proxy for YouTube-side services, and a broken proxy must mean
+  // "do not send", never "send directly".
+  const proxyConfig = resolveProxiedAxiosConfigForUrl(videoUrl(videoId));
   if (proxyConfig === null) throw new SponsorBlockUnavailableError("proxy");
 
   try {
     const response = await axios.get(
-      `${SPONSORBLOCK_API_URL}/${sponsorBlockHashPrefix(youtubeId)}`,
+      `${apiUrl}/${sponsorBlockHashPrefix(videoId)}`,
       {
         ...proxyConfig,
         params: {
-          categories: JSON.stringify(FETCHED_CATEGORIES),
+          categories: JSON.stringify(categories),
           actionTypes: JSON.stringify(FETCHED_ACTION_TYPES),
         },
         headers: {
@@ -129,9 +170,9 @@ export async function fetchSponsorSegments(
       (item: unknown) =>
         typeof item === "object" &&
         item !== null &&
-        (item as { videoID?: unknown }).videoID === youtubeId
+        (item as { videoID?: unknown }).videoID === videoId
     ) as { segments?: unknown } | undefined;
-    return entry ? normalizeSponsorSegments(entry.segments) : [];
+    return entry ? normalizeSponsorSegments(entry.segments, provider) : [];
   } catch (error) {
     if (error instanceof SponsorBlockUnavailableError) throw error;
     const status = axios.isAxiosError(error) ? error.response?.status : undefined;

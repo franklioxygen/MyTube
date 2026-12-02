@@ -390,6 +390,8 @@ export const zh = {
   sponsorBlockTitle: "SponsorBlock",
   sponsorBlockDescription: "播放 YouTube 视频时，按 SponsorBlock 社区数据跳过赞助广告等片段。由服务器向 sponsor.ajay.app 查询，只发送视频 ID 哈希值的前 4 个字符，并使用 yt-dlp 设置中 YouTube 所用的代理。不会修改已下载的文件。片段数据来自 SponsorBlock（CC BY-NC-SA 4.0）。",
   sponsorBlockEnable: "播放时跳过 SponsorBlock 片段（仅限 YouTube）",
+  sponsorBlockBilibiliDescription: "Bilibili 视频的片段来自另一个社区项目 BilibiliSponsorBlock（小电视空降助手）。由服务器向 bsbsb.top 查询，只发送 BV 号哈希值的前 4 个字符，并使用 yt-dlp 设置中 Bilibili 所用的代理。对于多 P 视频，服务器可能还会向 Bilibili 查询文件对应哪一 P。下方的分类设置与 YouTube 共用。",
+  sponsorBlockBilibiliEnable: "播放时跳过 BilibiliSponsorBlock 片段（仅限 Bilibili）",
   sponsorBlockModeAuto: "自动跳过",
   sponsorBlockModeManual: "显示跳过按钮",
   sponsorBlockModeOff: "关闭",
@@ -418,6 +420,7 @@ export const zh = {
   sponsorBlockAutoSkipOff: "本设备已关闭 SponsorBlock 自动跳过",
   sponsorBlockDurationMismatch: "片段与本文件的时长不一致（下载时可能被剪辑过），因此不会跳过任何内容。",
   sponsorBlockAttribution: "片段数据来自 SponsorBlock",
+  sponsorBlockBilibiliAttribution: "片段数据来自 BilibiliSponsorBlock（小电视空降助手）",
   playFromBeginning: "始终从头开始播放视频",
   seekControls: "跳转控制",
   seekControlsDescription:
