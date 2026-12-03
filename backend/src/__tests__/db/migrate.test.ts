@@ -14,6 +14,7 @@ const ensureFederationTablesMock = vi.hoisted(() => vi.fn());
 const ensureVideoAutoTagsColumnMock = vi.hoisted(() => vi.fn());
 const sqliteGetMock = vi.hoisted(() => vi.fn());
 const sqlitePrepareMock = vi.hoisted(() => vi.fn());
+const applyPendingMigrationsMock = vi.hoisted(() => vi.fn());
 const securityMocks = vi.hoisted(() => ({
   accessTrustedSync: vi.fn(),
   pathExistsSafeSync: vi.fn(),
@@ -59,6 +60,11 @@ vi.mock("../../db", () => ({
   sqlite: { prepare: sqlitePrepareMock },
 }));
 
+vi.mock("../../db/migrationRecovery", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../db/migrationRecovery")>()),
+  applyPendingMigrationsOverExistingSchema: applyPendingMigrationsMock,
+}));
+
 vi.mock("../../services/migrationService", () => ({
   runMigration: runDataMigrationMock,
 }));
@@ -96,6 +102,7 @@ describe("runMigrations", () => {
     sqlitePrepareMock.mockReturnValue({ get: sqliteGetMock });
     delete process.env.MYTUBE_DATA_DIR;
     migrateMock.mockImplementation(() => undefined);
+    applyPendingMigrationsMock.mockReturnValue({ applied: 0, skipped: [] });
     configureDatabaseMock.mockImplementation(() => undefined);
     runDataMigrationMock.mockResolvedValue(undefined);
     migrateLegacySharedVisitorPasswordMock.mockResolvedValue(undefined);
@@ -185,6 +192,42 @@ describe("runMigrations", () => {
       "cannot update the SQLite database"
     );
     expect(migrateMock).not.toHaveBeenCalled();
+  });
+
+  describe("when drizzle rolls back on a column a self-heal already added", () => {
+    beforeEach(() => {
+      migrateMock.mockImplementation(() => {
+        throw Object.assign(new Error("Failed query: ALTER TABLE subscriptions"), {
+          cause: Object.assign(
+            new Error("duplicate column name: download_shorts"),
+            { code: "SQLITE_ERROR" }
+          ),
+        });
+      });
+    });
+
+    it("applies the rolled-back migrations around it before the self-heals", async () => {
+      await runMigrations();
+
+      expect(applyPendingMigrationsMock).toHaveBeenCalledWith(
+        expect.anything(),
+        "/test/drizzle"
+      );
+      expect(
+        applyPendingMigrationsMock.mock.invocationCallOrder[0]
+      ).toBeLessThan(ensureVisitorUsersTableMock.mock.invocationCallOrder[0]);
+    });
+
+    it("keeps starting on the self-heals when that fails too", async () => {
+      applyPendingMigrationsMock.mockImplementation(() => {
+        throw new Error("no such table: missing");
+      });
+
+      await expect(runMigrations()).resolves.toBeUndefined();
+
+      expect(ensureVisitorUsersTableMock).toHaveBeenCalledTimes(1);
+      expect(migrateLegacySharedVisitorPasswordMock).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("wraps SQLITE_READONLY migration errors with the same actionable guidance", async () => {
