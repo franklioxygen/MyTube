@@ -173,9 +173,18 @@ const createStats = (): MutableVideoStats => ({
   lastFinishedAt: null,
 });
 
+// A play is abandoned when it bounces: under 30 qualified seconds, the same bar
+// the player's `autoplay_abandoned` event uses. It is not scaled by duration -
+// at 5% of a two-hour video the bar was six minutes of playback, and a viewer
+// who skims by seeking (seeking adds no qualified time) never reached it even
+// after watching most of the video. Nearly every such play then counted as
+// abandoned, which halved those videos' scores and dropped them from the
+// co-play graph.
+const ABANDON_THRESHOLD_SECONDS = 30;
+
 const getAbandonThreshold = (durationSeconds: number | null): number => {
-  if (!durationSeconds || durationSeconds <= 0) return 30;
-  return Math.min(durationSeconds, Math.max(30, durationSeconds * 0.05));
+  if (!durationSeconds || durationSeconds <= 0) return ABANDON_THRESHOLD_SECONDS;
+  return Math.min(durationSeconds, ABANDON_THRESHOLD_SECONDS);
 };
 
 const addToRecord = (
