@@ -439,6 +439,8 @@ interface ScoredCandidate {
     video: Video;
     score: number;
     collectionScore: number;
+    // Under the configured weight, so a zero rating weight leaves ties alone.
+    ratingAffinity: number;
 }
 
 const scoreCandidate = (
@@ -484,15 +486,15 @@ const scoreCandidate = (
     return {
         video: candidate,
         score,
-        collectionScore
+        collectionScore,
+        ratingAffinity: getRatingAffinity(candidate, weights.rating)
     };
 };
 
 const sortScoredCandidates = (a: ScoredCandidate, b: ScoredCandidate): number => {
     if (Math.abs(a.score - b.score) > 0.001) return b.score - a.score;
     if (isInProgress(a.video) !== isInProgress(b.video)) return isInProgress(a.video) ? -1 : 1;
-    const ratingOrder = getRatingAffinity(b.video, 1) - getRatingAffinity(a.video, 1);
-    if (ratingOrder !== 0) return ratingOrder;
+    if (a.ratingAffinity !== b.ratingAffinity) return b.ratingAffinity - a.ratingAffinity;
     if (Math.abs(a.collectionScore - b.collectionScore) > 0.001) {
         return b.collectionScore - a.collectionScore;
     }

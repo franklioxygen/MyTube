@@ -330,6 +330,29 @@ describe("recommendations", () => {
       expect(recommendations[0]).toEqual(highRated);
     });
 
+    it("should not break ties by rating when the rating weight is zero", () => {
+      const currentVideo = createMockVideo("1");
+      const highRated = createMockVideo("2", {
+        title: "Comparable Topic B",
+        rating: 5,
+        viewCount: 0,
+      });
+      const lowRated = createMockVideo("3", {
+        title: "Comparable Topic A",
+        rating: 2,
+        viewCount: 0,
+      });
+
+      const recommendations = getRecommendations({
+        currentVideo,
+        allVideos: [currentVideo, highRated, lowRated],
+        collections: [],
+        weights: { rating: 0 },
+      });
+
+      expect(recommendations[0]).toEqual(lowRated);
+    });
+
     it("should not let a high rating or resumability outrank a more relevant video", () => {
       // Lifted by both, the one 5-star half-watched video led Up Next for every
       // video of the same author it was nearly as related to.
