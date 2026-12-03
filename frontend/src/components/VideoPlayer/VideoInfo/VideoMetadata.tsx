@@ -192,7 +192,7 @@ const VideoMetadata: React.FC<VideoMetadataProps> = ({
                         }}
                     >
                         <CalendarToday sx={{ mr: 0.5, fontSize: { xs: '0.875rem', sm: '1rem' } }} />
-                        {new Date(video.addedAt).toISOString().split('T')[0]}
+                        {t('addedOnDate', { date: new Date(video.addedAt).toISOString().split('T')[0] })}
                     </Typography>
                 )}
                 {videoResolution && (

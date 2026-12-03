@@ -90,7 +90,7 @@ const VideoAuthorInfo: React.FC<VideoAuthorInfoProps> = ({
                     {author}
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
-                    {formatDate(date)}
+                    {date?.length === 8 ? t('publishedOnDate', { date: formatDate(date) }) : formatDate(date)}
                 </Typography>
             </Box>
             {showSubscribeButton && (

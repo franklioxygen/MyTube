@@ -11,7 +11,7 @@ UPDATE_KEY_LIST=1 npx vitest run src/utils/locales/__tests__/localeParity.test.t
 
 This list is intentionally unnumbered. When new keys are inserted, only the local section order changes.
 
-Total keys: 1634
+Total keys: 1640
 
 ## Summary
 
@@ -53,7 +53,7 @@ Total keys: 1634
 | Issue #368.2 — subscribe-only / history choice | 6 | `subscribeOnlyNewPlaylistVideos` | `playlistBaselineFailed` |
 | Instruction Page | 39 | `instructionSection1Title` | `instructionSection3Item3Text` |
 | Disclaimer | 3 | `disclaimerTitle` | `history` |
-| Existing Video Detection | 19 | `existingVideoDetected` | `changeSettings` |
+| Existing Video Detection | 25 | `existingVideoDetected` | `changeSettings` |
 | Sorting | 11 | `select` | `random` |
 | yt-dlp Configuration | 62 | `ytDlpConfiguration` | `cleanupAuthorCollectionsFailed` |
 | Cloudflare Tunnel | 16 | `cloudflaredTunnel` | `managedInDashboard` |
@@ -1349,6 +1349,12 @@ Total keys: 1634
 | `editDownloadTime` |
 | `downloadTimeOffset` |
 | `downloadTimeAutoDeleteWarning` |
+| `addedTime` |
+| `publishDate` |
+| `editPublishDate` |
+| `publishDateUploadHelper` |
+| `publishedOnDate` |
+| `addedOnDate` |
 | `deletedOn` |
 | `existingVideo` |
 | `skipped` |

@@ -149,6 +149,18 @@ describe("getUploadVideoPayload filename modes", () => {
     expect(libraryEntries(h.videosDir)).toEqual([STORED_FILENAME]);
   });
 
+  it("saves the requested publish date, otherwise the upload day", async () => {
+    const h = await loadHarness({});
+
+    const dated = await h.getUploadVideoPayload(uploadedFile("clip.mp4"), "", "", "20150601");
+    expect(dated.video).toMatchObject({ date: "20150601" });
+
+    fs.writeFileSync(path.join(h.videosDir, STORED_FILENAME), "uploaded-bytes");
+    const undated = await h.getUploadVideoPayload(uploadedFile("clip.mp4"), "", "");
+    expect(undated.video?.date).toMatch(/^\d{8}$/);
+    expect(undated.video?.date).not.toBe("20150601");
+  });
+
   it("stores the upload under its original filename", async () => {
     const h = await loadHarness({ uploadFilenameMode: "original" });
 

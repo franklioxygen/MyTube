@@ -18,7 +18,7 @@ vi.mock("../../services/storageService", () => ({}));
 vi.mock("../../services/thumbnailMirrorService", () => ({}));
 vi.mock("../../controllers/video/mediaProbe", () => ({}));
 vi.mock("../../controllers/video/uploadNaming", () => ({}));
-import { readUploadAuthor } from "../../controllers/video/uploadHelpers";
+import { readUploadAuthor, readUploadDate } from "../../controllers/video/uploadHelpers";
 
 let sqlite: Database.Database;
 beforeAll(() => {
@@ -56,6 +56,26 @@ describe("upload author identity", () => {
         return { filename } as UploadedVideoFile;
       });
       expect(() => readUploadAuthor({ author: "Alice", authorKey }, files)).toThrow("Selected author no longer exists");
+      expect(fs.readdirSync(state.dir)).toEqual([]);
+    }
+  );
+});
+
+describe("upload publish date", () => {
+  it("defaults to the upload day when absent and normalizes a given date", () => {
+    expect(readUploadDate(undefined, [])).toBeUndefined();
+    expect(readUploadDate({}, [])).toBeUndefined();
+    expect(readUploadDate({ date: "2015-06-01" }, [])).toBe("20150601");
+  });
+
+  it.each(["", "2015-02-30", "June 1", ["2015-06-01"]])(
+    "rejects an invalid date (%j) and cleans every staged upload",
+    date => {
+      const files = ["one.mp4", "two.mp4"].map(filename => {
+        fs.writeFileSync(path.join(state.dir, filename), "uploaded bytes");
+        return { filename } as UploadedVideoFile;
+      });
+      expect(() => readUploadDate({ date }, files)).toThrow("date must be a valid calendar date");
       expect(fs.readdirSync(state.dir)).toEqual([]);
     }
   );

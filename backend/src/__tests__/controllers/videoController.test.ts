@@ -639,6 +639,33 @@ describe("VideoController", () => {
       }
     );
 
+    it.each([
+      ["2015-06-01", "20150601"],
+      ["20150601", "20150601"],
+      ["2024-02-29", "20240229"],
+    ])("updates and normalizes the publish date %s", async (date, normalized) => {
+      req.params = { id: "1" };
+      req.body = { date };
+      vi.mocked(storageService.updateVideo).mockReturnValue({ id: "1", date: normalized } as any);
+
+      await updateVideoDetails(req as Request, res as Response);
+
+      expect(storageService.updateVideo).toHaveBeenCalledWith("1", { date: normalized });
+      expect(status).toHaveBeenCalledWith(200);
+    });
+
+    it.each([
+      null, 20150601, {}, [], "", "2015-6-1", "2015-0601", "201506-01", "2015-06-01T00:00:00Z",
+      "2015-13-01", "2015-02-30", "2023-02-29", "1900-02-29", " 2015-06-01",
+    ])("rejects an invalid publish date %p without updating storage", async (date) => {
+      req.params = { id: "1" };
+      req.body = { date };
+      await expect(updateVideoDetails(req as Request, res as Response)).rejects.toMatchObject({
+        name: "ValidationError",
+      });
+      expect(storageService.updateVideo).not.toHaveBeenCalled();
+    });
+
     it("should update video details", () => {
       req.params = { id: "1" };
       req.body = { title: "New Title" };

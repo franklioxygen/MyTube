@@ -111,8 +111,8 @@ const InterfaceDisplaySettings: React.FC<InterfaceDisplaySettingsProps> = (props
                         >
                             <MenuItem value="dateDesc">{t('dateDesc') || 'Date Added (Newest)'}</MenuItem>
                             <MenuItem value="dateAsc">{t('dateAsc') || 'Date Added (Oldest)'}</MenuItem>
-                            <MenuItem value="videoDateDesc">{t('videoDateDesc') || 'Video Create Date (Newest)'}</MenuItem>
-                            <MenuItem value="videoDateAsc">{t('videoDateAsc') || 'Video Create Date (Oldest)'}</MenuItem>
+                            <MenuItem value="videoDateDesc">{t('videoDateDesc') || 'Publish Date (Newest)'}</MenuItem>
+                            <MenuItem value="videoDateAsc">{t('videoDateAsc') || 'Publish Date (Oldest)'}</MenuItem>
                             <MenuItem value="viewsDesc">{t('viewsDesc') || 'Views (High to Low)'}</MenuItem>
                             <MenuItem value="viewsAsc">{t('viewsAsc') || 'Views (Low to High)'}</MenuItem>
                             <MenuItem value="nameAsc">{t('nameAsc') || 'Name (A-Z)'}</MenuItem>

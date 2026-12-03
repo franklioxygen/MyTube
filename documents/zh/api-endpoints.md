@@ -58,12 +58,12 @@
 在目标未被并发更改时可以安全重复追加；网络超时不表示事务已回滚。两次请求间合集被改名/删除时，重试可能返回冲突或未找到。标签提交后尽力更新媒体元数据文件，逐条跳过损坏记录，仅在 TV 节目聚合时加载全库。单视频导出与重建使用相同的记录校验，孤立文件清理依据包括损坏记录在内的全部视频路径；导出失败或重启不撤销数据库结果。保存成功而后续列表刷新失败时，应提示已保存并允许刷新。
 
 - `POST /api/upload` - 上传单个本地视频文件
-  - 多部分表单数据: `video` (必需), `title` (可选), `author` (可选), `authorKey` (可选，已有作者的精确名称)
+  - 多部分表单数据: `video` (必需), `title` (可选), `author` (可选), `authorKey` (可选，已有作者的精确名称), `date` (可选，发布日期)
   - 说明:
     - 服务端会在接收后校验内容是否为受支持的视频。
     - 重复内容会按内容哈希跳过，不会重复入库。
 - `POST /api/upload/batch` - 在一个请求中批量上传多个本地视频文件
-  - 多部分表单数据: `videos` (一个或多个，必需), `title` (可选，仅在只上传 1 个文件时使用), `author` (可选), `authorKey` (可选，已有作者的精确名称)
+  - 多部分表单数据: `videos` (一个或多个，必需), `title` (可选，仅在只上传 1 个文件时使用), `author` (可选), `authorKey` (可选，已有作者的精确名称), `date` (可选，发布日期)
   - 响应数据结构: `{ results: Array<{ originalName, status, message, video? }>, summary: { total, uploaded, duplicates, failed } }`
   - 说明:
     - 适用于多文件选择和文件夹上传。
@@ -71,6 +71,8 @@
     - 重复内容会按内容哈希跳过。
 
 以上两个上传接口中，`authorKey` 优先于 `author`，必须与已有视频的作者名完全一致（包括空白和大小写）；无效或已失效的选择返回 `400`。未提供时，`author` 会去除首尾空白，空值默认为 `Admin`。上传选择器只在选择已有作者时发送 `authorKey`。
+
+`date` 为本次请求中所有文件设置发布日期（`YYYY-MM-DD` 或 `YYYYMMDD`），无效日期返回 `400`。未提供时，发布日期为上传当天。
 
 - `GET /api/videos` - 获取所有视频 (当前实现无服务器端分页/过滤)
   - 认证: 支持会话 Cookie，或 API Key (`X-API-Key` / `Authorization: ApiKey <key>`)
@@ -81,7 +83,8 @@
 - `GET /api/mount-video/:id` - 通过视频 ID 流式传输挂载目录视频 (支持 Range)
   - 认证: 支持会话 Cookie，或 API Key (`X-API-Key` / `Authorization: ApiKey <key>`)
 - `PUT /api/videos/:id` - 更新视频元数据
-  - 请求体允许: `{ title?, tags?, visibility?, subtitles? }`
+  - 请求体允许: `{ title?, tags?, visibility?, subtitles?, date? }`
+  - `date` 为发布日期，格式 `YYYY-MM-DD` 或 `YYYYMMDD`，统一存为 `YYYYMMDD`；不是真实存在的日期时返回 `400`。
   - 如提供 `subtitles`，必须为对象数组，每项至少包含字符串 `path` 或 `filename`；这两个字段如为非 null 值，必须是字符串。非法输入在保存任何字段前返回 `400`，`[]` 用于清空字幕。写入与已存记录读取复用同一校验规则。
   - 如提供 `tags`，必须为字符串数组（`[]` 用于清空标签）。非数组或包含非字符串元素的请求在保存任何字段前返回 `400`。历史混合类型数组仍可读取：响应仅包含字符串标签，不改写数据库原值；可提交合法标签数组修复。
 - `POST /api/videos/:id/subtitles` - 为视频上传字幕文件
