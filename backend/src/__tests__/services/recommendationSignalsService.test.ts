@@ -360,4 +360,40 @@ describe("recommendationSignalsService", () => {
     expect(signals?.perVideo.short.ar).toBe(0);
     expect(signals?.perVideo.short.nb[0][0]).toBe("next");
   });
+
+  it("does not count a skimmed long video as abandoned", () => {
+    // Seeking adds no qualified time, so skimming a two-hour video yields well
+    // under the 6 minutes that 5% of its duration would ask for.
+    const now = Date.now();
+    const longVideo = (id: string) => ({
+      id,
+      author: "Ada",
+      channelUrl: null,
+      tags: "[]",
+      duration: "7200",
+      rating: null,
+      viewCount: 1,
+      progress: 6000,
+      lastPlayedAt: now,
+      visibility: 1,
+    });
+    const play = (videoId: string, watchedSeconds: number, at: number) => [
+      { eventType: "video_play_started", recordedAt: at, sessionId: "s1", videoId, durationSeconds: null },
+      { eventType: "video_watch_chunk_recorded", recordedAt: at + 1, sessionId: "s1", videoId, durationSeconds: watchedSeconds },
+    ];
+    installRows({
+      videos: [longVideo("skimmed"), longVideo("next"), longVideo("bounced")],
+      events: [
+        ...play("skimmed", 45, now - 3_000),
+        ...play("next", 45, now - 2_000),
+        ...play("bounced", 10, now - 1_000),
+      ],
+    });
+
+    const signals = getRecommendationSignals();
+
+    expect(signals?.perVideo.skimmed.ar).toBe(0);
+    expect(signals?.perVideo.skimmed.nb.map(([id]) => id)).toEqual(["next"]);
+    expect(signals?.perVideo.bounced.ar).toBe(1);
+  });
 });
