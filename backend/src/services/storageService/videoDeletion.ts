@@ -11,6 +11,7 @@ import { db } from "../../db";
 import { videos } from "../../db/schema";
 import { cancelDanmakuRefresh } from "../danmaku/service";
 import { removeVideoDanmakuFiles } from "../danmaku/files";
+import { removeVariantsForVideo } from "../videoVariants/variantService";
 import { DatabaseError } from "../../errors/DownloadErrors";
 import { resolveManagedWebPath } from "../filenameTemplate/pathHelpers";
 import { removeMediaServerArtifactsForVideo } from "../mediaServerExport";
@@ -68,8 +69,10 @@ export function deleteVideo(
     markVideoDownloadDeleted(id);
     markDownloadHistoryDeletedByVideoId(id, deletedAt);
 
-    // Delete from DB
+    // Delete from DB. Variant jobs are stopped first, so no transcode can
+    // finish and write a row or file for a video that is gone.
     cancelDanmakuRefresh(id);
+    removeVariantsForVideo(id);
     db.delete(videos).where(eq(videos.id, id)).run();
     try { removeVideoDanmakuFiles(id); }
     catch { logger.warn("Could not clean deleted video's danmaku files", { videoId: id }); }

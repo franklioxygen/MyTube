@@ -9,6 +9,7 @@ import { scanFiles, scanMountDirectories } from "../../controllers/scanControlle
 import * as storageService from "../../services/storageService";
 import { regenerateSmallThumbnailForThumbnailPath } from "../../services/thumbnailMirrorService";
 import { scrapeMetadataFromTMDB } from "../../services/tmdbService";
+import { removeVariantsForVideo } from "../../services/videoVariants/variantService";
 import {
   execFileSafe,
   imagePathExists,
@@ -26,6 +27,10 @@ vi.mock("../../services/storageService", () => ({
   getCollectionById: vi.fn(),
   atomicUpdateCollection: vi.fn(),
   saveCollection: vi.fn(),
+}));
+
+vi.mock("../../services/videoVariants/variantService", () => ({
+  removeVariantsForVideo: vi.fn(),
 }));
 
 vi.mock("../../services/tmdbService", () => ({
@@ -417,6 +422,33 @@ describe("scanController extra coverage", () => {
       { statisticsReason: "scan" }
     );
     expect(status).toHaveBeenCalledWith(200);
+  });
+
+  it("drops the quality variants of a file whose content changed, and only of that file", async () => {
+    req.body = { directories: ["/mnt/library"] };
+    vi.mocked(storageService.getVideos).mockReturnValue([
+      { id: "changed-video", title: "Changed", videoPath: "mount:/mnt/library/changed.mp4", fileSize: "200" },
+      { id: "same-video", title: "Same", videoPath: "mount:/mnt/library/same.mp4", fileSize: "100" },
+    ] as any);
+    vi.mocked(fs.pathExists).mockImplementation(async (target: any) => String(target) === "/mnt/library");
+    vi.mocked(fs.readdir).mockImplementation(async (target: any) =>
+      String(target) === "/mnt/library"
+        ? ([
+            { name: "changed.mp4", isDirectory: () => false, isSymbolicLink: () => false },
+            { name: "same.mp4", isDirectory: () => false, isSymbolicLink: () => false },
+          ] as any)
+        : ([] as any)
+    );
+    vi.mocked(fs.stat).mockResolvedValue({ size: 100, birthtime: new Date("2024-01-01T00:00:00.000Z") } as any);
+
+    await scanMountDirectories(req as Request, res as Response);
+
+    expect(storageService.saveVideo).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "changed-video", fileSize: "100" }),
+      { statisticsReason: "scan" }
+    );
+    expect(removeVariantsForVideo).toHaveBeenCalledTimes(1);
+    expect(removeVariantsForVideo).toHaveBeenCalledWith("changed-video");
   });
 
   it("scanMountDirectories does not delete local /videos records when scanning a separate mount path", async () => {

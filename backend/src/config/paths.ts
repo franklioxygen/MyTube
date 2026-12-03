@@ -9,6 +9,10 @@ export const IMAGES_DIR: string = path.join(UPLOADS_DIR, "images");
 export const IMAGES_SMALL_DIR: string = path.join(UPLOADS_DIR, "images-small");
 export const AVATARS_DIR: string = path.join(UPLOADS_DIR, "avatars");
 export const SUBTITLES_DIR: string = path.join(UPLOADS_DIR, "subtitles");
+// Lower-quality copies the player can switch to, one folder per video id. Kept
+// outside VIDEOS_DIR so scans, cleanup sweeps, file self-healing and media
+// server libraries never see them; served only through an authorized route.
+export const VARIANTS_DIR: string = path.join(UPLOADS_DIR, "variants");
 export const CLOUD_THUMBNAIL_CACHE_DIR: string = path.join(
   UPLOADS_DIR,
   "cloud-thumbnail-cache"

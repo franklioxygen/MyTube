@@ -8,6 +8,7 @@ import {
 } from "../config/adminTrust";
 import { IMAGES_DIR, VIDEOS_DIR } from "../config/paths";
 import * as storageService from "../services/storageService";
+import { removeVariantsForVideo } from "../services/videoVariants/variantService";
 import { parseFilename, scrapeMetadataFromTMDB } from "../services/tmdbService";
 import { formatVideoFilename } from "../utils/helpers";
 import { logger } from "../utils/logger";
@@ -691,6 +692,10 @@ const processSingleVideoFile = async (
   storageService.saveVideo(newVideo, {
     statisticsReason: "scan",
   });
+  if (replacingVideoId) {
+    // The file at this path changed, so variants made from it are stale.
+    removeVariantsForVideo(replacingVideoId);
+  }
   existingVideosByPath.set(webPath, {
     id: videoId,
     fileSize,

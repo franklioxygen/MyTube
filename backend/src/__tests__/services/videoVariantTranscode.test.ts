@@ -1,0 +1,155 @@
+import { EventEmitter } from "events";
+import { PassThrough } from "stream";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("child_process", () => ({ spawn: vi.fn() }));
+vi.mock("../../utils/securityExec", () => ({ execFileSafe: vi.fn() }));
+vi.mock("../../utils/logger", () => ({
+  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
+}));
+
+import { spawn } from "child_process";
+import os from "os";
+import { execFileSafe } from "../../utils/securityExec";
+import {
+  TranscodeCancelledError,
+  buildTranscodeArgs,
+  isTranscoderAvailable,
+  parseProgressMicroseconds,
+  probeMedia,
+  progressPercent,
+  resetTranscoderCheck,
+  runTranscode,
+} from "../../services/videoVariants/transcode";
+
+class FakeChild extends EventEmitter {
+  pid = 4321;
+  stdout = new PassThrough();
+  stderr = new PassThrough();
+  kill = vi.fn((signal: string) => {
+    this.signals.push(signal);
+    return true;
+  });
+  signals: string[] = [];
+  exit(code: number | null) {
+    this.stdout.end();
+    this.emit("close", code);
+  }
+}
+
+let child: FakeChild;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  child = new FakeChild();
+  vi.mocked(spawn).mockReturnValue(child as never);
+  vi.spyOn(os, "setPriority").mockImplementation(() => undefined);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe("ffmpeg arguments", () => {
+  it("builds a fixed H.264/AAC faststart MP4 command scaled to the height", () => {
+    const args = buildTranscodeArgs("/in/source.webm", "/out/480p.job.incomplete", 480);
+    expect(args.slice(0, 5)).toEqual(["-nostdin", "-hide_banner", "-y", "-i", "/in/source.webm"]);
+    expect(args).toEqual(expect.arrayContaining(["scale=-2:480", "libx264", "aac", "+faststart", "pipe:1"]));
+    expect(args.slice(-3)).toEqual(["-f", "mp4", "/out/480p.job.incomplete"]);
+    expect(args.join(" ")).toContain("-map 0:v:0 -map 0:a:0? -sn -dn");
+  });
+
+  it("reads output time from progress lines and turns it into a capped percentage", () => {
+    expect(parseProgressMicroseconds("out_time_us=30000000")).toBe(30_000_000);
+    expect(parseProgressMicroseconds("out_time_ms=30000000")).toBe(30_000_000);
+    expect(parseProgressMicroseconds("frame=10")).toBeNull();
+    expect(progressPercent(30_000_000, 120)).toBe(25);
+    expect(progressPercent(500_000_000, 120)).toBe(99);
+    expect(progressPercent(1, null)).toBeNull();
+  });
+});
+
+describe("runTranscode", () => {
+  it("lowers ffmpeg's priority, reports progress and resolves on a clean exit", async () => {
+    const onProgress = vi.fn();
+    const handle = runTranscode({ inputPath: "/in", outputPath: "/out", height: 720, durationSeconds: 100, onProgress });
+    expect(spawn).toHaveBeenCalledWith("ffmpeg", expect.any(Array), { stdio: ["ignore", "pipe", "pipe"] });
+    expect(os.setPriority).toHaveBeenCalledWith(4321, 10);
+
+    child.stdout.write("frame=1\nout_time_us=50000000\nprogress=continue\n");
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(onProgress).toHaveBeenCalledWith(50);
+
+    child.exit(0);
+    await expect(handle.done).resolves.toBeUndefined();
+  });
+
+  it("rejects with the end of stderr on a failed exit", async () => {
+    const handle = runTranscode({ inputPath: "/in", outputPath: "/out", height: 720, durationSeconds: 100 });
+    child.stderr.write("line one\nUnknown encoder 'libx264'\n");
+    await new Promise((resolve) => setImmediate(resolve));
+    child.exit(1);
+    await expect(handle.done).rejects.toThrow("ffmpeg exited with code 1: line one Unknown encoder 'libx264'");
+  });
+
+  it("cancels with SIGTERM, then SIGKILL if ffmpeg lingers", async () => {
+    vi.useFakeTimers();
+    const handle = runTranscode({ inputPath: "/in", outputPath: "/out", height: 720, durationSeconds: 100 });
+    handle.cancel();
+    expect(child.signals).toEqual(["SIGTERM"]);
+    vi.advanceTimersByTime(5_000);
+    expect(child.signals).toEqual(["SIGTERM", "SIGKILL"]);
+    child.exit(null);
+    await expect(handle.done).rejects.toBeInstanceOf(TranscodeCancelledError);
+  });
+
+  it("kills a transcode that stops reporting progress", async () => {
+    vi.useFakeTimers();
+    const handle = runTranscode({
+      inputPath: "/in",
+      outputPath: "/out",
+      height: 720,
+      durationSeconds: 100,
+      stallTimeoutMs: 1_000,
+    });
+    const settled = handle.done.catch((error: Error) => error);
+    vi.advanceTimersByTime(1_500);
+    expect(child.signals).toEqual(["SIGKILL"]);
+    child.exit(null);
+    expect(String(await settled)).toContain("no progress");
+  });
+});
+
+describe("probing", () => {
+  it("reads duration and the first video stream", async () => {
+    vi.mocked(execFileSafe).mockResolvedValue({
+      stdout: JSON.stringify({
+        format: { duration: "600.5" },
+        streams: [{ codec_type: "audio", codec_name: "aac" }, { codec_type: "video", codec_name: "h264", width: 854, height: 480 }],
+      }),
+      stderr: "",
+    });
+    await expect(probeMedia("/v/480p.mp4")).resolves.toEqual({
+      durationSeconds: 600.5,
+      width: 854,
+      height: 480,
+      videoCodec: "h264",
+    });
+  });
+
+  it("needs ffmpeg with libx264 and ffprobe, and checks once", async () => {
+    resetTranscoderCheck();
+    vi.mocked(execFileSafe).mockImplementation(async (command: string) => ({
+      stdout: command === "ffmpeg" ? " V....D libx264  libx264 H.264 / AVC" : "ffprobe version 6",
+      stderr: "",
+    }));
+    await expect(isTranscoderAvailable()).resolves.toBe(true);
+    await isTranscoderAvailable();
+    expect(execFileSafe).toHaveBeenCalledTimes(2);
+
+    resetTranscoderCheck();
+    vi.mocked(execFileSafe).mockRejectedValue(Object.assign(new Error("spawn ffmpeg ENOENT"), { code: "ENOENT" }));
+    await expect(isTranscoderAvailable()).resolves.toBe(false);
+  });
+});

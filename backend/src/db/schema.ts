@@ -5,6 +5,7 @@ import {
     index,
     integer,
     primaryKey,
+    real,
     sqliteTable,
     text,
     uniqueIndex,
@@ -213,6 +214,34 @@ export const danmakuTracks = sqliteTable("danmaku_tracks", {
   updatedAt: integer("updated_at").notNull(),
   lastError: text("last_error"),
 });
+
+// Player quality variants: lower-resolution transcodes of a video's original
+// file. Derived data that can always be rebuilt, so rows exist only for
+// finished, verified files and are never merged in from another database.
+export const videoVariants = sqliteTable(
+  "video_variants",
+  {
+    id: text("id").primaryKey(),
+    videoId: text("video_id")
+      .notNull()
+      .references(() => videos.id, { onDelete: "cascade" }),
+    height: integer("height").notNull(),
+    width: integer("width").notNull(),
+    videoCodec: text("video_codec"),
+    container: text("container").notNull(),
+    // A file name inside the video's variant folder, never a path.
+    fileName: text("file_name").notNull(),
+    fileSize: integer("file_size").notNull(),
+    durationSeconds: real("duration_seconds"),
+    // The original file this was made from: size, duration and dimensions,
+    // without the path, so moves and renames keep it valid.
+    sourceFingerprint: text("source_fingerprint").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("video_variants_video_height_uidx").on(table.videoId, table.height),
+  ]
+);
 
 export const collections = sqliteTable(
   "collections",
