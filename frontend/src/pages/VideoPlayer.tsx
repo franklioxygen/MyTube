@@ -803,6 +803,8 @@ const VideoPlayer: React.FC = () => {
                         startTime={startTimeResult}
                         onTimeUpdate={handleTimeUpdate}
                         onEnded={handleVideoEnded}
+                        // A quality variant that fails falls back to the original here too.
+                        onSourceError={quality.handleSourceError}
                         canFallBackToStandardPlayer={!compatibilityModeForced}
                         onExit={() => setCompatibilityMode(false)}
                         seekIntervals={seekIntervals}

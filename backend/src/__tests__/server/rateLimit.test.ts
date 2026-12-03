@@ -131,8 +131,9 @@ describe("configureRateLimiting", () => {
     middleware({ path: "/feed/token" }, {}, next);
     middleware({ path: "/api/rss/feed/token" }, {}, next);
     middleware({ path: "/api/federation/v1/videos/v1/assets/media" }, {}, next);
+    middleware({ path: "/api/video-variants/video-1/variant-1" }, {}, next);
 
-    expect(next).toHaveBeenCalledTimes(10);
+    expect(next).toHaveBeenCalledTimes(11);
     expect(generalLimiter).not.toHaveBeenCalled();
   });
 

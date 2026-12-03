@@ -146,6 +146,14 @@ async function flush(): Promise<void> {
   for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setImmediate(resolve));
 }
 
+/**
+ * Waits until `count` transcodes have started. A job reaches ffmpeg only after
+ * real file I/O, which a fixed number of event-loop turns does not always cover.
+ */
+async function untilTranscodes(count: number): Promise<void> {
+  await vi.waitFor(() => expect(pending).toHaveLength(count));
+}
+
 beforeAll(() => {
   migrate(db, { migrationsFolder: path.resolve("drizzle") });
   storage.initializeStorage();
@@ -196,9 +204,8 @@ describe("variant jobs", () => {
     const job = await requestVariant(owner, 480);
     // Accepted at once; ffmpeg starts on the next tick.
     expect(job).toMatchObject({ height: 480, status: "queued", progress: 0 });
-    await flush();
+    await untilTranscodes(1);
 
-    expect(pending).toHaveLength(1);
     expect(pending[0].request).toMatchObject({ height: 480, durationSeconds: 600 });
     expect(pending[0].request.inputPath).toBe(path.join(paths.VIDEOS_DIR, "make.webm"));
     expect(pending[0].request.outputPath).toMatch(/480p\.[0-9a-f-]+\.incomplete$/);
@@ -218,27 +225,56 @@ describe("variant jobs", () => {
     expect(getVariantJobs(owner.id)).toEqual([]);
   });
 
+  it("stores a missing duration and width first, so the startup backfills cannot orphan the variant", async () => {
+    // backfillDurations and backfillVideoDimensions fill exactly these fields,
+    // and both are part of the fingerprint.
+    const owner = saveVideo("unprobed", { duration: undefined, width: undefined });
+    await requestVariant(owner, 480);
+    await untilTranscodes(1);
+    expect(pending[0].request.durationSeconds).toBe(600.4);
+    expect(video(owner.id)).toMatchObject({ duration: "600", width: 1920, height: 1080 });
+
+    pending[0].finish();
+    await waitForVariantJobsIdle();
+    const [variant] = listPlayableVariants(video(owner.id));
+    expect(variant).toMatchObject({ height: 480, sourceFingerprint: sourceFingerprint(video(owner.id)) });
+  });
+
   it("returns the job already queued or running for the same height", async () => {
     const owner = saveVideo("twice");
     await requestVariant(owner, 720);
-    await flush();
+    await untilTranscodes(1);
     expect(await requestVariant(owner, 720)).toMatchObject({ height: 720, status: "running" });
     await flush();
     expect(pending).toHaveLength(1);
     expect(getVariantJobs(owner.id)).toHaveLength(1);
   });
 
+  it("queues one job when requests for the same height arrive together", async () => {
+    // A double-clicked Retry: both requests pass the first check before either queues.
+    const owner = saveVideo("together");
+    const views = await Promise.all([requestVariant(owner, 720), requestVariant(owner, 720)]);
+    expect(views.map((view) => view.height)).toEqual([720, 720]);
+    await untilTranscodes(1);
+    await flush();
+    expect(pending).toHaveLength(1);
+    expect(getVariantJobs(owner.id)).toHaveLength(1);
+
+    pending[0].finish();
+    await waitForVariantJobsIdle();
+    expect(runTranscode).toHaveBeenCalledTimes(1);
+    expect(listPlayableVariants(video(owner.id)).map((variant) => variant.height)).toEqual([720]);
+  });
+
   it("runs one transcode at a time", async () => {
     const owner = saveVideo("serial");
     await requestVariant(owner, 720);
     await requestVariant(owner, 480);
-    await flush();
-    expect(pending).toHaveLength(1);
+    await untilTranscodes(1);
     expect(getVariantJobs(owner.id).map((job) => job.status)).toEqual(["running", "queued"]);
 
     pending[0].finish();
-    await flush();
-    expect(pending).toHaveLength(2);
+    await untilTranscodes(2);
     pending[1].finish();
     await waitForVariantJobsIdle();
     expect(listPlayableVariants(video(owner.id)).map((variant) => variant.height)).toEqual([720, 480]);
@@ -296,18 +332,17 @@ describe("variant jobs", () => {
 
       await requestVariant(owner, 720);
       await requestVariant(owner, 480);
-      await flush();
+      await untilTranscodes(1);
       acquireRenameLock("rename_test");
       pending[0].finish();
-      await flush();
+      await vi.waitFor(() => expect(listPlayableVariants(video(owner.id))).toHaveLength(1));
       await vi.advanceTimersByTimeAsync(5_000);
       expect(pending).toHaveLength(1);
       expect(getVariantJobs(owner.id).find((job) => job.height === 480)?.status).toBe("queued");
 
       releaseRenameLock();
       await vi.advanceTimersByTimeAsync(5_000);
-      await flush();
-      expect(pending).toHaveLength(2);
+      await untilTranscodes(2);
     } finally {
       releaseRenameLock();
       vi.useRealTimers();
@@ -317,7 +352,7 @@ describe("variant jobs", () => {
   it("cancels a running job without leaving a file behind", async () => {
     const owner = saveVideo("cancel");
     await requestVariant(owner, 480);
-    await flush();
+    await untilTranscodes(1);
     expect(cancelVariantJob(owner.id, 480)).toBe(true);
     await waitForVariantJobsIdle();
 
@@ -330,7 +365,7 @@ describe("variant jobs", () => {
   it("discards the output when the original changes while it is transcoded", async () => {
     const owner = saveVideo("changed");
     await requestVariant(owner, 480);
-    await flush();
+    await untilTranscodes(1);
     fs.outputFileSync(path.join(paths.VIDEOS_DIR, "changed.webm"), "a different, longer original");
     pending[0].finish();
     await waitForVariantJobsIdle();
@@ -346,7 +381,7 @@ describe("variant jobs", () => {
     const owner = saveVideo("bad-output");
     vi.mocked(probeMedia).mockResolvedValue({ durationSeconds: 300, width: 854, height: 480, videoCodec: "h264" });
     await requestVariant(owner, 480);
-    await flush();
+    await untilTranscodes(1);
     pending[0].finish();
     await waitForVariantJobsIdle();
 
@@ -366,7 +401,7 @@ describe("variant lifecycle", () => {
     const owner = saveVideo("delete");
     plantVariant(owner, 720);
     await requestVariant(owner, 480);
-    await flush();
+    await untilTranscodes(1);
 
     expect(deleteVideo(owner.id)).toBe(true);
     await waitForVariantJobsIdle();
@@ -410,7 +445,7 @@ describe("reconcileVariants", () => {
 
     const running = saveVideo("running");
     await requestVariant(running, 480);
-    await flush();
+    await untilTranscodes(1);
     const activeFile = path.basename(pending[0].request.outputPath);
 
     const result = reconcileVariants();

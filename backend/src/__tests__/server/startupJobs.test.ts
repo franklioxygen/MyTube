@@ -5,6 +5,7 @@ import * as metadataService from "../../services/metadataService";
 import { startCloudflaredIfEnabled } from "../../server/cloudRoutes";
 import { startTelegramDownloadPolling } from "../../services/telegramDownloadService";
 import { startFederationSyncScheduler } from "../../services/federation/syncScheduler";
+import { isTranscoderAvailable } from "../../services/videoVariants/transcode";
 import { logger } from "../../utils/logger";
 
 vi.mock("../../services/subscriptionService", () => ({
@@ -28,6 +29,11 @@ vi.mock("../../services/telegramDownloadService", () => ({
 
 vi.mock("../../services/federation/syncScheduler", () => ({
   startFederationSyncScheduler: vi.fn(),
+}));
+
+vi.mock("../../services/videoVariants/transcode", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../services/videoVariants/transcode")>()),
+  isTranscoderAvailable: vi.fn(async () => true),
 }));
 
 vi.mock("../../utils/logger", () => ({
@@ -64,6 +70,8 @@ describe("startBackgroundJobs", () => {
     expect(startTelegramDownloadPollingMock).toHaveBeenCalledTimes(1);
     expect(startCloudflaredIfEnabledMock).toHaveBeenCalledWith(3000);
     expect(startFederationSyncScheduler).toHaveBeenCalledTimes(1);
+    // Probed at boot so the first player request does not wait for ffmpeg.
+    expect(isTranscoderAvailable).toHaveBeenCalledTimes(1);
     expect(loggerErrorMock).not.toHaveBeenCalled();
   });
 

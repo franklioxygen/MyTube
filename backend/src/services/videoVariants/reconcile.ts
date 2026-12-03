@@ -1,7 +1,12 @@
 import fs from "fs-extra";
 import { VARIANTS_DIR } from "../../config/paths";
 import { logger } from "../../utils/logger";
-import { pathExistsSafeSync, resolveSafeChildPath } from "../../utils/security";
+import {
+  lstatSafeSync,
+  pathExistsSafeSync,
+  readdirSafeSync,
+  resolveSafeChildPath,
+} from "../../utils/security";
 import { getVideoById } from "../storageService/videoQueries";
 import { variantDirectoryName, variantFileExists } from "./files";
 import { cancelAllVariantJobs, isActiveVariantJobFile } from "./variantJobService";
@@ -20,9 +25,12 @@ export interface VariantReconcileResult {
 
 function entrySize(target: string): number {
   try {
-    const stats = fs.lstatSync(target);
+    const stats = lstatSafeSync(target, VARIANTS_DIR);
     if (!stats.isDirectory()) return stats.size;
-    return fs.readdirSync(target).reduce((total, name) => total + entrySize(resolveSafeChildPath(target, name)), 0);
+    return readdirSafeSync(target, VARIANTS_DIR).reduce(
+      (total, name) => total + entrySize(resolveSafeChildPath(target, name)),
+      0
+    );
   } catch {
     return 0;
   }
@@ -64,23 +72,24 @@ export function reconcileVariants(): VariantReconcileResult {
   }
 
   if (pathExistsSafeSync(VARIANTS_DIR, VARIANTS_DIR)) {
-    for (const entry of fs.readdirSync(VARIANTS_DIR, { withFileTypes: true })) {
-      const entryPath = resolveSafeChildPath(VARIANTS_DIR, entry.name);
-      if (!entry.isDirectory()) {
+    for (const directoryName of readdirSafeSync(VARIANTS_DIR, VARIANTS_DIR)) {
+      const entryPath = resolveSafeChildPath(VARIANTS_DIR, directoryName);
+      // lstat, like a Dirent: a symlink is removed, never followed.
+      if (!lstatSafeSync(entryPath, VARIANTS_DIR).isDirectory()) {
         result.removedBytes += entrySize(entryPath);
         fs.removeSync(entryPath);
         result.removedFiles += 1;
         continue;
       }
-      const kept = keep.get(entry.name);
-      for (const name of fs.readdirSync(entryPath)) {
-        if (kept?.has(name) || isActiveVariantJobFile(entry.name, name)) continue;
+      const kept = keep.get(directoryName);
+      for (const name of readdirSafeSync(entryPath, VARIANTS_DIR)) {
+        if (kept?.has(name) || isActiveVariantJobFile(directoryName, name)) continue;
         const filePath = resolveSafeChildPath(entryPath, name);
         result.removedBytes += entrySize(filePath);
         fs.removeSync(filePath);
         result.removedFiles += 1;
       }
-      if (fs.readdirSync(entryPath).length === 0) fs.removeSync(entryPath);
+      if (readdirSafeSync(entryPath, VARIANTS_DIR).length === 0) fs.removeSync(entryPath);
     }
   }
 

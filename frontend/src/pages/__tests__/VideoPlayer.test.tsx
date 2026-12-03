@@ -45,6 +45,7 @@ const mockHandleTimeUpdate = vi.fn();
 const mockSetIsDeleting = vi.fn();
 const mockHandleSubtitlesToggle = vi.fn(), mockHandleLoopToggle = vi.fn(), mockScrollTo = vi.fn();
 const mockStatisticsRecordEvent = vi.fn();
+const mockHandleQualitySourceError = vi.fn();
 
 // ---- Mutable mock state (overridable per test) ----
 
@@ -134,7 +135,7 @@ vi.mock('../../hooks/useVideoQuality', () => ({
         data: undefined,
         selectedVariantId: null,
         select: vi.fn(),
-        handleSourceError: vi.fn(),
+        handleSourceError: mockHandleQualitySourceError,
         showControl: false,
         readyVariant: null,
         dismissReady: vi.fn(),
@@ -557,6 +558,22 @@ describe('VideoPlayer', () => {
             render(<VideoPlayer />);
             expect(screen.getByTestId('compatibility-player')).toBeTruthy();
             expect(capturedCompatibilityPlayerProps.danmakuVideoId).toBe(expected);
+        });
+    });
+
+    describe('Quality variants', () => {
+        it('lets either player fall back from a failed variant to the original', () => {
+            render(<VideoPlayer />);
+            expect(capturedVideoControlsProps.onSourceError).toBe(mockHandleQualitySourceError);
+
+            vi.stubEnv('VITE_FORCE_COMPATIBILITY_MODE', 'true');
+            try {
+                render(<VideoPlayer />);
+                expect(screen.getByTestId('compatibility-player')).toBeTruthy();
+                expect(capturedCompatibilityPlayerProps.onSourceError).toBe(mockHandleQualitySourceError);
+            } finally {
+                vi.unstubAllEnvs();
+            }
         });
     });
 

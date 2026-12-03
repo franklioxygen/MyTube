@@ -188,6 +188,9 @@ export async function requestVariant(video: Video, height: number): Promise<Vari
 
   if (isRenameLockActive()) throw new VariantRequestError("renaming", 409);
   const capability = await getVariantCapability(video);
+  // A request for the same height may have queued it while this one waited.
+  const queuedMeanwhile = jobs.get(key);
+  if (queuedMeanwhile && queuedMeanwhile.status !== "failed") return toView(queuedMeanwhile);
   if (capability.reason) {
     throw new VariantRequestError(capability.reason, capability.reason === "ffmpegUnavailable" ? 503 : 409);
   }
@@ -218,9 +221,15 @@ export async function requestVariant(video: Video, height: number): Promise<Vari
   return toView(job);
 }
 
+/** Drops the job from the map unless a newer job for that height has replaced it. */
+function forgetJob(job: VariantJob): void {
+  const key = jobKey(job.videoId, job.height);
+  if (jobs.get(key) === job) jobs.delete(key);
+}
+
 function cancelJob(job: VariantJob): void {
   job.cancelled = true;
-  jobs.delete(jobKey(job.videoId, job.height));
+  forgetJob(job);
   const queued = queue.indexOf(job);
   if (queued !== -1) queue.splice(queued, 1);
   job.handle?.cancel();
@@ -299,19 +308,30 @@ async function runJob(job: VariantJob): Promise<void> {
     const source = await sourceStats(loaded);
     if (!source) throw new Error("The original file is not available");
 
-    // The fingerprint is checked against the file on disk, so a stale row size
-    // would make every variant of this video look out of date. Fix it first.
-    let video = loaded;
-    if (parsePositiveInteger(video.fileSize) !== source.size) {
-      video = updateVideo(video.id, { fileSize: String(source.size) }) ?? video;
+    // The fingerprint is made of the row's size, duration and dimensions, so
+    // each must already be final: a stale size would make every variant look
+    // out of date, and a missing duration or width would be filled in by the
+    // startup backfills later, orphaning this variant. Settle them first.
+    const storedDuration = parseDurationSeconds(loaded.duration);
+    const probed =
+      storedDuration === null || parsePositiveInteger(loaded.width) === null
+        ? await probeMedia(source.path)
+        : null;
+    const updates: Partial<Video> = {};
+    if (parsePositiveInteger(loaded.fileSize) !== source.size) updates.fileSize = String(source.size);
+    // Rounded like the duration backfill stores it.
+    if (storedDuration === null && probed?.durationSeconds) {
+      updates.duration = String(Math.round(probed.durationSeconds));
     }
+    if (parsePositiveInteger(loaded.width) === null && probed?.width) updates.width = probed.width;
+    const video = Object.keys(updates).length > 0 ? updateVideo(loaded.id, updates) ?? loaded : loaded;
+
     const fingerprint = sourceFingerprint(video);
     const originalHeight = parsePositiveInteger(video.height);
     if (originalHeight === null || job.height >= originalHeight) {
       throw new Error("The original is no taller than this quality");
     }
-    const durationSeconds =
-      parseDurationSeconds(video.duration) ?? (await probeMedia(source.path)).durationSeconds;
+    const durationSeconds = storedDuration ?? probed?.durationSeconds ?? null;
 
     ensureVariantDirectory(job.videoId);
     const outputPath = variantFilePath(job.videoId, incompleteName);
@@ -372,13 +392,13 @@ async function runJob(job: VariantJob): Promise<void> {
       sourceFingerprint: fingerprint,
       createdAt: Date.now(),
     });
-    jobs.delete(jobKey(job.videoId, job.height));
+    forgetJob(job);
     logger.info(`Generated ${job.height}p variant for video ${job.videoId}`);
   } catch (error) {
     try { removeVariantFile(job.videoId, incompleteName); }
     catch { /* reconciliation removes leftovers */ }
     if (job.cancelled || error instanceof TranscodeCancelledError) {
-      if (jobs.get(jobKey(job.videoId, job.height)) === job) jobs.delete(jobKey(job.videoId, job.height));
+      forgetJob(job);
       return;
     }
     job.status = "failed";

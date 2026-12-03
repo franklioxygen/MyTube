@@ -1,10 +1,11 @@
 import { spawn } from "child_process";
 import os from "os";
 import readline from "readline";
+import { statTrustedSync } from "../../utils/security";
 import { execFileSafe } from "../../utils/securityExec";
 import { logger } from "../../utils/logger";
 
-/** Kill ffmpeg when it has reported no progress for this long. */
+/** Kill ffmpeg when it has neither reported progress nor written output for this long. */
 export const TRANSCODE_STALL_TIMEOUT_MS = 120_000;
 const CANCEL_KILL_DELAY_MS = 5_000;
 const STDERR_TAIL_BYTES = 2_000;
@@ -74,6 +75,7 @@ export function runTranscode(request: TranscodeRequest): TranscodeHandle {
   let stalled = false;
   let stderrTail = "";
   let lastActivity = Date.now();
+  let lastOutputMtimeMs: number | null = null;
   let killTimer: NodeJS.Timeout | null = null;
   const stallTimeout = request.stallTimeoutMs ?? TRANSCODE_STALL_TIMEOUT_MS;
 
@@ -89,7 +91,22 @@ export function runTranscode(request: TranscodeRequest): TranscodeHandle {
     stderrTail = (stderrTail + chunk.toString()).slice(-STDERR_TAIL_BYTES);
   });
 
+  // Writes to the output count as activity: with +faststart, ffmpeg rewrites
+  // the whole file after its last progress report, which on a slow disk can
+  // take longer than the stall timeout.
+  const outputWritten = (): boolean => {
+    try {
+      const { mtimeMs } = statTrustedSync(request.outputPath);
+      if (mtimeMs === lastOutputMtimeMs) return false;
+      lastOutputMtimeMs = mtimeMs;
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   const watchdog = setInterval(() => {
+    if (outputWritten()) lastActivity = Date.now();
     if (Date.now() - lastActivity < stallTimeout) return;
     stalled = true;
     child.kill("SIGKILL");
@@ -106,7 +123,7 @@ export function runTranscode(request: TranscodeRequest): TranscodeHandle {
       if (killTimer) clearTimeout(killTimer);
       lines.close();
       if (cancelled) return reject(new TranscodeCancelledError());
-      if (stalled) return reject(new Error(`ffmpeg reported no progress for ${Math.round(stallTimeout / 1000)} seconds`));
+      if (stalled) return reject(new Error(`ffmpeg made no progress for ${Math.round(stallTimeout / 1000)} seconds`));
       if (code === 0) return resolve();
       const detail = stderrTail.trim().split(/\r?\n/).slice(-3).join(" ");
       reject(new Error(`ffmpeg exited with code ${code}${detail ? `: ${detail}` : ""}`));
@@ -158,14 +175,24 @@ export async function probeMedia(filePath: string): Promise<MediaProbe> {
   };
 }
 
+/** How long a failed check stands before the next request checks again. */
+export const TRANSCODER_RECHECK_MS = 60_000;
+
 let transcoderCheck: Promise<boolean> | null = null;
+let transcoderCheckExpiresAt = Number.POSITIVE_INFINITY;
 
 /**
  * Whether this host can make variants: ffmpeg with libx264, and ffprobe to
- * check the result. Bare-metal installs may lack either. Checked once.
+ * check the result. Bare-metal installs may lack either. A success is kept;
+ * a failure only for a minute, since a timeout on a busy host (the startup
+ * backfills run ffprobe across the library) says nothing lasting.
  */
 export function isTranscoderAvailable(): Promise<boolean> {
-  transcoderCheck ??= (async () => {
+  if (transcoderCheck && Date.now() >= transcoderCheckExpiresAt) transcoderCheck = null;
+  if (transcoderCheck) return transcoderCheck;
+
+  transcoderCheckExpiresAt = Number.POSITIVE_INFINITY;
+  const check = (async () => {
     try {
       const [{ stdout }] = await Promise.all([
         execFileSafe("ffmpeg", ["-hide_banner", "-encoders"], { timeout: 10_000 }),
@@ -179,10 +206,17 @@ export function isTranscoderAvailable(): Promise<boolean> {
       return false;
     }
   })();
-  return transcoderCheck;
+  transcoderCheck = check;
+  void check.then((available) => {
+    if (!available && transcoderCheck === check) {
+      transcoderCheckExpiresAt = Date.now() + TRANSCODER_RECHECK_MS;
+    }
+  });
+  return check;
 }
 
 /** For tests. */
 export function resetTranscoderCheck(): void {
   transcoderCheck = null;
+  transcoderCheckExpiresAt = Number.POSITIVE_INFINITY;
 }

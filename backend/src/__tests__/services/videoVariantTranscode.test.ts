@@ -4,14 +4,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("child_process", () => ({ spawn: vi.fn() }));
 vi.mock("../../utils/securityExec", () => ({ execFileSafe: vi.fn() }));
+vi.mock("../../utils/security", () => ({ statTrustedSync: vi.fn() }));
 vi.mock("../../utils/logger", () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
 import { spawn } from "child_process";
 import os from "os";
+import { statTrustedSync } from "../../utils/security";
 import { execFileSafe } from "../../utils/securityExec";
 import {
+  TRANSCODER_RECHECK_MS,
   TranscodeCancelledError,
   buildTranscodeArgs,
   isTranscoderAvailable,
@@ -43,6 +46,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   child = new FakeChild();
   vi.mocked(spawn).mockReturnValue(child as never);
+  vi.mocked(statTrustedSync).mockImplementation(() => {
+    throw Object.assign(new Error("ENOENT"), { code: "ENOENT" });
+  });
   vi.spyOn(os, "setPriority").mockImplementation(() => undefined);
 });
 
@@ -119,6 +125,33 @@ describe("runTranscode", () => {
     child.exit(null);
     expect(String(await settled)).toContain("no progress");
   });
+
+  it("keeps a transcode alive while it writes the output without progress lines", async () => {
+    // The +faststart pass rewrites the file after ffmpeg's last progress report.
+    vi.useFakeTimers();
+    let mtimeMs = 1;
+    vi.mocked(statTrustedSync).mockImplementation(() => ({ mtimeMs: mtimeMs++ }) as never);
+    const handle = runTranscode({
+      inputPath: "/in",
+      outputPath: "/out",
+      height: 720,
+      durationSeconds: 100,
+      stallTimeoutMs: 1_000,
+    });
+    vi.advanceTimersByTime(5_000);
+    expect(child.signals).toEqual([]);
+    expect(statTrustedSync).toHaveBeenCalledWith("/out");
+
+    // Once the file stops changing, the stall timeout applies again.
+    vi.mocked(statTrustedSync).mockImplementation(() => ({ mtimeMs: 42 }) as never);
+    const settled = handle.done.catch((error: Error) => error);
+    vi.advanceTimersByTime(1_000);
+    expect(child.signals).toEqual([]);
+    vi.advanceTimersByTime(1_000);
+    expect(child.signals).toEqual(["SIGKILL"]);
+    child.exit(null);
+    expect(String(await settled)).toContain("no progress");
+  });
 });
 
 describe("probing", () => {
@@ -151,5 +184,32 @@ describe("probing", () => {
     resetTranscoderCheck();
     vi.mocked(execFileSafe).mockRejectedValue(Object.assign(new Error("spawn ffmpeg ENOENT"), { code: "ENOENT" }));
     await expect(isTranscoderAvailable()).resolves.toBe(false);
+  });
+
+  it("checks again a minute after a failure, so one timeout does not disable variants", async () => {
+    resetTranscoderCheck();
+    let now = 1_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => now);
+    vi.mocked(execFileSafe).mockRejectedValue(Object.assign(new Error("timed out"), { killed: true }));
+    await expect(isTranscoderAvailable()).resolves.toBe(false);
+    expect(execFileSafe).toHaveBeenCalledTimes(2);
+
+    // Within the minute the failure stands.
+    now += TRANSCODER_RECHECK_MS - 1;
+    await expect(isTranscoderAvailable()).resolves.toBe(false);
+    expect(execFileSafe).toHaveBeenCalledTimes(2);
+
+    vi.mocked(execFileSafe).mockImplementation(async (command: string) => ({
+      stdout: command === "ffmpeg" ? " V....D libx264  libx264 H.264 / AVC" : "ffprobe version 6",
+      stderr: "",
+    }));
+    now += 1;
+    await expect(isTranscoderAvailable()).resolves.toBe(true);
+    expect(execFileSafe).toHaveBeenCalledTimes(4);
+
+    // A success is kept.
+    now += TRANSCODER_RECHECK_MS * 10;
+    await expect(isTranscoderAvailable()).resolves.toBe(true);
+    expect(execFileSafe).toHaveBeenCalledTimes(4);
   });
 });

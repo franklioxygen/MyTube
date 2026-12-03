@@ -227,6 +227,8 @@ export const configureRateLimiting = (app: Express): AuthLimiters => {
       req.path.startsWith("/api/rss/feed/") ||
       req.path.startsWith("/videos/") ||
       req.path.startsWith("/api/mount-video/") ||
+      // Quality variants stream with Range seeks like the files above.
+      req.path.startsWith("/api/video-variants/") ||
       req.path.startsWith("/images-small/") ||
       req.path.startsWith("/images/") ||
       req.path.startsWith("/subtitles/") ||

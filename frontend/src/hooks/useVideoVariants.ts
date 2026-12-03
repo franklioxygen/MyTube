@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { VideoVariantJob, VideoVariantsResponse } from '../types';
+import type { VideoVariantsResponse } from '../types';
 import { api } from '../utils/apiClient';
 
-const JOB_POLL_MS = 2000;
+const RUNNING_POLL_MS = 2000;
+// A queued job can wait behind other transcodes for a long time.
+const QUEUED_POLL_MS = 10_000;
 
 export const videoVariantsQueryKey = (videoId: string | undefined) => ['videoVariants', videoId] as const;
-
-const isActive = (job: VideoVariantJob) => job.status === 'queued' || job.status === 'running';
 
 const variantsPath = (videoId: string) => `/videos/${encodeURIComponent(videoId)}/variants`;
 
@@ -14,6 +14,14 @@ const variantsPath = (videoId: string) => `/videos/${encodeURIComponent(videoId)
 export const variantRequestErrorCode = (error: unknown): string | null => {
     const data = (error as { response?: { data?: { error?: unknown } } } | null)?.response?.data;
     return typeof data?.error === 'string' ? data.error : null;
+};
+
+/** How often to re-read the list: often while a transcode runs, rarely while one waits. */
+export const variantJobPollInterval = (data: VideoVariantsResponse | undefined): number | false => {
+    const jobs = data?.jobs ?? [];
+    if (jobs.some((job) => job.status === 'running')) return RUNNING_POLL_MS;
+    if (jobs.some((job) => job.status === 'queued')) return QUEUED_POLL_MS;
+    return false;
 };
 
 /**
@@ -31,8 +39,7 @@ export function useVideoVariants(videoId: string | undefined, enabled = true) {
         enabled: Boolean(videoId) && enabled,
         retry: false,
         refetchOnWindowFocus: false,
-        refetchInterval: (current) =>
-            current.state.data?.jobs?.some(isActive) ? JOB_POLL_MS : false,
+        refetchInterval: (current) => variantJobPollInterval(current.state.data),
     });
 
     const refresh = () => queryClient.invalidateQueries({ queryKey });
