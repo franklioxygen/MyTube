@@ -97,6 +97,17 @@
   - YouTube：服务器用 YouTube ID 的 SHA-256 前 4 位向 sponsor.ajay.app 查询，走 yt-dlp 设置里 YouTube 使用的代理。片段数据来自 SponsorBlock，许可为 CC BY-NC-SA 4.0，商业使用前请确认该许可。
   - Bilibili（`bilibiliSponsorBlockEnabled`）：用 BV 号以同样方式向 BilibiliSponsorBlock（小电视空降助手，bsbsb.top）查询，走 yt-dlp 设置里 Bilibili 使用的代理。片段用 CID 标明所属分 P。BV 号有片段时，服务器会向 Bilibili 的分 P 列表接口查询一次文件所属分 P（源 URL 中的 `?p=`，没有则为第 1 P）的 CID，只返回该分 P 的片段；Bilibili 无法回答时，状态为 `unavailable`。
   - 结果缓存在内存中（24 小时；视频或其 B 站分P没有片段时 1 小时）。访客只能读取可见视频。每个客户端每分钟最多 60 次请求。
+- `GET /api/videos/:id/variants` - 视频的清晰度变体：从原始文件转码出的较低清晰度副本，供播放器的清晰度菜单使用
+  - 响应：`{ original: { height, width, fileSize, container }, variants: [{ id, height, width, fileSize, container, url }] }`，变体从高到低排列。`url` 是下文的播放路由。
+  - 管理员还会得到 `generatable`（`[{ height, estimatedBytes }]`）、`jobs`（`[{ height, status, progress, error }]`，`status` 为 `queued`、`running` 或 `failed`）和 `capabilities`（`{ canTranscode, reason, busy, freeBytes, requiredBytes }`）。`reason` 为 `audio`、`cloud`、`mount`、`notLocal`、`sourceMissing`、`resolutionUnknown` 或 `ffmpegUnavailable`；正在重命名媒体库文件时 `busy` 为 `renaming`。
+  - 只列出文件存在、且由当前原始文件（大小、时长、尺寸都相同）生成的变体。访客只能读取可见视频。响应带 `Cache-Control: private, no-store`。
+- `POST /api/videos/:id/variants` - 排队转码（管理员）
+  - 请求体：`{ height }`，取 1080、720、480 或 360，且低于原始高度。返回 `202 { job }`；同一高度已在排队或转码时，返回已有的任务。
+  - 输出为 H.264/AAC、faststart 的 MP4，一次只转一个，并降低 CPU 优先级。需要带 libx264 的 `ffmpeg` 和 `ffprobe`。目前只支持 `/videos/...` 下的原始文件，不支持云端和挂载目录的视频。
+  - 错误：`400` 带上面的 `reason` 代码或 `invalidHeight`；`409` 为 `variantExists`、`invalidHeight`、`renaming` 或不可用原因；`503` `ffmpegUnavailable`；`507` `insufficientSpace`，带 `{ freeBytes, requiredBytes }`（可用空间至少要有原始文件大小加 1 GiB）。
+- `POST /api/videos/:id/variants/jobs/:height/cancel` - 取消排队中或转码中的任务（管理员）。返回与 `GET` 相同的列表。
+- `DELETE /api/videos/:id/variants/:variantId` - 删除一个变体及其文件（管理员）。返回与 `GET` 相同的列表，或 `404 variantNotFound`。
+- `GET /api/video-variants/:videoId/:variantId` - 播放变体文件，支持字节范围请求（`Cache-Control: private`）。每次请求都检查所属视频的可见性；变体已删除或由旧的原始文件生成时返回 `404`。
 - `POST /api/videos/:id/rate` - 评价视频
   - 请求体: `{ rating: number }` 其中 `1 <= rating <= 5`
 - `POST /api/videos/:id/refresh-thumbnail` - 刷新缩略图

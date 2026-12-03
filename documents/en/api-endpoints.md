@@ -97,6 +97,17 @@ For both upload endpoints, `authorKey` takes precedence and must exactly match a
   - YouTube: the server looks segments up on sponsor.ajay.app by the first 4 characters of the SHA-256 of the YouTube ID, through the yt-dlp proxy used for YouTube. Segment data is from SponsorBlock, licensed CC BY-NC-SA 4.0; check that license before using it commercially.
   - Bilibili (`bilibiliSponsorBlockEnabled`): the same lookup on BilibiliSponsorBlock (bsbsb.top) by the BV ID, through the yt-dlp proxy used for Bilibili. Its segments name the part (分P) they belong to by CID. When a BV ID has segments, the server asks Bilibili's page list once for the CID of the file's part (`?p=` in its source URL, else part 1) and returns only that part's segments; while Bilibili cannot answer, the status is `unavailable`.
   - Answers are kept in memory (24 hours, or 1 hour when the video, or its Bilibili part, has none). Visitors can read only visible videos. Limited to 60 requests a minute per client.
+- `GET /api/videos/:id/variants` - Quality variants of a video: lower-quality copies transcoded from its original, for the player's quality menu
+  - Response: `{ original: { height, width, fileSize, container }, variants: [{ id, height, width, fileSize, container, url }] }`, variants from highest to lowest. `url` is the stream route below.
+  - Admins also get `generatable` (`[{ height, estimatedBytes }]`), `jobs` (`[{ height, status, progress, error }]`, `status` is `queued`, `running` or `failed`) and `capabilities` (`{ canTranscode, reason, busy, freeBytes, requiredBytes }`). `reason` is `audio`, `cloud`, `mount`, `notLocal`, `sourceMissing`, `resolutionUnknown` or `ffmpegUnavailable`; `busy` is `renaming` while library files are being renamed.
+  - A variant is listed only while its file exists and it was made from the current original (same size, duration and dimensions). Visitors can read only visible videos. Sent with `Cache-Control: private, no-store`.
+- `POST /api/videos/:id/variants` - Queue a transcode (admin)
+  - Body: `{ height }`: 1080, 720, 480 or 360, below the original's height. Returns `202 { job }`; asking again for a height that is queued or running returns that job.
+  - Output is an H.264/AAC MP4 with faststart, one transcode at a time at lowered CPU priority. Needs `ffmpeg` with libx264, and `ffprobe`. Only `/videos/...` originals for now, not cloud or mount videos.
+  - Errors: `400` with a `reason` code above or `invalidHeight`; `409` for `variantExists`, `invalidHeight`, `renaming` or an unavailable reason; `503` `ffmpegUnavailable`; `507` `insufficientSpace` with `{ freeBytes, requiredBytes }` (free space must be at least the original's size plus 1 GiB).
+- `POST /api/videos/:id/variants/jobs/:height/cancel` - Cancel a queued or running transcode (admin). Returns the list as `GET` does.
+- `DELETE /api/videos/:id/variants/:variantId` - Delete a variant and its file (admin). Returns the list as `GET` does, or `404 variantNotFound`.
+- `GET /api/video-variants/:videoId/:variantId` - Stream a variant file, with byte ranges (`Cache-Control: private`). The parent video's visibility is checked on every request; `404` once the variant is gone or was made from an older original.
 - `POST /api/videos/:id/rate` - Rate a video
   - Body: `{ rating: number }` where `1 <= rating <= 5`
 - `POST /api/videos/:id/refresh-thumbnail` - Refresh thumbnail
