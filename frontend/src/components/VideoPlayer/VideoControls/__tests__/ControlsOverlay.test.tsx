@@ -37,7 +37,9 @@ vi.mock('../LoopControl', () => ({
     default: () => <div data-testid="LoopControl" />,
 }));
 vi.mock('../PlaybackControls', () => ({
-    default: ({ danmakuControl }: { danmakuControl?: React.ReactNode }) => <div data-testid="PlaybackControls">{danmakuControl}</div>,
+    default: ({ danmakuControl, qualityControl }: { danmakuControl?: React.ReactNode; qualityControl?: React.ReactNode }) => (
+        <div data-testid="PlaybackControls">{danmakuControl}{qualityControl}</div>
+    ),
 }));
 vi.mock('../LiveTranslationControlButton', () => ({
     default: () => <button>Live translation</button>,
@@ -120,6 +122,21 @@ describe('ControlsOverlay', () => {
         viewport.mobile = true;
         render(<ControlsOverlay {...defaultProps} isAudio danmakuControl={<button>Danmaku</button>} />);
         expect(screen.queryByRole('button', { name: 'Danmaku' })).not.toBeInTheDocument();
+    });
+
+    it('mounts one quality control, in the playback row on desktop', () => {
+        render(<ControlsOverlay {...defaultProps} qualityControl={<button>Quality</button>} />);
+        expect(screen.getAllByRole('button', { name: 'Quality' })).toHaveLength(1);
+        expect(screen.getByTestId('PlaybackControls')).toContainElement(screen.getByRole('button', { name: 'Quality' }));
+    });
+
+    it('moves the quality control after the speed control on phones', () => {
+        viewport.mobile = true;
+        render(<ControlsOverlay {...defaultProps} qualityControl={<button>Quality</button>} />);
+        const buttons = screen.getAllByRole('button', { name: 'Quality' });
+        expect(buttons).toHaveLength(1);
+        expect(screen.getByTestId('PlaybackControls')).not.toContainElement(buttons[0]);
+        expect(screen.getByTestId('SpeedControl').nextElementSibling).toBe(buttons[0]);
     });
 
     it('should render SpeedControl in the mobile row', () => {

@@ -241,6 +241,55 @@ export interface SponsorSegment {
   videoDuration: number;
 }
 
+/** A lower-resolution copy of a video's original file (player quality menu). */
+export interface VideoVariant {
+  id: string;
+  height: number;
+  width: number;
+  fileSize: number;
+  container: string;
+  /** Relative to the backend; prefix with getBackendUrl() like other media. */
+  url: string;
+}
+
+export interface VideoVariantJob {
+  height: number;
+  status: 'queued' | 'running' | 'failed';
+  progress: number;
+  error: string | null;
+}
+
+export type VideoVariantUnavailableReason =
+  | 'audio'
+  | 'cloud'
+  | 'mount'
+  | 'notLocal'
+  | 'sourceMissing'
+  | 'resolutionUnknown'
+  | 'ffmpegUnavailable';
+
+export interface VideoVariantCapabilities {
+  canTranscode: boolean;
+  reason: VideoVariantUnavailableReason | null;
+  busy: 'renaming' | null;
+  freeBytes: number | null;
+  requiredBytes: number | null;
+}
+
+export interface VideoVariantsResponse {
+  original: {
+    height: number | null;
+    width: number | null;
+    fileSize: number | null;
+    container: string | null;
+  };
+  variants: VideoVariant[];
+  /** The rest is sent to admins only. */
+  generatable?: Array<{ height: number; estimatedBytes: number | null }>;
+  jobs?: VideoVariantJob[];
+  capabilities?: VideoVariantCapabilities;
+}
+
 export interface SponsorBlockResponse {
   status: 'disabled' | 'unsupported' | 'ready' | 'none' | 'unavailable';
   segments: SponsorSegment[];

@@ -19,6 +19,8 @@ interface ControlsOverlayProps {
     danmakuControl?: React.ReactNode;
     /** Shown for audio too, unlike danmaku. */
     sponsorBlockControl?: React.ReactNode;
+    /** Has a menu and a dialog, so it is mounted in one row only, like danmaku. */
+    qualityControl?: React.ReactNode;
     progressSegments?: ProgressBarSegment[];
     isFullscreen: boolean;
     controlsVisible: boolean;
@@ -69,6 +71,7 @@ interface ControlsOverlayProps {
 const ControlsOverlay: React.FC<ControlsOverlayProps> = ({
     danmakuControl,
     sponsorBlockControl,
+    qualityControl,
     progressSegments,
     isFullscreen,
     controlsVisible,
@@ -268,6 +271,7 @@ const ControlsOverlay: React.FC<ControlsOverlayProps> = ({
                 danmakuControl={!isAudio && !isMobile ? danmakuControl : undefined}
                 // One instance only: CSS hiding would mount it in both rows.
                 sponsorBlockControl={!isMobile ? sponsorBlockControl : undefined}
+                qualityControl={!isMobile ? qualityControl : undefined}
                 isPlaying={isPlaying}
                 onPlayPause={onPlayPause}
                 onSeek={onSeek}
@@ -279,7 +283,9 @@ const ControlsOverlay: React.FC<ControlsOverlayProps> = ({
             />
 
             {/* Mobile: Live Translate, Fullscreen, Loop, Speed */}
-            <Stack direction="row" spacing={0.5} alignItems="center" sx={{ display: { xs: 'flex', sm: 'none' }, ml: 1, justifyContent: 'center', mt: 1 }}>
+            {/* Wraps rather than overflows on narrow phones; useFlexGap keeps a
+                wrapped row's first button from inheriting a left margin. */}
+            <Stack direction="row" spacing={0.5} useFlexGap alignItems="center" sx={{ display: { xs: 'flex', sm: 'none' }, ml: 1, justifyContent: 'center', flexWrap: 'wrap', mt: 1 }}>
                 {!isAudio && isMobile && danmakuControl}
                 {isMobile && sponsorBlockControl}
                 {!isAudio && <LiveTranslationControlButton />}
@@ -299,6 +305,8 @@ const ControlsOverlay: React.FC<ControlsOverlayProps> = ({
                     onPlaybackRateChange={onPlaybackRateChange}
                     isFullscreen={isFullscreen}
                 />
+
+                {isMobile && qualityControl}
 
                 {onEnterCompatibilityMode && (
                     <CompatibilityModeControl onEnter={onEnterCompatibilityMode} />

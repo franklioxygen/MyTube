@@ -126,6 +126,20 @@ vi.mock('../../hooks/useVideoRecommendations', () => ({
     useVideoRecommendations: () => mockVideoRecommendationsReturn,
 }));
 
+vi.mock('../../hooks/useVideoQuality', () => ({
+    // No variants: the page plays what it would without the quality selector.
+    useVideoQuality: ({ originalSrc, originalMediaPath }: { originalSrc: string | null; originalMediaPath?: string | null }) => ({
+        src: originalSrc,
+        mediaPath: originalMediaPath,
+        data: undefined,
+        selectedVariantId: null,
+        select: vi.fn(),
+        handleSourceError: vi.fn(),
+        showControl: false,
+        readyVariant: null,
+        dismissReady: vi.fn(),
+    }),
+}));
 vi.mock('../../hooks/useStatisticsIngestion', () => ({
     useStatisticsIngestion: () => mockStatisticsIngestionReturn,
 }));
@@ -149,6 +163,10 @@ vi.mock('../../components/VideoPlayer/VideoControls', () => ({
         capturedVideoControlsProps = props as CapturedVideoControlsProps;
         return <div data-testid="video-controls" />;
     },
+}));
+
+vi.mock('../../components/VideoPlayer/VideoControls/QualityControl', () => ({
+    default: () => <div data-testid="quality-control" />,
 }));
 
 let capturedCompatibilityPlayerProps: Record<string, unknown> = {};

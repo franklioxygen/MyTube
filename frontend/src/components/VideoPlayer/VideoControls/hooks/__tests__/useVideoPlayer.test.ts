@@ -874,3 +874,98 @@ describe("useVideoPlayer frame stepping", () => {
     expect(videoElement.currentTime).toBe(0);
   });
 });
+
+describe("useVideoPlayer quality switch", () => {
+  type Props = Parameters<typeof useVideoPlayer>[0];
+  let latestHook!: ReturnType<typeof useVideoPlayer>;
+  const onReady = (hook: ReturnType<typeof useVideoPlayer>) => {
+    latestHook = hook;
+  };
+  const harness = (props: Props) => React.createElement(HookHarness, { props, onReady });
+
+  const setupPlayer = (paused: boolean) => {
+    const player = screen.getByTestId("player") as HTMLVideoElement;
+    for (const [name, value] of Object.entries({ duration: 100, currentTime: 0, playbackRate: 1, paused })) {
+      Object.defineProperty(player, name, { configurable: true, writable: true, value });
+    }
+    player.play = vi.fn().mockResolvedValue(undefined);
+    player.pause = vi.fn();
+    player.load = vi.fn();
+    return player;
+  };
+
+  const loaded = (player: HTMLVideoElement) =>
+    act(() => {
+      latestHook.handleLoadedMetadata({ currentTarget: player } as React.SyntheticEvent<HTMLVideoElement>);
+    });
+
+  const playTo = (player: HTMLVideoElement, time: number) =>
+    act(() => {
+      player.currentTime = time;
+      latestHook.handleTimeUpdate({ currentTarget: player } as React.SyntheticEvent<HTMLVideoElement>);
+    });
+
+  it("resumes another file of the same video where the last one was, not at the saved progress", async () => {
+    const onTimeUpdate = vi.fn();
+    const { rerender } = render(harness({ src: "1080.webm", mediaKey: "v1", onTimeUpdate }));
+    const player = setupPlayer(false);
+    loaded(player);
+    // Saved progress arrives after the first render, as it does on the page.
+    rerender(harness({ src: "1080.webm", mediaKey: "v1", startTime: 10, onTimeUpdate }));
+    expect(player.currentTime).toBe(10);
+    playTo(player, 42);
+
+    rerender(harness({ src: "480.mp4", mediaKey: "v1", startTime: 10, onTimeUpdate }));
+
+    await waitFor(() => expect(latestHook.currentTime).toBe(42));
+    expect(player.currentTime).toBe(42);
+    expect(player.play).toHaveBeenCalled();
+
+    // The new file's metadata must not pull playback back to the saved 10s.
+    loaded(player);
+    expect(player.currentTime).toBe(42);
+
+    // Early ticks of the new file are not reported as progress.
+    onTimeUpdate.mockClear();
+    playTo(player, 0);
+    expect(onTimeUpdate).not.toHaveBeenCalled();
+    expect(player.currentTime).toBe(42);
+  });
+
+  it("keeps a paused video paused even with autoplay on, and restores autoplay for the next video", async () => {
+    const { rerender } = render(harness({ src: "1080.webm", mediaKey: "v1", autoPlay: true }));
+    const player = setupPlayer(true);
+    await waitFor(() => expect(player.autoplay).toBe(true));
+    loaded(player);
+    playTo(player, 30);
+
+    rerender(harness({ src: "480.mp4", mediaKey: "v1", autoPlay: true }));
+    await waitFor(() => expect(latestHook.currentTime).toBe(30));
+    expect(player.autoplay).toBe(false);
+    expect(player.play).not.toHaveBeenCalled();
+
+    rerender(harness({ src: "next.webm", mediaKey: "v2", autoPlay: true }));
+    await waitFor(() => expect(player.autoplay).toBe(true));
+  });
+
+  it("does not carry the position over to a different video", async () => {
+    const { rerender } = render(harness({ src: "a.webm", mediaKey: "v1" }));
+    const player = setupPlayer(false);
+    loaded(player);
+    playTo(player, 42);
+
+    rerender(harness({ src: "b.webm", mediaKey: "v2" }));
+
+    await waitFor(() => expect(latestHook.currentTime).toBe(0));
+    expect(player.play).not.toHaveBeenCalled();
+    expect(latestHook.isStartTimeRestorePending()).toBe(false);
+  });
+
+  it("keeps the playback rate across the reload a switch causes", () => {
+    render(harness({ src: "1080.webm", mediaKey: "v1" }));
+    const player = setupPlayer(true);
+    act(() => latestHook.handlePlaybackRateChange(1.5));
+    expect(player.playbackRate).toBe(1.5);
+    expect(player.defaultPlaybackRate).toBe(1.5);
+  });
+});

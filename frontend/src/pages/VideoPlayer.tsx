@@ -1,8 +1,10 @@
 import {
     Alert,
     Box,
+    Button,
     CircularProgress,
     Container,
+    Snackbar,
     Typography
 } from '@mui/material';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -15,6 +17,7 @@ import UpNextSidebar from '../components/VideoPlayer/UpNextSidebar';
 import AudioModePlayer from '../components/VideoPlayer/AudioModePlayer';
 import AudioUpNextSidebar from '../components/VideoPlayer/AudioUpNextSidebar';
 import VideoControls from '../components/VideoPlayer/VideoControls';
+import QualityControl from '../components/VideoPlayer/VideoControls/QualityControl';
 import CompatibilityPlayer from '../components/VideoPlayer/CompatibilityPlayer';
 import LiveTranslationStatusAlert from '../components/VideoPlayer/LiveTranslationStatusAlert';
 import VideoInfo from '../components/VideoPlayer/VideoInfo';
@@ -34,6 +37,7 @@ import { useVideoCollections } from '../hooks/useVideoCollections';
 import { useVideoMutations } from '../hooks/useVideoMutations';
 import { useVideoPlayerSettings } from '../hooks/useVideoPlayerSettings';
 import { useVideoProgress } from '../hooks/useVideoProgress';
+import { useVideoQuality } from '../hooks/useVideoQuality';
 import { useVideoQueries } from '../hooks/useVideoQueries';
 import { useVideoRecommendations } from '../hooks/useVideoRecommendations';
 import { resolvePlaybackQueue } from '../utils/recommendations';
@@ -46,6 +50,8 @@ import { isCompatibilityModeForced } from '../utils/compatibilityMode/deployment
 import { isCompatibilityModeSupported } from '../utils/compatibilityMode/support';
 import { getBestVideoResumeProgress } from '../utils/videoResumeProgress';
 import { viewportHeight } from '../utils/viewportUnits';
+import { parseDuration } from '../utils/formatUtils';
+import { qualityLabel } from '../utils/videoQuality';
 
 const MAX_BACK_TRAIL_LENGTH = 20;
 
@@ -210,7 +216,18 @@ const VideoPlayer: React.FC = () => {
     const videoUrl = useCloudStorageUrl(mediaPath, isAudio ? 'audio' : 'video', video?.signedUrl);
     // A native video may fall back to its source page; a remote one plays only
     // through the gateway.
-    const playerSrc = (isRemoteVideo(video) ? videoUrl : videoUrl || video?.sourceUrl) || null;
+    const originalPlayerSrc = (isRemoteVideo(video) ? videoUrl : videoUrl || video?.sourceUrl) || null;
+    // The quality selection may play a transcoded file instead, and holds the
+    // source back while it finds out whether the preferred one exists.
+    const quality = useVideoQuality({
+        videoId: id,
+        video,
+        originalSrc: originalPlayerSrc,
+        originalMediaPath: video?.videoPath,
+    });
+    // Still null when nothing can play yet, as before: the players read a
+    // missing source as "no source", though their props are typed string.
+    const playerSrc = quality.src as string;
 
     // Get thumbnail URL for poster
     // Only load thumbnail from cloud if the video itself is in cloud storage
@@ -837,7 +854,18 @@ const VideoPlayer: React.FC = () => {
                         danmakuVideoId={danmakuVideoId}
                         danmakuCanRefresh={!!video.sourceUrl?.includes('bilibili.com/video/')}
                         src={playerSrc}
-                        mediaPath={video.videoPath}
+                        mediaKey={video.id}
+                        mediaPath={quality.mediaPath}
+                        qualityControl={quality.showControl && quality.data ? (
+                            <QualityControl
+                                videoId={video.id}
+                                data={quality.data}
+                                selectedVariantId={quality.selectedVariantId}
+                                onSelect={quality.select}
+                                durationSeconds={parseDuration(video.duration) || null}
+                            />
+                        ) : undefined}
+                        onSourceError={quality.handleSourceError}
                         poster={posterUrl || localPosterUrl || video?.thumbnailUrl}
                         autoPlay={autoPlay}
                         autoLoop={autoLoop}
@@ -960,6 +988,31 @@ const VideoPlayer: React.FC = () => {
                 confirmText={confirmationModal.confirmText}
                 cancelText={confirmationModal.cancelText}
                 isDanger={confirmationModal.isDanger}
+            />
+
+            {/* A transcode finished while this page was open: offer it, never switch on its own. */}
+            <Snackbar
+                open={Boolean(quality.readyVariant)}
+                autoHideDuration={10000}
+                onClose={(_event, reason) => {
+                    if (reason !== 'clickaway') quality.dismissReady();
+                }}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+                message={quality.readyVariant
+                    ? t('qualityGenerated', { quality: qualityLabel(quality.readyVariant.height) })
+                    : ''}
+                action={
+                    <Button
+                        color="primary"
+                        size="small"
+                        onClick={() => {
+                            if (quality.readyVariant) quality.select(quality.readyVariant.id);
+                            quality.dismissReady();
+                        }}
+                    >
+                        {t('qualitySwitch')}
+                    </Button>
+                }
             />
 
             <SubscribeModal
