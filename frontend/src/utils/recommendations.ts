@@ -190,7 +190,10 @@ const getRewatchMultiplier = (
     now: number,
     signal?: RecommendationSignals['perVideo'][string]
 ): number => {
-    if (isInProgress(video)) return 1.15;
+    // An unfinished video has no cooldown. Being resumable earns it the resume
+    // slot when it shares a thread with what is playing, and otherwise only
+    // breaks ties (`sortScoredCandidates`): see `getBehavioralAffinity`.
+    if (isInProgress(video)) return 1;
 
     const signalFinishedAt = signal?.lf ?? null;
     if (!signalFinishedAt && !isCompleted(video)) return 1;
@@ -269,7 +272,12 @@ const getBehavioralAffinity = (
     signals: RecommendationSignals | undefined,
     ratingWeight: number
 ): number => {
-    const ratingAffinity = getRatingAffinity(candidate, ratingWeight);
+    // A rating is about the video, not about what is playing, so it may only
+    // hold a video back. Lifting the score by it lifted that video for every
+    // video it was related to; where relevance is flat - one site's downloads,
+    // one author, CJK titles that `tokenize` drops - the 5-star video led Up
+    // Next whatever was playing. A high rating now only breaks ties.
+    const ratingAffinity = Math.min(0, getRatingAffinity(candidate, ratingWeight));
     if (!signals) return ratingAffinity;
 
     const authorAffinity = signals.authorAffinity[getAuthorKey(candidate)] ?? 0;
@@ -482,6 +490,9 @@ const scoreCandidate = (
 
 const sortScoredCandidates = (a: ScoredCandidate, b: ScoredCandidate): number => {
     if (Math.abs(a.score - b.score) > 0.001) return b.score - a.score;
+    if (isInProgress(a.video) !== isInProgress(b.video)) return isInProgress(a.video) ? -1 : 1;
+    const ratingOrder = getRatingAffinity(b.video, 1) - getRatingAffinity(a.video, 1);
+    if (ratingOrder !== 0) return ratingOrder;
     if (Math.abs(a.collectionScore - b.collectionScore) > 0.001) {
         return b.collectionScore - a.collectionScore;
     }
@@ -796,7 +807,18 @@ export const getRecommendations = (context: RecommendationContext): Video[] => {
         recordDiversity(video, membership, diversityState);
     });
 
+    // Resume continues a thread this video belongs to - a shared collection or
+    // series, or a video watched alongside it - and otherwise leaves the
+    // in-progress video to rank among the related ones. Picked by score from
+    // the whole library, the half-watched video the score favoured (rated,
+    // resumable) took the head slot for every video it was in reach of; where
+    // every video shares an author, one site's downloads, that was all of
+    // them. Author and tags are too broad to tell such videos apart.
     const resumeVideo = scoredCandidates
+        .filter(item =>
+            item.collectionScore > 0 ||
+            getCoPlayScore(currentVideo, item.video, signals ?? undefined) > 0
+        )
         .map(item => item.video)
         .filter(video =>
             !selectedIds.has(video.id) &&

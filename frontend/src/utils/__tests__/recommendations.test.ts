@@ -219,6 +219,67 @@ describe("recommendations", () => {
       expect(recommendations[0]).toEqual(inProgressVideo);
     });
 
+    it("should not lead with an in-progress video that shares only author and tags", () => {
+      // One site's downloads: every video shares the author. The half-watched
+      // video used to take the resume slot - and so lead Up Next - whatever
+      // was playing.
+      const author = "missav.ai";
+      const currentVideo = createMockVideo("current", { author, tags: ["drama"] });
+      const related = Array.from({ length: 5 }, (_, index) =>
+        createMockVideo(`related-${index}`, { author, tags: ["drama"], viewCount: 0 })
+      );
+      const inProgress = createMockVideo("in-progress", {
+        author,
+        tags: ["drama", "comedy"],
+        progress: 300,
+        viewCount: 1,
+        lastPlayedAt: Date.now() - 60 * 60 * 1000,
+      });
+
+      const recommendations = getRecommendations({
+        currentVideo,
+        allVideos: [currentVideo, inProgress, ...related],
+        collections: [],
+      });
+
+      expect(recommendations[0].tags).toEqual(["drama"]);
+      expect(recommendations).toContainEqual(inProgress);
+      expect(recommendations[0]).not.toEqual(inProgress);
+    });
+
+    it("should still lead with an in-progress video watched alongside the current one", () => {
+      const author = "missav.ai";
+      const currentVideo = createMockVideo("current", { author, tags: ["drama"] });
+      const related = Array.from({ length: 5 }, (_, index) =>
+        createMockVideo(`related-${index}`, { author, tags: ["drama"], viewCount: 0 })
+      );
+      // Less related than the five above, so only the resume slot puts it first.
+      const coPlayedInProgress = createMockVideo("in-progress", {
+        author,
+        tags: ["comedy"],
+        progress: 300,
+        viewCount: 1,
+        lastPlayedAt: Date.now() - 60 * 60 * 1000,
+      });
+
+      const recommendations = getRecommendations({
+        currentVideo,
+        allVideos: [currentVideo, ...related, coPlayedInProgress],
+        collections: [],
+        signals: {
+          computedAt: Date.now(),
+          perVideo: {
+            current: { ws: 600, cr: 1, ar: 0, lf: null, rw: 0, nb: [["in-progress", 0.2]] },
+          },
+          authorAffinity: {},
+          tagAffinity: {},
+          durationBands: [],
+        },
+      });
+
+      expect(recommendations[0]).toEqual(coPlayedInProgress);
+    });
+
     it("should not reward recently completed videos during the re-watch cooldown", () => {
       const now = Date.now();
       const currentVideo = createMockVideo("1");
@@ -267,6 +328,57 @@ describe("recommendations", () => {
       });
 
       expect(recommendations[0]).toEqual(highRated);
+    });
+
+    it("should not let a high rating or resumability outrank a more relevant video", () => {
+      // Lifted by both, the one 5-star half-watched video led Up Next for every
+      // video of the same author it was nearly as related to.
+      const author = "missav.ai";
+      const currentVideo = createMockVideo("current", { author, tags: ["drama", "comedy"] });
+      const relevant = createMockVideo("relevant", {
+        author,
+        tags: ["drama", "comedy"],
+        viewCount: 0,
+      });
+      const favourite = createMockVideo("favourite", {
+        author,
+        tags: ["drama", "comedy", "romance"],
+        rating: 5,
+        progress: 300,
+        viewCount: 1,
+      });
+
+      const recommendations = getRecommendations({
+        currentVideo,
+        allVideos: [currentVideo, favourite, relevant],
+        collections: [],
+      });
+
+      expect(recommendations.map(video => video.id)).toEqual(["relevant", "favourite"]);
+    });
+
+    it("should still hold back a low-rated video", () => {
+      const author = "missav.ai";
+      const currentVideo = createMockVideo("current", { author, tags: ["drama", "comedy"] });
+      const disliked = createMockVideo("disliked", {
+        author,
+        tags: ["drama", "comedy"],
+        rating: 1,
+        viewCount: 0,
+      });
+      const other = createMockVideo("other", {
+        author,
+        tags: ["drama", "comedy", "romance"],
+        viewCount: 0,
+      });
+
+      const recommendations = getRecommendations({
+        currentVideo,
+        allVideos: [currentVideo, disliked, other],
+        collections: [],
+      });
+
+      expect(recommendations.map(video => video.id)).toEqual(["other", "disliked"]);
     });
 
     it("should prioritize exact next episodes using part numbers", () => {
