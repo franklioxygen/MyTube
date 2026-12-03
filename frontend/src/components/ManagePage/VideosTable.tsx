@@ -53,6 +53,7 @@ import UploadThumbnailModal from '../UploadThumbnailModal';
 import { neutral, overlay } from '../../theme/colors';
 import { handleThumbnailError } from '../../utils/thumbnailPlaceholder';
 import { useVideoReDownload } from './hooks/useVideoReDownload';
+import PublishDateField from './PublishDateField';
 
 const thumbnailActionButtonSx = {
     bgcolor: overlay.black50,
@@ -582,7 +583,7 @@ const VideosTable: React.FC<VideosTableProps> = ({
                                                     </Alert>
                                                 )}
                                                 <TextField
-                                                    label={t('downloadedOn')}
+                                                    label={t('addedTime')}
                                                     type="datetime-local"
                                                     value={editDownloadTime}
                                                     onChange={(event) => {
@@ -660,10 +661,11 @@ const VideosTable: React.FC<VideosTableProps> = ({
                                                     </IconButton>
                                                 )}
                                                 <Typography variant="caption" color="text.secondary" sx={{ flex: 1, minWidth: 0 }}>
-                                                    {t('downloadedOn')}: <Box component="span" sx={{ whiteSpace: 'nowrap' }}>{formatDisplayDateTime(video.addedAt, t('unknownDate'))}</Box>
+                                                    {t('addedTime')}: <Box component="span" sx={{ whiteSpace: 'nowrap' }}>{formatDisplayDateTime(video.addedAt, t('unknownDate'))}</Box>
                                                 </Typography>
                                             </Box>
                                         )}
+                                        <PublishDateField video={video} canEdit={!isVisitor} onUpdateVideo={onUpdateVideo} />
                                     </TableCell>
                                     <TableCell sx={{ gridArea: 'author', alignSelf: 'end' }}>
                                         <Link

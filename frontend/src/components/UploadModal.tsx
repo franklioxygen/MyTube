@@ -34,6 +34,8 @@ interface UploadPayload {
     title: string;
     author: string;
     authorKey?: string;
+    /** YYYY-MM-DD; empty means the upload day. */
+    publishDate: string;
 }
 
 interface UploadBatchSummary {
@@ -96,6 +98,7 @@ const UploadModal: React.FC<UploadModalProps> = ({ open, onClose, onUploadSucces
     const { t } = useLanguage();
     const [files, setFiles] = useState<File[]>([]);
     const [title, setTitle] = useState<string>('');
+    const [publishDate, setPublishDate] = useState<string>('');
     const [author, setAuthor] = useState<string>('Admin');
     const [selectedAuthorKey, setSelectedAuthorKey] = useState<string | null>(null);
     const { videos } = useVideo();
@@ -198,7 +201,7 @@ const UploadModal: React.FC<UploadModalProps> = ({ open, onClose, onUploadSucces
     };
 
     const uploadMutation = useMutation({
-        mutationFn: async ({ files: selectedFiles, title: selectedTitle, author: selectedAuthor, authorKey }: UploadPayload) => {
+        mutationFn: async ({ files: selectedFiles, title: selectedTitle, author: selectedAuthor, authorKey, publishDate: selectedPublishDate }: UploadPayload) => {
             const formData = new FormData();
 
             for (const file of selectedFiles as UploadableFile[]) {
@@ -211,6 +214,7 @@ const UploadModal: React.FC<UploadModalProps> = ({ open, onClose, onUploadSucces
             }
             formData.append('author', selectedAuthor.trim() || 'Admin');
             if (authorKey !== undefined) formData.append('authorKey', authorKey);
+            if (selectedPublishDate) formData.append('date', selectedPublishDate);
 
             const response = await api.post<{ data?: UploadBatchResponse }>('/upload/batch', formData, {
                 headers: {
@@ -250,12 +254,14 @@ const UploadModal: React.FC<UploadModalProps> = ({ open, onClose, onUploadSucces
             title,
             author,
             ...(selectedAuthorKey !== null ? { authorKey: selectedAuthorKey } : {}),
+            publishDate,
         });
     };
 
     const handleClose = () => {
         setFiles([]);
         setTitle('');
+        setPublishDate('');
         setAuthor('Admin');
         setSelectedAuthorKey(null);
         setEditingAvatar(false);
@@ -370,6 +376,17 @@ const UploadModal: React.FC<UploadModalProps> = ({ open, onClose, onUploadSucces
                         helperText={files.length > 1
                             ? getOptionalText('multipleUploadUsesFilename', 'Multiple uploads use each filename as the title')
                             : undefined}
+                    />
+
+                    <TextField
+                        label={t('publishDate')}
+                        type="date"
+                        fullWidth
+                        value={publishDate}
+                        onChange={(e) => setPublishDate(e.target.value)}
+                        disabled={uploadMutation.isPending}
+                        helperText={t('publishDateUploadHelper')}
+                        slotProps={{ inputLabel: { shrink: true } }}
                     />
 
                     <Autocomplete

@@ -58,12 +58,12 @@ Validation errors return `400`; missing videos/collections return `404`; damaged
 Repeated additions are safe while their targets remain unchanged. A network timeout does not prove rollback; a concurrent collection rename/deletion may make a retry return a conflict/not-found response. Tags trigger best-effort media metadata export after commit, skipping damaged records individually and loading the full library only for TV show aggregation. Single-video exports and rebuilds use the same record validation; orphan cleanup checks all stored video paths, including damaged records; export failure or restart does not undo database changes. A successful response whose subsequent list refresh fails should be shown as saved with a refresh warning.
 
 - `POST /api/upload` - Upload one local video file
-  - Multipart form-data: `video` (required), `title` (optional), `author` (optional), `authorKey` (optional exact existing author)
+  - Multipart form-data: `video` (required), `title` (optional), `author` (optional), `authorKey` (optional exact existing author), `date` (optional publish date)
   - Notes:
     - Content is validated as a supported video before it is accepted.
     - Duplicate uploads are skipped by content hash.
 - `POST /api/upload/batch` - Upload multiple local video files in one request
-  - Multipart form-data: `videos` (one or more required), `title` (optional, only used when exactly one file is uploaded), `author` (optional), `authorKey` (optional exact existing author)
+  - Multipart form-data: `videos` (one or more required), `title` (optional, only used when exactly one file is uploaded), `author` (optional), `authorKey` (optional exact existing author), `date` (optional publish date)
   - Response data shape: `{ results: Array<{ originalName, status, message, video? }>, summary: { total, uploaded, duplicates, failed } }`
   - Notes:
     - Intended for multi-file selection and folder uploads.
@@ -71,6 +71,8 @@ Repeated additions are safe while their targets remain unchanged. A network time
     - Duplicate uploads are skipped by content hash.
 
 For both upload endpoints, `authorKey` takes precedence and must exactly match an existing video author, including whitespace and case; invalid or stale selections return `400`. Without it, `author` is trimmed and defaults to `Admin` when empty. The upload picker sends `authorKey` only for an existing selection.
+
+`date` sets the publish date (`YYYY-MM-DD` or `YYYYMMDD`) of every file in the request; an invalid date returns `400`. Without it, the publish date is the upload day.
 
 - `GET /api/videos` - Get all videos (no server-side pagination/filtering in current implementation)
   - Auth: accepts a session cookie, or API key (`X-API-Key` / `Authorization: ApiKey <key>`)
@@ -81,7 +83,8 @@ For both upload endpoints, `authorKey` takes precedence and must exactly match a
 - `GET /api/mount-video/:id` - Stream a mount-directory video by video ID (supports Range)
   - Auth: accepts a session cookie, or API key (`X-API-Key` / `Authorization: ApiKey <key>`)
 - `PUT /api/videos/:id` - Update video metadata
-  - Body allows: `{ title?, tags?, visibility?, subtitles? }`
+  - Body allows: `{ title?, tags?, visibility?, subtitles?, date? }`
+  - `date` is the publish date, `YYYY-MM-DD` or `YYYYMMDD`, stored as `YYYYMMDD`. Anything that is not a real calendar date returns `400`.
   - `subtitles`, when supplied, must be an array of objects with a string `path` or `filename`. If either field is non-null, it must be a string. Invalid input returns `400` before saving any fields; `[]` clears subtitles. The write and stored-row validators use the same rule.
   - `tags`, when supplied, must be an array of strings (`[]` clears tags). Non-array values and non-string entries return `400` before any fields are saved. Legacy arrays containing non-string entries remain readable: read responses expose only string tags without rewriting stored values. Submit a valid tag array to repair them.
 - `POST /api/videos/:id/subtitles` - Upload subtitle file for a video

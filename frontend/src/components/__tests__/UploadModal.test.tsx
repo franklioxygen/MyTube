@@ -142,7 +142,30 @@ describe('UploadModal', () => {
             files: [file],
             title: 'video',
             author: 'Admin',
+            publishDate: '',
         });
+    });
+
+    it('sends the chosen publish date for the whole upload and omits an empty one', async () => {
+        const user = userEvent.setup();
+        render(<UploadModal {...defaultProps} />);
+        const files = [
+            new File(['one'], 'one.mp4', { type: 'video/mp4' }),
+            new File(['two'], 'two.mp4', { type: 'video/mp4' }),
+        ];
+        fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files } });
+        expect(screen.getByText('publishDateUploadHelper')).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText('publishDate'), { target: { value: '2015-06-01' } });
+        await user.click(screen.getByText('upload'));
+
+        const payload = mockMutate.mock.calls[0][0];
+        expect(payload).toMatchObject({ files, publishDate: '2015-06-01' });
+        const optionsForMutation = vi.mocked(useMutation).mock.calls.at(-1)![0] as any;
+        await act(async () => { await optionsForMutation.mutationFn(payload); });
+        expect((vi.mocked(api.post).mock.calls[0][1] as FormData).get('date')).toBe('2015-06-01');
+
+        await act(async () => { await optionsForMutation.mutationFn({ ...payload, publishDate: '' }); });
+        expect((vi.mocked(api.post).mock.calls[1][1] as FormData).has('date')).toBe(false);
     });
 
     it('should allow selecting multiple files and disable custom title', () => {

@@ -239,7 +239,7 @@ describe('VideosTable', () => {
         expect(screen.getByAltText('Video 1')).toHaveAttribute('src', '/images-small/thumb-1.jpg?t=123');
         const titleCell = screen.getByText('Video 1').closest('td')!;
         expect(within(titleCell).getByText(formatDisplayDateTime(mockVideos[0].addedAt)).parentElement)
-            .toHaveTextContent(`downloadedOn: ${formatDisplayDateTime(mockVideos[0].addedAt)}`);
+            .toHaveTextContent(`addedTime: ${formatDisplayDateTime(mockVideos[0].addedAt)}`);
     });
 
     it('appends a cache-bust token to the rendered thumbnail src when provided', () => {
@@ -273,8 +273,9 @@ describe('VideosTable', () => {
         expect(screen.queryByLabelText('Refresh all file sizes')).not.toBeInTheDocument();
         expect(screen.queryAllByRole('button', { name: 'Re-download Video' })).toHaveLength(0);
         expect(screen.queryByRole('button', { name: 'editDownloadTime' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'editPublishDate' })).not.toBeInTheDocument();
         expect(screen.getByText(formatDisplayDateTime(mockVideos[0].addedAt)).parentElement)
-            .toHaveTextContent(`downloadedOn: ${formatDisplayDateTime(mockVideos[0].addedAt)}`);
+            .toHaveTextContent(`addedTime: ${formatDisplayDateTime(mockVideos[0].addedAt)}`);
     });
 
     it('shows a spinner for the refresh file sizes action while refreshing', () => {
@@ -402,7 +403,7 @@ describe('VideosTable', () => {
         renderTable();
         const firstRow = screen.getAllByRole('row')[1];
         await user.click(within(firstRow).getByRole('button', { name: 'editDownloadTime' }));
-        const input = screen.getByLabelText('downloadedOn') as HTMLInputElement;
+        const input = screen.getByLabelText('addedTime') as HTMLInputElement;
         expect(new Date(input.value).getTime()).toBe(new Date(mockVideos[0].addedAt).getTime());
         fireEvent.change(input, { target: { value: '2026-11-12T10:30:45' } });
 
@@ -412,7 +413,7 @@ describe('VideosTable', () => {
         await waitFor(() => expect(defaultProps.onUpdateVideo).toHaveBeenCalledExactlyOnceWith('1', {
             addedAt: new Date('2026-11-12T10:30:45').toISOString(),
         }));
-        await waitFor(() => expect(screen.queryByLabelText('downloadedOn')).not.toBeInTheDocument());
+        await waitFor(() => expect(screen.queryByLabelText('addedTime')).not.toBeInTheDocument());
     });
 
     it.each(['button', 'Escape'])('cancels download time editing using %s without saving', async (method) => {
@@ -420,20 +421,54 @@ describe('VideosTable', () => {
         renderTable();
         const firstRow = screen.getAllByRole('row')[1];
         await user.click(within(firstRow).getByRole('button', { name: 'editDownloadTime' }));
-        const input = screen.getByLabelText('downloadedOn');
+        const input = screen.getByLabelText('addedTime');
         fireEvent.change(input, { target: { value: '2026-11-12T10:30:45' } });
         if (method === 'Escape') fireEvent.keyDown(input, { key: 'Escape' });
         else await user.click(within(firstRow).getByRole('button', { name: 'cancel' }));
-        expect(screen.queryByLabelText('downloadedOn')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('addedTime')).not.toBeInTheDocument();
         expect(defaultProps.onUpdateVideo).not.toHaveBeenCalled();
+    });
+
+    it.each(['button', 'Enter'])('saves a publish date as YYYYMMDD using %s', async (method) => {
+        const user = userEvent.setup();
+        renderTable({ displayedVideos: [{ ...mockVideos[0], date: '20230101' }] });
+        expect(screen.getByText('2023-01-01').parentElement).toHaveTextContent('publishDate: 2023-01-01');
+        await user.click(screen.getByRole('button', { name: 'editPublishDate' }));
+        const input = screen.getByLabelText('publishDate') as HTMLInputElement;
+        expect(input.value).toBe('2023-01-01');
+        fireEvent.change(input, { target: { value: '2015-06-01' } });
+
+        if (method === 'Enter') fireEvent.keyDown(input, { key: 'Enter' });
+        else await user.click(screen.getByRole('button', { name: 'save' }));
+
+        await waitFor(() => expect(defaultProps.onUpdateVideo).toHaveBeenCalledExactlyOnceWith('1', { date: '20150601' }));
+        await waitFor(() => expect(screen.queryByLabelText('publishDate')).not.toBeInTheDocument());
+    });
+
+    it('keeps the publish date editor open and shows the error when saving fails', async () => {
+        const user = userEvent.setup();
+        const onUpdateVideo = vi.fn().mockResolvedValue({ success: false, error: 'videoUpdateFailed' });
+        renderTable({ displayedVideos: [mockVideos[0]], onUpdateVideo });
+        expect(screen.getByText('unknownDate').parentElement).toHaveTextContent('publishDate: unknownDate');
+        await user.click(screen.getByRole('button', { name: 'editPublishDate' }));
+        const input = screen.getByLabelText('publishDate') as HTMLInputElement;
+        expect(input.value).toBe('');
+        expect(screen.getByRole('button', { name: 'save' })).toBeDisabled();
+        fireEvent.change(input, { target: { value: '2015-06-01' } });
+        await user.click(screen.getByRole('button', { name: 'save' }));
+
+        expect(await screen.findByText('videoUpdateFailed')).toBeInTheDocument();
+        expect(screen.getByLabelText('publishDate')).toBeInTheDocument();
+        fireEvent.keyDown(input, { key: 'Escape' });
+        expect(screen.queryByLabelText('publishDate')).not.toBeInTheDocument();
     });
 
     it('rejects an empty download time and allows adding a missing timestamp', async () => {
         const user = userEvent.setup();
-        renderTable({ displayedVideos: [{ ...mockVideos[0], addedAt: '' }] });
-        expect(screen.getByText('unknownDate').parentElement).toHaveTextContent('downloadedOn: unknownDate');
+        renderTable({ displayedVideos: [{ ...mockVideos[0], addedAt: '', date: '20230101' }] });
+        expect(screen.getByText('unknownDate').parentElement).toHaveTextContent('addedTime: unknownDate');
         await user.click(screen.getByRole('button', { name: 'editDownloadTime' }));
-        const input = screen.getByLabelText('downloadedOn');
+        const input = screen.getByLabelText('addedTime');
         expect(input).toHaveValue('');
         expect(screen.getByRole('button', { name: 'save' })).toBeDisabled();
         fireEvent.keyDown(input, { key: 'Enter' });
@@ -450,13 +485,13 @@ describe('VideosTable', () => {
         renderTable({ onUpdateVideo });
         const firstRow = screen.getAllByRole('row')[1];
         await user.click(within(firstRow).getByRole('button', { name: 'editDownloadTime' }));
-        fireEvent.change(screen.getByLabelText('downloadedOn'), { target: { value: '2026-11-12T10:30:45' } });
+        fireEvent.change(screen.getByLabelText('addedTime'), { target: { value: '2026-11-12T10:30:45' } });
         await user.click(within(firstRow).getByRole('button', { name: 'save' }));
         expect(await screen.findByText('videoUpdateFailed')).toBeInTheDocument();
-        expect(new Date((screen.getByLabelText('downloadedOn') as HTMLInputElement).value).getTime())
+        expect(new Date((screen.getByLabelText('addedTime') as HTMLInputElement).value).getTime())
             .toBe(new Date('2026-11-12T10:30:45').getTime());
         await user.click(within(firstRow).getByRole('button', { name: 'save' }));
-        await waitFor(() => expect(screen.queryByLabelText('downloadedOn')).not.toBeInTheDocument());
+        await waitFor(() => expect(screen.queryByLabelText('addedTime')).not.toBeInTheDocument());
         expect(onUpdateVideo).toHaveBeenCalledTimes(2);
     });
 
@@ -480,7 +515,7 @@ describe('VideosTable', () => {
             const user = userEvent.setup();
             renderTable({ displayedVideos: [{ ...mockVideos[0], addedAt: '2024-11-03T04:30:00Z' }] });
             await user.click(screen.getByRole('button', { name: 'editDownloadTime' }));
-            fireEvent.change(screen.getByLabelText('downloadedOn'), { target: { value: '2024-11-03T01:45' } });
+            fireEvent.change(screen.getByLabelText('addedTime'), { target: { value: '2024-11-03T01:45' } });
             await user.click(screen.getByRole('combobox', { name: 'downloadTimeOffset' }));
             await user.click(screen.getByRole('option', { name: 'UTC-05:00' }));
             await user.click(screen.getByRole('button', { name: 'save' }));
@@ -493,7 +528,7 @@ describe('VideosTable', () => {
             const user = userEvent.setup();
             renderTable();
             await user.click(within(screen.getAllByRole('row')[1]).getByRole('button', { name: 'editDownloadTime' }));
-            const input = screen.getByLabelText('downloadedOn');
+            const input = screen.getByLabelText('addedTime');
             fireEvent.change(input, { target: { value: '2024-03-10T02:30' } });
             expect(screen.getByRole('button', { name: 'save' })).toBeDisabled();
             fireEvent.keyDown(input, { key: 'Enter' });
@@ -507,7 +542,7 @@ describe('VideosTable', () => {
         renderTable({ displayedVideos: [{ ...mockVideos[0], addedAt: new Date().toISOString() }] });
         await user.click(screen.getByRole('button', { name: 'editDownloadTime' }));
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-        fireEvent.change(screen.getByLabelText('downloadedOn'), { target: { value: '2020-01-01T12:00' } });
+        fireEvent.change(screen.getByLabelText('addedTime'), { target: { value: '2020-01-01T12:00' } });
         expect(screen.getByRole('alert')).toHaveTextContent('downloadTimeAutoDeleteWarning');
         expect(defaultProps.onUpdateVideo).not.toHaveBeenCalled();
         await user.click(screen.getByRole('button', { name: 'save' }));
@@ -522,7 +557,7 @@ describe('VideosTable', () => {
         mockSettingsError = failed;
         renderTable({ displayedVideos: [mockVideos[0]] });
         await user.click(screen.getByRole('button', { name: 'editDownloadTime' }));
-        const input = screen.getByLabelText('downloadedOn');
+        const input = screen.getByLabelText('addedTime');
         fireEvent.change(input, { target: { value: '2020-01-01T12:00' } });
         expect(screen.getByRole('alert')).toHaveTextContent(failed ? 'error' : 'loading');
         expect(screen.getByRole('button', { name: 'save' })).toBeDisabled();

@@ -43,6 +43,7 @@ import {
 import { getVisibilityScopedRole } from "./video/visibility";
 import { sendData, sendSuccess } from "./video/responses";
 import { getLanguageFromFilename, resolveVideoWebPath } from "./video/pathUtils";
+import { parsePublishDate } from "./video/publishDate";
 import {
   buildUploadFailureResult,
   buildUploadResponseMessage,
@@ -52,6 +53,7 @@ import {
   getUploadedFilesFromRequest,
   readStringField,
   readUploadAuthor,
+  readUploadDate,
   UploadResultItem,
 } from "./video/uploadHelpers";
 import {
@@ -314,7 +316,8 @@ export const uploadVideo = async (
 
   const title = readStringField(req.body?.title);
   const author = readUploadAuthor(req.body, [file]);
-  const result = await getUploadVideoPayload(file, title, author);
+  const date = readUploadDate(req.body, [file]);
+  const result = await getUploadVideoPayload(file, title, author, date);
 
   if (result.status === "failed") {
     throw createUploadValidationError(result.message);
@@ -337,6 +340,7 @@ export const uploadVideosBatch = async (
 
   const title = readStringField(req.body?.title);
   const author = readUploadAuthor(req.body, files);
+  const date = readUploadDate(req.body, files);
   const results: UploadResultItem[] = [];
 
   for (const [index, file] of files.entries()) {
@@ -345,7 +349,7 @@ export const uploadVideosBatch = async (
       : getDefaultUploadTitle(file.originalname || `video-${index + 1}`);
 
     try {
-      const result = await getUploadVideoPayload(file, fileTitle, author);
+      const result = await getUploadVideoPayload(file, fileTitle, author, date);
       results.push(result);
     } catch (error) {
       logger.error("Unhandled batch upload error:", error);
@@ -402,6 +406,7 @@ export const updateVideoDetails = async (
     }
     allowedUpdates.addedAt = new Date(updates.addedAt).toISOString();
   }
+  if (updates.date !== undefined) allowedUpdates.date = parsePublishDate(updates.date);
   if (updates.tags !== undefined) {
     if (!Array.isArray(updates.tags) || updates.tags.some((tag: unknown) => typeof tag !== "string")) {
       throw new ValidationError("tags must be an array of strings", "tags");

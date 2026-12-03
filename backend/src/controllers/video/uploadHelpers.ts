@@ -29,6 +29,7 @@ import {
   getVideoDuration,
   uploadedFileHasVideoStream,
 } from "./mediaProbe";
+import { parsePublishDate } from "./publishDate";
 import { placeUploadUnderOriginalName } from "./uploadNaming";
 
 // Helper validate paths functions
@@ -139,6 +140,11 @@ export const readStringField = (
   return fallback;
 };
 
+// Multer has already written these files; rejected metadata must not orphan them.
+const discardStagedUploads = (files: UploadedVideoFile[]): void => {
+  for (const file of files) cleanupUploadedVideo(getStoredUploadFilename(file));
+};
+
 /** Existing picker selections preserve the database key; new names retain legacy trimming. */
 export const readUploadAuthor = (
   body: { author?: unknown; authorKey?: unknown } | undefined,
@@ -154,8 +160,21 @@ export const readUploadAuthor = (
     }
     return key;
   } catch (error) {
-    // Multer has already written these files; rejected metadata must not orphan them.
-    for (const file of files) cleanupUploadedVideo(getStoredUploadFilename(file));
+    discardStagedUploads(files);
+    throw error;
+  }
+};
+
+/** Optional publish date for every file in the request; absent means the upload day. */
+export const readUploadDate = (
+  body: { date?: unknown } | undefined,
+  files: UploadedVideoFile[]
+): string | undefined => {
+  if (body?.date === undefined) return undefined;
+  try {
+    return parsePublishDate(body.date);
+  } catch (error) {
+    discardStagedUploads(files);
     throw error;
   }
 };
@@ -225,7 +244,8 @@ export const getUploadedFilesFromRequest = (
 export const getUploadVideoPayload = async (
   file: UploadedVideoFile,
   title: string,
-  author: string
+  author: string,
+  date?: string
 ): Promise<UploadResultItem> => {
   const storedVideoFilename = getStoredUploadFilename(file);
 
@@ -282,6 +302,7 @@ export const getUploadVideoPayload = async (
       file,
       title,
       author,
+      date,
       videoId,
       videoFilename: placement?.videoFilename ?? storedVideoFilename,
       requestedThumbnailFilename:
@@ -298,6 +319,7 @@ interface SaveUploadedVideoInput {
   file: UploadedVideoFile;
   title: string;
   author: string;
+  date?: string;
   videoId: string;
   videoFilename: string;
   requestedThumbnailFilename: string;
@@ -308,6 +330,7 @@ const saveUploadedVideo = async ({
   file,
   title,
   author,
+  date,
   videoId,
   videoFilename,
   requestedThumbnailFilename,
@@ -374,7 +397,7 @@ const saveUploadedVideo = async ({
       height: dimensions?.height,
       fileSize,
       createdAt: new Date().toISOString(),
-      date: new Date().toISOString().split("T")[0].replace(/-/g, ""),
+      date: date ?? new Date().toISOString().split("T")[0].replace(/-/g, ""),
       addedAt: new Date().toISOString(),
     };
 
