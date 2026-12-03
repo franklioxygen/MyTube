@@ -648,6 +648,43 @@ export function ensureFederationTables(): void {
   }
 }
 
+/**
+ * Self-heal for migration 0035's video_variants. On an install whose drizzle
+ * batch aborts at an earlier duplicate column, the migration never runs, and
+ * every quality request would fail with "no such table".
+ */
+export function ensureVideoVariantsTable(): void {
+  try {
+    sqlite.exec(`
+      CREATE TABLE IF NOT EXISTS video_variants (
+        id text PRIMARY KEY NOT NULL,
+        video_id text NOT NULL,
+        height integer NOT NULL,
+        width integer NOT NULL,
+        video_codec text,
+        container text NOT NULL,
+        file_name text NOT NULL,
+        file_size integer NOT NULL,
+        duration_seconds real,
+        source_fingerprint text NOT NULL,
+        created_at integer NOT NULL,
+        FOREIGN KEY (video_id) REFERENCES videos(id) ON UPDATE no action ON DELETE cascade
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS video_variants_video_height_uidx ON video_variants (video_id, height);
+    `);
+  } catch (error) {
+    logger.error(
+      "Error ensuring video_variants table exists",
+      error instanceof Error ? error : new Error(String(error))
+    );
+    throw new MigrationError(
+      "Failed to ensure video_variants table",
+      "video_variants_table",
+      error instanceof Error ? error : new Error(String(error))
+    );
+  }
+}
+
 export function ensureFavoritesTables(): void {
   try {
     sqlite

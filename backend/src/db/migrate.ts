@@ -461,6 +461,7 @@ export async function runMigrations(options: RunMigrationsOptions = {}) {
       ensureGestureCredentialTable,
       ensureAuthorProfilesTable,
       ensureFederationTables,
+      ensureVideoVariantsTable,
     } = await import(
       "../services/storageService/migrations/schemaMigrations"
     );
@@ -484,6 +485,9 @@ export async function runMigrations(options: RunMigrationsOptions = {}) {
 
     // Same self-heal for migration 0032's federation identity and tokens.
     ensureFederationTables();
+
+    // And for migration 0035's quality variants.
+    ensureVideoVariantsTable();
 
     const { migrateLegacySharedVisitorPassword } = await import(
       "../services/userService"
