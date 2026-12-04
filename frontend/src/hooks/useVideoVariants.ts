@@ -43,7 +43,11 @@ export function useVideoVariants(videoId: string | undefined, enabled = true) {
     });
 
     const refresh = () => queryClient.invalidateQueries({ queryKey });
-    const replace = (data: VideoVariantsResponse) => queryClient.setQueryData(queryKey, data);
+    // The page can move to another video while a request is out: its response
+    // belongs in the list of the video it was sent for.
+    const rememberVideo = () => ({ queryKey });
+    const replace = (data: VideoVariantsResponse, _variables: unknown, sent: { queryKey: typeof queryKey }) =>
+        queryClient.setQueryData(sent.queryKey, data);
 
     const generate = useMutation({
         mutationFn: async (height: number) => {
@@ -55,14 +59,17 @@ export function useVideoVariants(videoId: string | undefined, enabled = true) {
     const cancelJob = useMutation({
         mutationFn: async (height: number) =>
             (await api.post<VideoVariantsResponse>(`${variantsPath(videoId!)}/jobs/${height}/cancel`)).data,
+        onMutate: rememberVideo,
         onSuccess: replace,
     });
 
     const deleteVariant = useMutation({
         mutationFn: async (variantId: string) =>
             (await api.delete<VideoVariantsResponse>(`${variantsPath(videoId!)}/${encodeURIComponent(variantId)}`)).data,
+        onMutate: rememberVideo,
         onSuccess: replace,
-        onError: refresh,
+        onError: (_error, _variantId, sent) =>
+            queryClient.invalidateQueries({ queryKey: sent?.queryKey ?? queryKey }),
     });
 
     return { query, generate, cancelJob, deleteVariant, refresh };

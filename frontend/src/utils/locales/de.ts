@@ -2027,6 +2027,7 @@ export const de = {
   qualityBusyRenaming: "Dateien werden umbenannt; bitte gleich erneut versuchen",
   qualityGenerateRequestFailed: "{quality} konnte nicht gestartet werden",
   qualityDeleteFailed: "Die {quality}-Datei konnte nicht gelöscht werden",
+  qualityCancelFailed: "Die Erstellung von {quality} konnte nicht abgebrochen werden",
 
   // Multi-instance federation
   federationTitle: "Instanzübergreifende Mediathek",

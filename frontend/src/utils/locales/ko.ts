@@ -1973,6 +1973,7 @@ export const ko = {
   qualityBusyRenaming: "파일 이름을 바꾸는 중입니다. 잠시 후 다시 시도하세요",
   qualityGenerateRequestFailed: "{quality} 생성을 시작할 수 없습니다",
   qualityDeleteFailed: "{quality} 파일을 삭제할 수 없습니다",
+  qualityCancelFailed: "{quality} 생성을 취소할 수 없습니다",
 
   // Multi-instance federation
   federationTitle: "멀티 인스턴스 라이브러리",

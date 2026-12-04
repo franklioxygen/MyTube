@@ -2010,6 +2010,7 @@ export const ru = {
   qualityBusyRenaming: "Файлы переименовываются; повторите чуть позже",
   qualityGenerateRequestFailed: "Не удалось начать создание {quality}",
   qualityDeleteFailed: "Не удалось удалить файл {quality}",
+  qualityCancelFailed: "Не удалось отменить создание {quality}",
 
   // Multi-instance federation
   federationTitle: "Библиотека нескольких экземпляров",

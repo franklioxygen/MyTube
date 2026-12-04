@@ -948,6 +948,17 @@ describe("useVideoPlayer quality switch", () => {
     await waitFor(() => expect(player.autoplay).toBe(true));
   });
 
+  it("plays the original a failed variant falls back to when autoplay had not begun", async () => {
+    const { rerender } = render(harness({ src: "480.mp4", mediaKey: "v1", autoPlay: true }));
+    const player = setupPlayer(true);
+    await waitFor(() => expect(player.autoplay).toBe(true));
+    Object.defineProperty(player, "error", { configurable: true, value: { code: 4 } });
+
+    rerender(harness({ src: "1080.webm", mediaKey: "v1", autoPlay: true }));
+
+    await waitFor(() => expect(player.play).toHaveBeenCalled());
+  });
+
   it("does not carry the position over to a different video", async () => {
     const { rerender } = render(harness({ src: "a.webm", mediaKey: "v1" }));
     const player = setupPlayer(false);

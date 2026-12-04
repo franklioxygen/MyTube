@@ -1966,6 +1966,7 @@ export const en = {
   qualityBusyRenaming: "Files are being renamed; try again shortly",
   qualityGenerateRequestFailed: "Could not start generating {quality}",
   qualityDeleteFailed: "Could not delete the {quality} file",
+  qualityCancelFailed: "Could not cancel generating {quality}",
 
   // Multi-instance federation
   federationTitle: "Multi-instance library",

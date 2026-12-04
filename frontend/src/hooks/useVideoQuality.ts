@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useSnackbar } from '../contexts/SnackbarContext';
 import type { Video, VideoVariant, VideoVariantJob } from '../types';
-import { getBackendUrl } from '../utils/apiUrl';
 import { isRemoteVideo } from '../utils/libraryItem';
 import { pickVariantForPreference, qualityLabel } from '../utils/videoQuality';
 import { usePreferredQuality } from './usePreferredQuality';
@@ -64,7 +63,9 @@ export function useVideoQuality({ videoId, video, originalSrc, originalMediaPath
     const src = waitingForList
         ? null
         : selectedVariant
-            ? `${getBackendUrl()}${selectedVariant.url}`
+            // Relative, like a local original: through the page's own proxy, so
+        // the session cookie goes with it.
+        ? selectedVariant.url
             : originalSrc;
     const mediaPath = selectedVariant ? selectedVariant.url : originalMediaPath;
 
@@ -102,8 +103,9 @@ export function useVideoQuality({ videoId, video, originalSrc, originalMediaPath
         }
         setTrackedJobs({ key: activeKey, videoId, heights: activeHeights });
     }
+    // Only while the list still has it: a deleted file is no longer offered.
     const readyVariant = ready && ready.videoId === videoId && ready.variant.id !== selectedVariant?.id
-        ? ready.variant
+        ? data?.variants.find((variant) => variant.id === ready.variant.id) ?? null
         : null;
 
     // Visitors only get a button when there is something to switch to.

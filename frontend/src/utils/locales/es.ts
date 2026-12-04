@@ -2029,6 +2029,7 @@ export const es = {
   qualityBusyRenaming: "Se están renombrando archivos; inténtalo en un momento",
   qualityGenerateRequestFailed: "No se pudo empezar a generar {quality}",
   qualityDeleteFailed: "No se pudo eliminar el archivo {quality}",
+  qualityCancelFailed: "No se pudo cancelar la generación de {quality}",
 
   // Multi-instance federation
   federationTitle: "Biblioteca multiinstancia",

@@ -2016,6 +2016,7 @@ export const pt = {
   qualityBusyRenaming: "Arquivos estão sendo renomeados; tente novamente em instantes",
   qualityGenerateRequestFailed: "Não foi possível começar a gerar {quality}",
   qualityDeleteFailed: "Não foi possível excluir o arquivo {quality}",
+  qualityCancelFailed: "Não foi possível cancelar a geração de {quality}",
 
   // Multi-instance federation
   federationTitle: "Biblioteca multi-instância",

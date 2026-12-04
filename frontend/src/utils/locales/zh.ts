@@ -1893,6 +1893,7 @@ export const zh = {
   qualityBusyRenaming: "文件正在重命名，请稍后再试",
   qualityGenerateRequestFailed: "无法开始生成 {quality}",
   qualityDeleteFailed: "无法删除 {quality} 文件",
+  qualityCancelFailed: "无法取消生成 {quality}",
 
   // Multi-instance federation
   federationTitle: "多实例媒体库",

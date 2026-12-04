@@ -8,6 +8,7 @@ const mutations = vi.hoisted(() => ({
     cancelJob: { mutate: vi.fn() },
     deleteVariant: { mutate: vi.fn() },
 }));
+const showSnackbar = vi.hoisted(() => vi.fn());
 
 vi.mock('../../../../contexts/LanguageContext', () => ({
     useLanguage: () => ({
@@ -16,7 +17,7 @@ vi.mock('../../../../contexts/LanguageContext', () => ({
     }),
 }));
 vi.mock('../../../../contexts/SnackbarContext', () => ({
-    useSnackbar: () => ({ showSnackbar: vi.fn() }),
+    useSnackbar: () => ({ showSnackbar }),
 }));
 vi.mock('../../../../hooks/useVideoVariants', () => ({
     useVideoVariants: () => mutations,
@@ -144,7 +145,9 @@ describe('QualityControl', () => {
 
         expect(screen.getByText('qualityGenerating(42)')).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'qualityCancelGeneration 720P' }));
-        expect(mutations.cancelJob.mutate).toHaveBeenCalledWith(720);
+        expect(mutations.cancelJob.mutate).toHaveBeenCalledWith(720, expect.any(Object));
+        mutations.cancelJob.mutate.mock.calls[0][1].onError(new Error('offline'));
+        expect(showSnackbar).toHaveBeenCalledWith('qualityCancelFailed(720P)', 'error');
 
         fireEvent.click(screen.getByText('qualityGenerateFailed · qualityRetry').closest('li')!);
         expect(mutations.generate.mutate).toHaveBeenCalledWith(360, expect.any(Object));

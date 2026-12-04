@@ -1972,6 +1972,7 @@ export const ar = {
   qualityBusyRenaming: "تجري إعادة تسمية الملفات؛ حاول مرة أخرى بعد قليل",
   qualityGenerateRequestFailed: "تعذّر بدء إنشاء {quality}",
   qualityDeleteFailed: "تعذّر حذف ملف {quality}",
+  qualityCancelFailed: "تعذّر إلغاء إنشاء {quality}",
 
   // Multi-instance federation
   federationTitle: "مكتبة متعددة النسخ",

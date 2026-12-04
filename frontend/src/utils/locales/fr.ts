@@ -2040,6 +2040,7 @@ export const fr = {
   qualityBusyRenaming: "Des fichiers sont en cours de renommage ; réessayez dans un instant",
   qualityGenerateRequestFailed: "Impossible de lancer la génération en {quality}",
   qualityDeleteFailed: "Impossible de supprimer le fichier {quality}",
+  qualityCancelFailed: "Impossible d’annuler la génération de {quality}",
 
   // Multi-instance federation
   federationTitle: "Bibliothèque multi-instance",

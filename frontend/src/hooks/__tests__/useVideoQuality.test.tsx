@@ -74,7 +74,8 @@ describe('useVideoQuality', () => {
 
         settle(list([480]));
         rerender();
-        expect(result.current.src).toBe('http://backend/api/video-variants/film/v480');
+        // Relative even with a backend on another origin, so the session cookie goes along.
+        expect(result.current.src).toBe('/api/video-variants/film/v480');
         expect(result.current.mediaPath).toBe('/api/video-variants/film/v480');
         expect(result.current.selectedVariantId).toBe('v480');
     });
@@ -157,6 +158,18 @@ describe('useVideoQuality', () => {
         expect(result.current.src).toBe('/videos/film.webm');
 
         act(() => result.current.dismissReady());
+        expect(result.current.readyVariant).toBeNull();
+    });
+
+    it('stops offering a finished transcode once its file is deleted', () => {
+        settle(list([], { jobs: [{ height: 720, status: 'running', progress: 50, error: null }] }));
+        const { result, rerender } = renderQuality();
+        settle(list([720], { jobs: [] }));
+        rerender();
+        expect(result.current.readyVariant?.id).toBe('v720');
+
+        settle(list([], { jobs: [] }));
+        rerender();
         expect(result.current.readyVariant).toBeNull();
     });
 

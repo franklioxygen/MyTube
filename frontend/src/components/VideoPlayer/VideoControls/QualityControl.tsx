@@ -127,7 +127,9 @@ const QualityControl: React.FC<QualityControlProps> = ({
 
     const handleCancel = (event: React.MouseEvent, height: number) => {
         event.stopPropagation();
-        cancelJob.mutate(height);
+        cancelJob.mutate(height, {
+            onError: () => showSnackbar(t('qualityCancelFailed', { quality: qualityLabel(height) }), 'error'),
+        });
     };
 
     const fileLabel = (height: number | null) => qualityLabel(height) || t('qualityOriginal');

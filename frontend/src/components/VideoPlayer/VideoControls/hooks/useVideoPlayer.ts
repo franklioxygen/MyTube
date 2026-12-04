@@ -285,7 +285,9 @@ export const useVideoPlayer = ({
         sourceHandoffRef.current = {
           mediaKey: key,
           time: pendingStartTimeRestoreRef.current ?? videoElement.currentTime,
-          playing: !videoElement.paused,
+          // A file that failed before its autoplay began was still meant to
+          // play; the original it falls back to keeps that.
+          playing: !videoElement.paused || (videoElement.autoplay && Boolean(videoElement.error)),
         };
       }
       videoElement.pause();

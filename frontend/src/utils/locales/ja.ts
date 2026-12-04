@@ -1996,6 +1996,7 @@ export const ja = {
   qualityBusyRenaming: "ファイル名を変更中です。しばらくしてからもう一度お試しください",
   qualityGenerateRequestFailed: "{quality} の生成を開始できませんでした",
   qualityDeleteFailed: "{quality} のファイルを削除できませんでした",
+  qualityCancelFailed: "{quality} の生成をキャンセルできませんでした",
 
   // Multi-instance federation
   federationTitle: "マルチインスタンス ライブラリ",
