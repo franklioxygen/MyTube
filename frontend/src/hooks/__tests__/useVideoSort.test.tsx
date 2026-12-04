@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Video } from '../../types';
 import { useVideoSort } from '../useVideoSort';
@@ -39,6 +39,7 @@ describe('useVideoSort', () => {
 
     beforeEach(() => {
         window.localStorage.clear();
+        window.sessionStorage.clear();
         randomValue = 123456;
     });
 
@@ -204,7 +205,7 @@ describe('useVideoSort', () => {
         expect(window.localStorage.getItem('homeSortOption')).toBe('videoDateAsc');
     });
 
-    it('should use a fresh seed when stored sort is random and URL seed is absent', () => {
+    it('should use a fresh seed in a new tab when stored sort is random and URL seed is absent', () => {
         window.localStorage.setItem('homeSortOption', 'random');
         randomValue = 111111;
 
@@ -216,7 +217,8 @@ describe('useVideoSort', () => {
         });
         const firstOrder = result.current.sortedVideos.map(v => v.id);
 
-        window.localStorage.setItem('homeSortOption', 'random');
+        // A new tab starts with empty sessionStorage.
+        window.sessionStorage.clear();
         randomValue = 333333;
 
         const { result: result2 } = renderHook(() => useVideoSort({
@@ -228,6 +230,100 @@ describe('useVideoSort', () => {
 
         expect(result2.current.sortOption).toBe('random');
         expect(result2.current.sortedVideos.map(v => v.id)).not.toEqual(firstOrder);
+    });
+
+    it('should keep the stored random order when the list remounts without a URL seed', () => {
+        window.localStorage.setItem('homeSortOption', 'random');
+        randomValue = 111111;
+
+        const first = renderHook(() => useVideoSort({
+            videos: mockVideos,
+            storageKey: 'homeSortOption'
+        }), {
+            wrapper: ({ children }) => (
+                <MemoryRouter initialEntries={['/?page=3']}>{children}</MemoryRouter>
+            ),
+        });
+        const firstOrder = first.result.current.sortedVideos.map(v => v.id);
+
+        // Opening a video unmounts the list; going back mounts it again.
+        first.unmount();
+        randomValue = 333333;
+
+        const { result } = renderHook(() => useVideoSort({
+            videos: mockVideos,
+            storageKey: 'homeSortOption'
+        }), {
+            wrapper: ({ children }) => (
+                <MemoryRouter initialEntries={['/?page=3']}>{children}</MemoryRouter>
+            ),
+        });
+
+        expect(result.current.sortOption).toBe('random');
+        expect(result.current.sortedVideos.map(v => v.id)).toEqual(firstOrder);
+    });
+
+    it('should keep a default random order when the list remounts without a storage key', () => {
+        randomValue = 111111;
+
+        const first = renderHook(() => useVideoSort({ videos: mockVideos, defaultSort: 'random' }), {
+            wrapper: MemoryRouter,
+        });
+        const firstOrder = first.result.current.sortedVideos.map(v => v.id);
+
+        first.unmount();
+        randomValue = 333333;
+
+        const { result } = renderHook(() => useVideoSort({ videos: mockVideos, defaultSort: 'random' }), {
+            wrapper: MemoryRouter,
+        });
+
+        expect(result.current.sortOption).toBe('random');
+        expect(result.current.sortedVideos.map(v => v.id)).toEqual(firstOrder);
+    });
+
+    it('should prefer the URL seed over the tab seed', () => {
+        window.localStorage.setItem('homeSortOption', 'random');
+        randomValue = 111111;
+
+        const { result: fromUrl } = renderHook(() => useVideoSort({ videos: mockVideos }), {
+            wrapper: ({ children }) => (
+                <MemoryRouter initialEntries={['/?sort=random&seed=333333']}>{children}</MemoryRouter>
+            ),
+        });
+
+        const { result } = renderHook(() => useVideoSort({
+            videos: mockVideos,
+            storageKey: 'homeSortOption'
+        }), {
+            wrapper: ({ children }) => (
+                <MemoryRouter initialEntries={['/?seed=333333']}>{children}</MemoryRouter>
+            ),
+        });
+
+        expect(result.current.sortedVideos.map(v => v.id)).toEqual(
+            fromUrl.current.sortedVideos.map(v => v.id)
+        );
+    });
+
+    it('should reset the page in the same URL update as a sort change', () => {
+        const { result } = renderHook(() => ({
+            sort: useVideoSort({ videos: mockVideos, onSortChange: vi.fn() }),
+            location: useLocation(),
+        }), {
+            wrapper: ({ children }) => (
+                <MemoryRouter initialEntries={['/?page=3&tag=a']}>{children}</MemoryRouter>
+            ),
+        });
+
+        act(() => {
+            result.current.sort.handleSortClose('viewsDesc');
+        });
+
+        const params = new URLSearchParams(result.current.location.search);
+        expect(params.get('sort')).toBe('viewsDesc');
+        expect(params.get('tag')).toBe('a');
+        expect(params.has('page')).toBe(false);
     });
 
     it('should keep URL-seeded random stable when storageKey is provided', () => {

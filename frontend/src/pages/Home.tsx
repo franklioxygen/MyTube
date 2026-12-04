@@ -1,6 +1,6 @@
 import { Alert, Box, Container, Pagination, Typography, useMediaQuery, useTheme } from '@mui/material';
 import React, { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { HomeHeader } from '../components/HomeHeader';
 import { HomeLoadingSkeleton } from '../components/HomeLoadingSkeleton';
 import { HomeSidebar } from '../components/HomeSidebar';
@@ -52,7 +52,6 @@ const Home: React.FC<HomeProps> = ({ initialViewMode }) => {
     } = useVideo();
     const { collections } = useCollection();
     const { data: settings, isLoading: settingsLoading } = useSettings();
-    const [_searchParams, setSearchParams] = useSearchParams();
     const location = useLocation();
     const navigate = useNavigate();
     const [isDeleteFilteredOpen, setIsDeleteFilteredOpen] = useState(false);
@@ -140,13 +139,6 @@ const Home: React.FC<HomeProps> = ({ initialViewMode }) => {
         defaultSort,
         preserveOrder: viewMode === 'history',
         storageKey: HOME_SORT_STORAGE_SLOT,
-        onSortChange: () => {
-            setSearchParams((prev: URLSearchParams) => {
-                const newParams = new URLSearchParams(prev);
-                newParams.set('page', '1');
-                return newParams;
-            });
-        }
     });
 
     // Pagination logic

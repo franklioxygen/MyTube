@@ -13,7 +13,6 @@ import {
     useTheme,
 } from '@mui/material';
 import React, { Suspense, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
 import ExpandableTagsStrip from '../components/ExpandableTagsStrip';
 import SortControl from '../components/SortControl';
 import { VideoGrid } from '../components/VideoGrid';
@@ -57,7 +56,6 @@ const AllTagsPage: React.FC = () => {
     } = useVideo();
     const { collections } = useCollection();
     const { data: settings, isLoading: settingsLoading } = useSettings();
-    const [, setSearchParams] = useSearchParams();
     const [isDeleteFilteredOpen, setIsDeleteFilteredOpen] = useState(false);
 
     const {
@@ -109,13 +107,6 @@ const AllTagsPage: React.FC = () => {
         videos: filteredVideos,
         defaultSort,
         storageKey: ALL_TAGS_SORT_STORAGE_SLOT,
-        onSortChange: () => {
-            setSearchParams((prev: URLSearchParams) => {
-                const newParams = new URLSearchParams(prev);
-                newParams.set('page', '1');
-                return newParams;
-            });
-        },
     });
 
     const { page, totalPages, displayedVideos, handlePageChange, swipeHandlers } = useHomePagination({
