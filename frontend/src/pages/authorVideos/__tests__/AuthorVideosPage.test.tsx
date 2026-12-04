@@ -57,6 +57,18 @@ const defaultTagFilter = () => ({
 // Mutable video count label
 let mockVideoCountLabel = '2 videos';
 
+// Mutable settings state
+let mockSettings: Record<string, unknown> | undefined = { showTagsOnThumbnail: true };
+let mockSettingsLoading = false;
+
+const mockUseVideoSort = vi.fn((props: { videos: unknown[]; [key: string]: unknown }) => ({
+    sortedVideos: props.videos,
+    sortOption: 'dateDesc',
+    sortAnchorEl: null,
+    handleSortClick: vi.fn(),
+    handleSortClose: vi.fn(),
+}));
+
 vi.mock('../../../hooks/useAuthorProfile', () => ({ useAuthorProfile: () => ({ canManage: true, data: { effectiveAvatarPath: mockProfileAvatar } }) }));
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ loginRequired: false, userRole: null }) }));
 vi.mock('../../../components/AuthorAvatarEditor', () => ({ default: () => null }));
@@ -100,7 +112,8 @@ vi.mock('../../../hooks/useCloudStorageUrl', () => ({
 
 vi.mock('../../../hooks/useSettings', () => ({
     useSettings: () => ({
-        data: { showTagsOnThumbnail: true },
+        data: mockSettings,
+        isLoading: mockSettingsLoading,
     }),
 }));
 
@@ -114,13 +127,7 @@ vi.mock('../../../hooks/useFavoriteAuthors', () => ({
 }));
 
 vi.mock('../../../hooks/useVideoSort', () => ({
-    useVideoSort: (props: { videos: unknown[]; [key: string]: unknown }) => ({
-        sortedVideos: props.videos,
-        sortOption: 'dateDesc',
-        sortAnchorEl: null,
-        handleSortClick: vi.fn(),
-        handleSortClose: vi.fn(),
-    }),
+    useVideoSort: (props: { videos: unknown[]; [key: string]: unknown }) => mockUseVideoSort(props),
 }));
 
 vi.mock('../useAuthorTagFilter', () => ({
@@ -223,6 +230,8 @@ describe('AuthorVideosPage', () => {
         mockActionsOverrides = {};
         mockTagFilterOverrides = {};
         mockVideoCountLabel = '2 videos';
+        mockSettings = { showTagsOnThumbnail: true };
+        mockSettingsLoading = false;
     });
 
     const renderPage = () => {
@@ -304,6 +313,33 @@ describe('AuthorVideosPage', () => {
             mockLoading = true;
             renderPage();
             expect(screen.queryByTestId('tags-sidebar')).not.toBeInTheDocument();
+        });
+
+        it('waits for settings before rendering author content', () => {
+            mockSettingsLoading = true;
+            renderPage();
+            expect(screen.getByRole('progressbar')).toBeInTheDocument();
+            expect(screen.queryByTestId('author-content')).not.toBeInTheDocument();
+        });
+    });
+
+    describe('sorting', () => {
+        it('uses the saved default sort and remembers the author page sort', () => {
+            mockSettings = { showTagsOnThumbnail: true, defaultSort: 'videoDateDesc' };
+            renderPage();
+            expect(mockUseVideoSort).toHaveBeenCalledWith(expect.objectContaining({
+                defaultSort: 'videoDateDesc',
+                storageKey: 'authorSortOption',
+            }));
+        });
+
+        it('leaves the default sort to useVideoSort when no setting is saved', () => {
+            mockSettings = undefined;
+            renderPage();
+            expect(mockUseVideoSort).toHaveBeenCalledWith(expect.objectContaining({
+                defaultSort: undefined,
+                storageKey: 'authorSortOption',
+            }));
         });
     });
 
