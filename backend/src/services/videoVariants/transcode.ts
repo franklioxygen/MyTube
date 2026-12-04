@@ -23,8 +23,20 @@ export interface TranscodeRequest {
   outputPath: string;
   height: number;
   durationSeconds: number | null;
+  /** Copy the original's audio instead of re-encoding it; see canCopyAudio. */
+  copyAudio?: boolean;
   onProgress?: (percent: number) => void;
   stallTimeoutMs?: number;
+}
+
+/**
+ * AAC bitrate (bits/s) of a variant's audio. The small tiers are for slow
+ * links and small screens, where the audio is a large share of the file.
+ */
+export function variantAudioBitRate(height: number): number {
+  if (height <= 360) return 64_000;
+  if (height <= 480) return 96_000;
+  return 128_000;
 }
 
 export interface TranscodeHandle {
@@ -37,14 +49,19 @@ export interface TranscodeHandle {
  * validated locations and the height from the fixed ladder, so no request
  * string ever reaches ffmpeg.
  */
-export function buildTranscodeArgs(inputPath: string, outputPath: string, height: number): string[] {
+export function buildTranscodeArgs(
+  inputPath: string,
+  outputPath: string,
+  height: number,
+  copyAudio = false
+): string[] {
   return [
     "-nostdin", "-hide_banner", "-y",
     "-i", inputPath,
     "-map", "0:v:0", "-map", "0:a:0?", "-sn", "-dn",
     "-vf", `scale=-2:${height}`,
     "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p",
-    "-c:a", "aac", "-b:a", "128k", "-ac", "2",
+    ...(copyAudio ? ["-c:a", "copy"] : ["-c:a", "aac", "-b:a", `${variantAudioBitRate(height) / 1000}k`, "-ac", "2"]),
     "-movflags", "+faststart",
     "-progress", "pipe:1", "-nostats",
     "-f", "mp4", outputPath,
@@ -63,7 +80,7 @@ export function progressPercent(outTimeUs: number, durationSeconds: number | nul
 }
 
 export function runTranscode(request: TranscodeRequest): TranscodeHandle {
-  const child = spawn("ffmpeg", buildTranscodeArgs(request.inputPath, request.outputPath, request.height), {
+  const child = spawn("ffmpeg", buildTranscodeArgs(request.inputPath, request.outputPath, request.height, request.copyAudio), {
     stdio: ["ignore", "pipe", "pipe"],
   });
   if (child.pid !== undefined) {
@@ -142,20 +159,41 @@ export function runTranscode(request: TranscodeRequest): TranscodeHandle {
   };
 }
 
+export interface MediaAudio {
+  codec: string | null;
+  channels: number | null;
+  bitRate: number | null;
+}
+
 export interface MediaProbe {
   durationSeconds: number | null;
   width: number | null;
   height: number | null;
   videoCodec: string | null;
+  /** The first audio stream, the one a variant keeps; null when there is none. */
+  audio: MediaAudio | null;
 }
 
-/** Duration and first video stream of a file. Throws when ffprobe cannot read it. */
+/**
+ * Whether a variant of `height` can keep the original's audio as it is: AAC
+ * in mono or stereo at no more than that tier's bitrate (with slack for how
+ * ffprobe rounds it). Re-encoding that would lose quality and save nothing.
+ */
+export function canCopyAudio(audio: MediaAudio | null, height: number): boolean {
+  return (
+    audio?.codec === "aac" &&
+    audio.channels !== null && audio.channels <= 2 &&
+    audio.bitRate !== null && audio.bitRate <= variantAudioBitRate(height) * 1.05
+  );
+}
+
+/** Duration, first video stream and first audio stream of a file. Throws when ffprobe cannot read it. */
 export async function probeMedia(filePath: string): Promise<MediaProbe> {
   const { stdout } = await execFileSafe(
     "ffprobe",
     [
       "-v", "error",
-      "-show_entries", "format=duration:stream=codec_type,codec_name,width,height",
+      "-show_entries", "format=duration:stream=codec_type,codec_name,width,height,channels,bit_rate",
       "-of", "json",
       filePath,
     ],
@@ -163,15 +201,31 @@ export async function probeMedia(filePath: string): Promise<MediaProbe> {
   );
   const payload = JSON.parse(stdout) as {
     format?: { duration?: string };
-    streams?: Array<{ codec_type?: string; codec_name?: string; width?: number; height?: number }>;
+    streams?: Array<{
+      codec_type?: string;
+      codec_name?: string;
+      width?: number;
+      height?: number;
+      channels?: number;
+      bit_rate?: string;
+    }>;
   };
   const video = payload.streams?.find((stream) => stream.codec_type === "video");
+  const audio = payload.streams?.find((stream) => stream.codec_type === "audio");
   const duration = Number.parseFloat(payload.format?.duration ?? "");
+  const audioBitRate = Number.parseInt(audio?.bit_rate ?? "", 10);
   return {
     durationSeconds: Number.isFinite(duration) && duration > 0 ? duration : null,
     width: typeof video?.width === "number" ? video.width : null,
     height: typeof video?.height === "number" ? video.height : null,
     videoCodec: video?.codec_name ?? null,
+    audio: audio
+      ? {
+          codec: audio.codec_name ?? null,
+          channels: typeof audio.channels === "number" ? audio.channels : null,
+          bitRate: Number.isFinite(audioBitRate) && audioBitRate > 0 ? audioBitRate : null,
+        }
+      : null,
   };
 }
 

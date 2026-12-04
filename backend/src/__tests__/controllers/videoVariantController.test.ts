@@ -151,7 +151,7 @@ describe("listing variants", () => {
     const admin = await request(app).get("/videos/film/variants").set("x-test-role", "admin").expect(200);
     expect(admin.body.generatable).toEqual([
       { height: 720, estimatedBytes: Math.round(((2_200_000 + 128_000) * 100) / 8) },
-      { height: 360, estimatedBytes: Math.round(((700_000 + 128_000) * 100) / 8) },
+      { height: 360, estimatedBytes: Math.round(((700_000 + 64_000) * 100) / 8) },
     ]);
     expect(admin.body.jobs).toEqual([]);
     expect(admin.body.capabilities).toMatchObject({ canTranscode: true, reason: null, busy: null, requiredBytes: 8 + 1024 ** 3 });

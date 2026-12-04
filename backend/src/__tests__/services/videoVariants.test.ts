@@ -138,7 +138,7 @@ function fakeTranscoder() {
   });
   vi.mocked(probeMedia).mockImplementation(async (filePath) => {
     const height = Number(/(\d+)p\./.exec(path.basename(filePath))?.[1] ?? 1080);
-    return { durationSeconds: 600.4, width: Math.round((height * 16) / 9), height, videoCodec: "h264" };
+    return { durationSeconds: 600.4, width: Math.round((height * 16) / 9), height, videoCodec: "h264", audio: null };
   });
 }
 
@@ -238,6 +238,50 @@ describe("variant jobs", () => {
     await waitForVariantJobsIdle();
     const [variant] = listPlayableVariants(video(owner.id));
     expect(variant).toMatchObject({ height: 480, sourceFingerprint: sourceFingerprint(video(owner.id)) });
+  });
+
+  it("copies AAC audio a re-encode could not improve on, and re-encodes the rest", async () => {
+    const sourceAudio = new Map<string, { codec: string; channels: number; bitRate: number }>();
+    const fakeProbe = vi.mocked(probeMedia).getMockImplementation()!;
+    vi.mocked(probeMedia).mockImplementation(async (filePath) => ({
+      ...(await fakeProbe(filePath)),
+      audio: sourceAudio.get(path.basename(filePath)) ?? null,
+    }));
+    const stereo = saveVideo("aac-stereo");
+    const surround = saveVideo("aac-surround");
+    sourceAudio.set("aac-stereo.webm", { codec: "aac", channels: 2, bitRate: 127_999 });
+    sourceAudio.set("aac-surround.webm", { codec: "aac", channels: 6, bitRate: 384_000 });
+
+    await requestVariant(stereo, 720);
+    await untilTranscodes(1);
+    expect(pending[0].request.copyAudio).toBe(true);
+    pending[0].finish();
+    // The same audio is more than 360p's 64k: re-encoded smaller.
+    await requestVariant(stereo, 360);
+    await untilTranscodes(2);
+    expect(pending[1].request.copyAudio).toBe(false);
+    pending[1].finish();
+    await requestVariant(surround, 720);
+    await untilTranscodes(3);
+    expect(pending[2].request.copyAudio).toBe(false);
+    pending[2].finish();
+    await waitForVariantJobsIdle();
+  });
+
+  it("still transcodes, re-encoding the audio, when only the optional source probe fails", async () => {
+    const owner = saveVideo("probe-fails");
+    const fakeProbe = vi.mocked(probeMedia).getMockImplementation()!;
+    vi.mocked(probeMedia).mockImplementation(async (filePath) => {
+      if (!/\d+p\./.test(path.basename(filePath))) throw new Error("ffprobe timed out");
+      return fakeProbe(filePath);
+    });
+
+    await requestVariant(owner, 480);
+    await untilTranscodes(1);
+    expect(pending[0].request.copyAudio).toBe(false);
+    pending[0].finish();
+    await waitForVariantJobsIdle();
+    expect(listPlayableVariants(video(owner.id)).map((variant) => variant.height)).toEqual([480]);
   });
 
   it("returns the job already queued or running for the same height", async () => {
@@ -379,7 +423,7 @@ describe("variant jobs", () => {
 
   it("rejects an output of the wrong height or length and keeps the failure for a retry", async () => {
     const owner = saveVideo("bad-output");
-    vi.mocked(probeMedia).mockResolvedValue({ durationSeconds: 300, width: 854, height: 480, videoCodec: "h264" });
+    vi.mocked(probeMedia).mockResolvedValue({ durationSeconds: 300, width: 854, height: 480, videoCodec: "h264", audio: null });
     await requestVariant(owner, 480);
     await untilTranscodes(1);
     pending[0].finish();
@@ -391,7 +435,7 @@ describe("variant jobs", () => {
     expect(fs.readdirSync(variantDirectory(owner.id))).toEqual([]);
 
     // A retry replaces the failed job.
-    vi.mocked(probeMedia).mockResolvedValue({ durationSeconds: 600, width: 854, height: 480, videoCodec: "h264" });
+    vi.mocked(probeMedia).mockResolvedValue({ durationSeconds: 600, width: 854, height: 480, videoCodec: "h264", audio: null });
     expect(await requestVariant(owner, 480)).toMatchObject({ status: "queued", error: null });
   });
 });

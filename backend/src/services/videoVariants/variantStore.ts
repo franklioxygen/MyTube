@@ -3,6 +3,7 @@ import { db } from "../../db";
 import { videoVariants } from "../../db/schema";
 import type { Video } from "../storageService/types";
 import { removeVariantFile, variantFileExists } from "./files";
+import { variantAudioBitRate } from "./transcode";
 
 export type VideoVariantRow = typeof videoVariants.$inferSelect;
 
@@ -16,7 +17,6 @@ const ESTIMATED_VIDEO_BITRATE: Record<number, number> = {
   480: 1_100_000,
   360: 700_000,
 };
-const ESTIMATED_AUDIO_BITRATE = 128_000;
 
 export function parseDurationSeconds(value: unknown): number | null {
   const seconds =
@@ -46,7 +46,7 @@ export function sourceFingerprint(
 export function estimateVariantBytes(height: number, durationSeconds: number | null): number | null {
   const bitrate = ESTIMATED_VIDEO_BITRATE[height];
   if (!bitrate || durationSeconds === null) return null;
-  return Math.round(((bitrate + ESTIMATED_AUDIO_BITRATE) * durationSeconds) / 8);
+  return Math.round(((bitrate + variantAudioBitRate(height)) * durationSeconds) / 8);
 }
 
 export function getVariantRows(videoId: string): VideoVariantRow[] {

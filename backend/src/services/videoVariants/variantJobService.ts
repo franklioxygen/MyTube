@@ -18,9 +18,11 @@ import {
 } from "./files";
 import {
   TranscodeCancelledError,
+  canCopyAudio,
   isTranscoderAvailable,
   probeMedia,
   runTranscode,
+  type MediaProbe,
   type TranscodeHandle,
 } from "./transcode";
 import {
@@ -295,6 +297,14 @@ async function waitForRenameLock(job: VariantJob): Promise<void> {
   }
 }
 
+async function probeOptional(filePath: string): Promise<MediaProbe | null> {
+  try {
+    return await probeMedia(filePath);
+  } catch {
+    return null;
+  }
+}
+
 async function runJob(job: VariantJob): Promise<void> {
   // Queued behind a rename: wait for it rather than read a file being moved.
   await waitForRenameLock(job);
@@ -312,11 +322,13 @@ async function runJob(job: VariantJob): Promise<void> {
     // each must already be final: a stale size would make every variant look
     // out of date, and a missing duration or width would be filled in by the
     // startup backfills later, orphaning this variant. Settle them first.
+    // The probe also says whether the audio can be copied, but only a missing
+    // duration or width makes it required.
     const storedDuration = parseDurationSeconds(loaded.duration);
     const probed =
       storedDuration === null || parsePositiveInteger(loaded.width) === null
         ? await probeMedia(source.path)
-        : null;
+        : await probeOptional(source.path);
     const updates: Partial<Video> = {};
     if (parsePositiveInteger(loaded.fileSize) !== source.size) updates.fileSize = String(source.size);
     // Rounded like the duration backfill stores it.
@@ -341,6 +353,7 @@ async function runJob(job: VariantJob): Promise<void> {
       outputPath,
       height: job.height,
       durationSeconds,
+      copyAudio: canCopyAudio(probed?.audio ?? null, job.height),
       onProgress: (percent) => {
         job.progress = percent;
       },

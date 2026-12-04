@@ -17,6 +17,8 @@ import {
   TRANSCODER_RECHECK_MS,
   TranscodeCancelledError,
   buildTranscodeArgs,
+  canCopyAudio,
+  variantAudioBitRate,
   isTranscoderAvailable,
   parseProgressMicroseconds,
   probeMedia,
@@ -64,6 +66,35 @@ describe("ffmpeg arguments", () => {
     expect(args).toEqual(expect.arrayContaining(["scale=-2:480", "libx264", "aac", "+faststart", "pipe:1"]));
     expect(args.slice(-3)).toEqual(["-f", "mp4", "/out/480p.job.incomplete"]);
     expect(args.join(" ")).toContain("-map 0:v:0 -map 0:a:0? -sn -dn");
+    expect(args.join(" ")).toContain("-c:a aac -b:a 96k -ac 2");
+  });
+
+  it("encodes less audio for the smaller tiers", () => {
+    expect([1080, 720, 480, 360].map(variantAudioBitRate)).toEqual([128_000, 128_000, 96_000, 64_000]);
+    expect(buildTranscodeArgs("/in/a.mp4", "/out/b", 720).join(" ")).toContain("-b:a 128k");
+    expect(buildTranscodeArgs("/in/a.mp4", "/out/b", 360).join(" ")).toContain("-b:a 64k");
+  });
+
+  it("copies the audio when asked to, without encoder options", () => {
+    const args = buildTranscodeArgs("/in/source.mp4", "/out/360p.job.incomplete", 360, true);
+    expect(args.join(" ")).toContain("-c:a copy -movflags +faststart");
+    expect(args).not.toContain("-b:a");
+    expect(args).not.toContain("-ac");
+  });
+
+  it("copies only AAC audio in mono or stereo at no more than the tier's bitrate", () => {
+    const aac = { codec: "aac", channels: 2, bitRate: 128_017 };
+    expect(canCopyAudio(aac, 720)).toBe(true);
+    expect(canCopyAudio(aac, 480)).toBe(false);
+    expect(canCopyAudio(aac, 360)).toBe(false);
+    expect(canCopyAudio({ ...aac, channels: 1, bitRate: 64_000 }, 360)).toBe(true);
+    expect(canCopyAudio({ ...aac, bitRate: 192_000 }, 1080)).toBe(false);
+    expect(canCopyAudio({ ...aac, channels: 6 }, 720)).toBe(false);
+    expect(canCopyAudio({ ...aac, codec: "opus" }, 720)).toBe(false);
+    // Unknown bitrate or layout: re-encode rather than guess.
+    expect(canCopyAudio({ ...aac, bitRate: null }, 720)).toBe(false);
+    expect(canCopyAudio({ ...aac, channels: null }, 720)).toBe(false);
+    expect(canCopyAudio(null, 720)).toBe(false);
   });
 
   it("reads output time from progress lines and turns it into a capped percentage", () => {
@@ -155,11 +186,15 @@ describe("runTranscode", () => {
 });
 
 describe("probing", () => {
-  it("reads duration and the first video stream", async () => {
+  it("reads duration and the first video and audio streams", async () => {
     vi.mocked(execFileSafe).mockResolvedValue({
       stdout: JSON.stringify({
         format: { duration: "600.5" },
-        streams: [{ codec_type: "audio", codec_name: "aac" }, { codec_type: "video", codec_name: "h264", width: 854, height: 480 }],
+        streams: [
+          { codec_type: "audio", codec_name: "aac", channels: 2, bit_rate: "127999" },
+          { codec_type: "video", codec_name: "h264", width: 854, height: 480 },
+          { codec_type: "audio", codec_name: "opus", channels: 6 },
+        ],
       }),
       stderr: "",
     });
@@ -168,6 +203,23 @@ describe("probing", () => {
       width: 854,
       height: 480,
       videoCodec: "h264",
+      audio: { codec: "aac", channels: 2, bitRate: 127_999 },
+    });
+  });
+
+  it("reports no audio for a silent file and an unknown bitrate as null", async () => {
+    vi.mocked(execFileSafe).mockResolvedValue({
+      stdout: JSON.stringify({ format: {}, streams: [{ codec_type: "video", codec_name: "h264", width: 640, height: 360 }] }),
+      stderr: "",
+    });
+    await expect(probeMedia("/v/silent.mp4")).resolves.toMatchObject({ audio: null });
+
+    vi.mocked(execFileSafe).mockResolvedValue({
+      stdout: JSON.stringify({ format: {}, streams: [{ codec_type: "audio", codec_name: "aac", channels: 2, bit_rate: "N/A" }] }),
+      stderr: "",
+    });
+    await expect(probeMedia("/v/source.mkv")).resolves.toMatchObject({
+      audio: { codec: "aac", channels: 2, bitRate: null },
     });
   });
 
