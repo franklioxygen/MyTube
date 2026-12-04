@@ -19,7 +19,9 @@ All media lives under `backend/uploads/`, split into three managed roots:
 | Subtitle | `uploads/subtitles/` | `/subtitles/...` |
 
 - Thumbnails and subtitles can optionally be **co-located in the video folder** (via the "move thumbnails/subtitles to video folder" settings). When enabled, they are written under `/videos/...` instead of their isolated roots.
-- `images-small/` holds an internal downscaled preview cache and mirrors the full-size thumbnail layout.
+- `images-small/` holds an internal downscaled preview cache and mirrors the full-size thumbnail layout. It can be ignored or excluded from media-server libraries.
+- `avatars/` holds channel/author artwork used by the app and the media-server export.
+- `cloud-thumbnail-cache/` is an internal cache for thumbnails of cloud-backed media.
 - `variants/` holds lower-quality copies made from the player's quality menu: `variants/<sha256 of the video id>/<height>p.mp4`, with one row each in the `video_variants` table. A transcode writes `<height>p.<job id>.incomplete` first and renames it when done. A variant is tied to the original it was made from (size, duration and dimensions), not to its path: renaming keeps it, while deleting the video, a redownload, a rescan that finds the file changed, or a cloud upload removes it. At startup and after a database restore, import or rollback, variants whose file is missing, whose video is gone or whose original changed are removed, along with files no row claims.
 - `backend/data/` holds internal state that supports concurrency and crash recovery:
   - `output-path-reservations/` — path reservation lock files (see §4)

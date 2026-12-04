@@ -59,6 +59,9 @@ PORT=5551
 # Valid values: application | container | host
 # Default: container
 # MYTUBE_ADMIN_TRUST_LEVEL=container
+# Optional stable secret for Gesture Login (minimum 32 bytes).
+# When omitted, MyTube creates backend/data/gesture-login.pepper on first setup.
+# GESTURE_LOGIN_PEPPER=replace-with-at-least-32-random-bytes
 # Optional: yt-dlp JS runtime for YouTube challenge solving.
 # Default is "deno". On Alpine Linux (musl), set to "node" if Deno is unstable.
 # YT_DLP_JS_RUNTIME=node
@@ -220,11 +223,11 @@ npm run test:coverage # Run tests with coverage report
    - Test the connection to verify settings
    - Note: When enabled, videos will be automatically uploaded to cloud storage after download, and local files will be deleted
 
-7. **Configure Visitor User** (Optional):
+7. **Create Visitor Accounts** (Optional, requires login protection):
 
-   - Go to Settings → Security
-   - Enable "Visitor User" to allow read-only access
-   - Set a visitor password for the read-only role
+   - Go to Settings → Security & Access
+   - Create named, read-only visitor accounts. Creating, disabling, deleting and resetting the password of an account take effect immediately, without saving the rest of the settings form.
+   - Installations that used a single shared visitor password are migrated to a `visitor` account: sign in with username `visitor` and the same password. The old shared-password login endpoint still works but is deprecated.
 
 8. **Create RSS Feed Links** (Optional):
 

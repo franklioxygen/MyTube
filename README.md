@@ -37,27 +37,29 @@ Built using the [franklioxygen/agent-workflows](https://github.com/franklioxygen
 ## Features
 
 - **Video Downloading**: Download YouTube, Bilibili, Twitch, MissAV and other yt-dlp-supported videos with a simple URL input.
+- **Parallel & Batch Downloads**: Queue many downloads, paste several URLs at once, and track their progress side by side.
 - **Video Upload**: Upload local video files directly to your library with automatic thumbnail generation.
+- **Subscriptions**: Follow YouTube, Bilibili and Twitch channels and playlists to download new videos automatically. Bilibili authors can be found and subscribed to from search.
 - **D Mode (In-Car Playback)**: Uses Canvas and WebCodecs instead of a standard media element, enabling video playback on compatible in-car entertainment screens that otherwise block ordinary players while the vehicle is moving. Intended for passengers—always follow local laws, and never watch or operate the screen while driving.
-- **TMDB Metadata Scraping**: Automatically scrape movie and TV show metadata (title, description, poster, director, year, rating) from TMDB based on filename. Supports localized content matching your site language.
-- **Parallel Downloads**: Queue multiple downloads and track their progress simultaneously.
-- **Batch Download**: Add multiple video URLs at once to the download queue.
-- **Cloud Storage Integration**: Automatically upload videos and thumbnails to cloud storage (OpenList/Alist) after download.
-- **Media Integrity Check** (admin): Find videos already in your library whose files are missing, truncated or unreadable, under **Settings → Library & Storage**. It only reports; each finding links to the video and, where a re-download is recommended, offers **Download Again**.
-- **Auto Subtitles**: Automatically download YouTube / Bilibili default language subtitles.
-- **Live Audio Translation** (admin, optional): Stream the playing video's audio to Google Gemini Live Translation and play translated speech with live subtitles in the player's subtitle menu. Configure it under **Settings → Basic → Video Playback** (enable, Gemini API key, model, source/target language). The key is stored server-side and never sent to the browser. **Privacy:** while live translation is active, the video's audio is streamed to Google's Gemini API; transcripts are not persisted or logged. Requires an admin account when login is enabled and a same-origin (non-cross-origin) audio source.
-- **Subscriptions**: Manage YouTube, Bilibili and Twitch channel subscriptions to automatically download new content.
+- **Quality Selector**: Admins can make lower-quality MP4 copies of a video from the player's **Quality** menu for slow connections; viewers switch between them while watching. The original file is never changed.
+- **SponsorBlock**: Skip sponsor reads, intros, like-and-subscribe reminders and other marked segments during playback, automatically or with a skip button. YouTube videos use SponsorBlock and Bilibili videos use BilibiliSponsorBlock. Turn it on under **Settings → Video Playback**.
+- **Danmaku**: Show Bilibili danmaku (bullet comments) over the player, with display area, opacity, text size, speed and offset controls. Tracks are fetched after download or imported from a Bilibili XML file.
+- **Subtitles**: Automatically download YouTube / Bilibili default language subtitles.
+- **Live Audio Translation** (admin, optional): Translated speech and live subtitles for the playing video through Google Gemini Live Translation, set up under **Settings → Video Playback**. While it is on, the video's audio is streamed to Google's Gemini API; the API key stays on the server.
 - **Keyboard Shortcuts**: YouTube-style player shortcuts — play/pause, seeking, volume, speed, captions, fullscreen, cinema mode, frame stepping, and Up Next navigation. See [Keyboard Shortcuts](documents/en/keyboard-shortcuts.md).
+- **Tags & Collections**: Tag videos and add them to collections one at a time or in bulk. Tags reported by the video source are offered as suggestions, and tag aliases map them onto your own tags.
+- **TMDB Metadata**: With a TMDB API key set in settings, scrape movie and TV metadata (title, description, poster, director, year, rating) for local files, matched from the filename and localized to your site language.
+- **Media Integrity Check** (admin): Find library videos whose files are missing, truncated or unreadable under **Settings → Library & Storage**, and download them again from the report.
+- **Cloud Storage Integration**: Automatically upload videos and thumbnails to cloud storage (OpenList/Alist) after download.
 - **RSS Feeds**: Create private RSS links for external feed readers with per-link filters for channels, authors, tags, sources, recent videos, and item limits.
 - **Multi-instance Library**: Connect several MyTube servers with access keys, then browse and play all of their videos from one. Configure it under **Settings → Integrations & Advanced**. See [Multi-instance Library](documents/en/multi-instance-library.md).
-- **Login Protection & Visitor Access**: Secure your application with password login, optional passkeys (WebAuthn), and an admin-only 3×3 Gesture Login, while named read-only visitor accounts allow safe sharing. Gesture failures are shared across devices; one or two expire 12 hours after the latest failure, while three lock gesture access until one successful admin password login.
+- **Login Protection & Visitor Access**: Password login, optional passkeys (WebAuthn) and an admin-only 3×3 Gesture Login, plus named read-only visitor accounts for safe sharing.
 - **Internationalization**: Support for multiple languages including English, Chinese, Spanish, French, German, Japanese, Korean, Arabic, Portuguese, and Russian.
 - **Cookie Management**: Support for uploading `cookies.txt` to enable downloading of age-restricted or premium content.
-- **yt-dlp Configuration**: Customize global `yt-dlp` arguments, network proxy, and other advanced settings via settings page.
-- **TMDB Integration**: Configure your TMDB API key in settings to enable automatic metadata scraping for local video files. The scraper intelligently parses filenames to extract titles and matches them with TMDB database.
+- **yt-dlp Configuration**: Customize global `yt-dlp` arguments, network proxy, and other advanced settings, and check or update the installed yt-dlp version under **Settings → Downloads & Files**.
 - **Cloudflare Tunnel Integration**: Built-in Cloudflare Tunnel support to easily expose your local MyTube instance to the internet without port forwarding.
 - **Task Hooks**: Execute custom shell scripts at various stages of a download task (start, success, fail, cancel) for integration and automation. See [Task Hooks Guide](documents/en/hooks-guide.md).
-- **Telegram Notifications**: Receive instant notifications via Telegram bot when a download task succeeds or fails.
+- **Telegram Bot**: Get notified when a download succeeds or fails, and optionally queue downloads by sending links to the bot.
 - **Browser Extension**: A Chrome extension to download videos directly from your browser. Supports all yt-dlp supported sites.
 
 ## Browser Extension
@@ -80,36 +82,13 @@ For installation and usage instructions, please refer to [Browser Extension](doc
 
 For a detailed breakdown of the project structure, please refer to [Directory Structure](documents/en/directory-structure.md).
 
-### Runtime Storage Layout
-
-By default, media and caches live under `backend/uploads/`:
-
-| Folder | Purpose |
-|---|---|
-| `videos/` | Downloaded video files and, when enabled, full-size thumbnails/subtitles/TV companion files stored next to videos. |
-| `images/` | Full-size thumbnails when thumbnail storage is set to the isolated images folder. |
-| `images-small/` | Internal downscaled preview cache for the UI. It mirrors the full-size thumbnail folder layout and can be ignored or excluded from media-server libraries. |
-| `subtitles/` | Subtitle files when subtitle storage is set to the isolated subtitles folder. |
-| `avatars/` | Channel/avatar artwork used by the app and media-server export. |
-| `cloud-thumbnail-cache/` | Internal cache for thumbnails fetched from cloud-backed media. |
-
-For how storage locations and filenames are decided — stable media identity, legacy vs. template naming, author-folder organization, collision-safe path allocation, and the no-overwrite publication model — please refer to [Media Storage & Filename Naming](documents/en/media-storage-and-naming.md).
+Media lives under `backend/uploads/` and app data under `backend/data/` by default. For the folder layout and how storage locations and filenames are decided — stable media identity, legacy vs. template naming, author-folder organization, collision-safe path allocation, and the no-overwrite publication model — please refer to [Media Storage & Filename Naming](documents/en/media-storage-and-naming.md).
 
 ## Getting Started
 
 **Requirements:** Node.js **22.22+, 23.x, 24.x, 25.x, or 26.x** and npm v9+. The backend depends on `better-sqlite3`; unsupported Node versions fail during `npm install` (often with misleading `node-gyp` / Visual Studio errors on Windows). Docker images ship with Node 22.
 
-For installation and setup instructions, please refer to [Getting Started](documents/en/getting-started.md).
-
-## Visitor Accounts
-
-When login protection is enabled, admins can create named visitor accounts under **Settings -> Security**. Visitor accounts are read-only, and account changes such as create, disable, delete, and password reset apply immediately without saving the broader settings form.
-
-Existing installations with a shared visitor password are migrated automatically to a `visitor` account. Users who had the shared password can sign in with username `visitor` and the same password. The legacy shared-password login endpoint remains for compatibility and is deprecated.
-
-## Deployment Security Model
-
-For the three-tier admin trust and deployment security model, please refer to [Deployment Security Model](documents/en/deployment-security-model.md).
+For installation, environment variables, and database setup, please refer to [Getting Started](documents/en/getting-started.md).
 
 ## API Endpoints
 
@@ -117,78 +96,8 @@ For a list of available API endpoints, please refer to [API Endpoints](documents
 
 ## Technology Stack
 
-### Backend
-
-- **Runtime**: Node.js 22.22+ or 23.x–26.x with TypeScript
-- **Framework**: Express.js
-- **Database**: SQLite with Drizzle ORM
-- **Testing**: Vitest
-- **Architecture**: Layered architecture (Routes → Controllers → Services → Database)
-
-### Frontend
-
-- **Framework**: React 19 with TypeScript
-- **Build Tool**: Vite
-- **UI Library**: Material-UI (MUI)
-- **State Management**: React Context API
-- **Routing**: React Router v7
-- **HTTP Client**: Axios with React Query
-
-### Key Architectural Features
-
-- **Modular Storage Service**: Split into focused modules for maintainability
-- **Downloader Pattern**: Abstract base class for platform-specific implementations
-- **Database Migrations**: Automatic schema updates using Drizzle Kit
-- **Download Queue Management**: Concurrent downloads with queue support
-- **Video Download Tracking**: Prevents duplicate downloads across sessions
-
-## Environment Variables
-
-The application uses environment variables for configuration.
-
-### Frontend (`frontend/.env`)
-
-```env
-VITE_API_URL=/api
-VITE_BACKEND_URL=
-```
-
-### Backend (`backend/.env`)
-
-```env
-PORT=5551
-# Optional stable secret for Gesture Login (minimum 32 bytes).
-# When omitted, MyTube creates backend/data/gesture-login.pepper on first setup.
-# GESTURE_LOGIN_PEPPER=replace-with-at-least-32-random-bytes
-# Optional: declare the admin trust boundary for this deployment.
-# Valid values: application | container | host
-# Default: container
-# MYTUBE_ADMIN_TRUST_LEVEL=container
-```
-
-Data and uploads are stored under `backend/data` and `backend/uploads` by default (relative to the backend working directory).
-
-Copy `backend/.env.example` to `backend/.env` and adjust as needed. The frontend ships with `frontend/.env`; use `frontend/.env.local` to override defaults.
-
-## Database
-
-MyTube uses **SQLite** with **Drizzle ORM** for data persistence. The database is automatically created and migrated on first startup:
-
-- **Location**: `backend/data/mytube.db`
-- **Migrations**: Automatically run on server startup
-- **Schema**: Managed through Drizzle Kit migrations
-- **Legacy Support**: Migration tools available to convert from JSON-based storage
-
-Key database tables:
-
-- `videos`: Video metadata and file paths
-- `collections`: Video collections/playlists
-- `subscriptions`: Channel/creator subscriptions
-- `rss_tokens`: Private RSS feed links, filters, access status, and access counters
-- `downloads`: Active download queue
-- `download_history`: Completed download history
-- `video_downloads`: Tracks downloaded videos to prevent duplicates
-- `settings`: Application configuration
+- **Backend**: Node.js and TypeScript, Express 5, SQLite with Drizzle ORM (migrations run on startup), Vitest
+- **Frontend**: React 19 and TypeScript, Vite, Material-UI, React Router 8, React Query with Axios
 
 ## Contributing
 

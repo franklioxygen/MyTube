@@ -59,6 +59,9 @@ PORT=5551
 # 可选值：application | container | host
 # 默认值：container
 # MYTUBE_ADMIN_TRUST_LEVEL=container
+# 可选：手势登录使用的固定密钥（至少 32 字节）。
+# 未设置时，MyTube 会在首次设置时创建 backend/data/gesture-login.pepper。
+# GESTURE_LOGIN_PEPPER=请替换为至少32字节的随机值
 # 可选：yt-dlp 在 YouTube 挑战处理时使用的 JS 运行时。
 # 默认是 "deno"。在 Alpine Linux（musl）上若 Deno 不稳定，请改为 "node"。
 # YT_DLP_JS_RUNTIME=node
@@ -220,11 +223,11 @@ npm run test:coverage # 运行测试并生成覆盖率报告
    - 测试连接以验证设置
    - 注意：启用后，视频将在下载后自动上传到云存储，本地文件将被删除
 
-7. **配置访客用户** (可选):
+7. **创建访客账户** (可选，需启用登录保护):
 
-   - 转到设置 → 安全
-   - 启用“访客用户”以获得只读访问
-   - 为访客角色设置登录密码
+   - 转到设置 → 安全与访问
+   - 创建具名的只读访客账户。创建、禁用、删除账户和重置密码会立即生效，无需保存整个设置表单。
+   - 原先使用共享访客密码的安装会自动迁移为 `visitor` 账户：使用用户名 `visitor` 和原密码登录。旧的共享密码登录端点仍可使用，但已废弃。
 
 8. **创建 RSS 订阅链接** (可选):
 
