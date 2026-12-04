@@ -46,9 +46,12 @@ describe('useVideoVariants', () => {
         api.post.mockReturnValue(new Promise((resolve) => (respond = resolve)));
         const { queryClient, result, rerender } = renderForVideo('a');
 
-        act(() => result.current.cancelJob.mutate(720));
+        // The page moves on before the request even goes out (a paused, offline mutation).
+        act(() => {
+            result.current.cancelJob.mutate({ videoId: 'a', height: 720 });
+            rerender({ videoId: 'b' });
+        });
         await waitFor(() => expect(api.post).toHaveBeenCalledWith('/videos/a/variants/jobs/720/cancel'));
-        rerender({ videoId: 'b' });
         const fromA = withJobs(['failed']);
         await act(async () => respond({ data: fromA }));
 

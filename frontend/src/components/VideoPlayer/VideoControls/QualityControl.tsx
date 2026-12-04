@@ -52,6 +52,25 @@ const useFullscreenElement = () =>
 const isActiveJob = (job: VideoVariantJob) => job.status === 'queued' || job.status === 'running';
 
 /**
+ * The menu's arrow keys move between rows and Tab closes it, so a row's own
+ * button (delete, cancel) is reached with Right and left with Left. Up and
+ * Down from the button carry on from its row.
+ */
+const focusRowButton = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.key !== 'ArrowRight' || event.target !== event.currentTarget) return;
+    const button = event.currentTarget.querySelector<HTMLElement>('button');
+    if (!button) return;
+    event.preventDefault();
+    button.focus();
+};
+
+const leaveRowButton = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (!['ArrowLeft', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    event.currentTarget.closest<HTMLElement>('[role="menuitem"]')?.focus();
+    if (event.key === 'ArrowLeft') event.preventDefault();
+};
+
+/**
  * The player's quality menu: the files that exist, then (for admins) the
  * lower qualities that can be transcoded, with their progress.
  */
@@ -113,21 +132,21 @@ const QualityControl: React.FC<QualityControlProps> = ({
     };
 
     const startGenerating = (height: number) => {
-        generate.mutate(height, {
+        generate.mutate({ videoId, height }, {
             onError: (error) => showSnackbar(requestFailedMessage(error, height), 'error'),
         });
     };
 
     const handleDelete = (event: React.MouseEvent, variantId: string, height: number) => {
         event.stopPropagation();
-        deleteVariant.mutate(variantId, {
+        deleteVariant.mutate({ videoId, variantId }, {
             onError: () => showSnackbar(t('qualityDeleteFailed', { quality: qualityLabel(height) }), 'error'),
         });
     };
 
     const handleCancel = (event: React.MouseEvent, height: number) => {
         event.stopPropagation();
-        cancelJob.mutate(height, {
+        cancelJob.mutate({ videoId, height }, {
             onError: () => showSnackbar(t('qualityCancelFailed', { quality: qualityLabel(height) }), 'error'),
         });
     };
@@ -165,6 +184,7 @@ const QualityControl: React.FC<QualityControlProps> = ({
                             key={file.id ?? 'original'}
                             selected={selected}
                             onClick={() => handleSelect(file.id)}
+                            onKeyDown={focusRowButton}
                         >
                             <Box sx={{ width: 24, display: 'flex', flexShrink: 0 }}>
                                 {selected && <Check fontSize="small" />}
@@ -182,6 +202,7 @@ const QualityControl: React.FC<QualityControlProps> = ({
                                         edge="end"
                                         aria-label={`${t('qualityDeleteVariant')} ${fileLabel(file.height)}`}
                                         onClick={(event) => handleDelete(event, file.id as string, file.height ?? 0)}
+                                        onKeyDown={leaveRowButton}
                                         sx={{ ml: 1 }}
                                     >
                                         <DeleteOutline fontSize="small" />
@@ -207,7 +228,12 @@ const QualityControl: React.FC<QualityControlProps> = ({
                     const label = qualityLabel(height);
                     if (job && isActiveJob(job)) {
                         return (
-                            <MenuItem key={height} onClick={(event) => event.stopPropagation()} disableRipple>
+                            <MenuItem
+                                key={height}
+                                onClick={(event) => event.stopPropagation()}
+                                onKeyDown={focusRowButton}
+                                disableRipple
+                            >
                                 <Box sx={{ width: 24, flexShrink: 0 }} />
                                 <Typography variant="body2" sx={{ fontWeight: 600, minWidth: 56 }}>{label}</Typography>
                                 <Typography variant="body2" color="text.secondary" sx={{ flexGrow: 1, ml: 1 }}>
@@ -221,6 +247,7 @@ const QualityControl: React.FC<QualityControlProps> = ({
                                         edge="end"
                                         aria-label={`${t('qualityCancelGeneration')} ${label}`}
                                         onClick={(event) => handleCancel(event, height)}
+                                        onKeyDown={leaveRowButton}
                                         sx={{ ml: 1 }}
                                     >
                                         <Close fontSize="small" />

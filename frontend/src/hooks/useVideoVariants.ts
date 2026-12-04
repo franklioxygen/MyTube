@@ -8,6 +8,8 @@ const QUEUED_POLL_MS = 10_000;
 
 export const videoVariantsQueryKey = (videoId: string | undefined) => ['videoVariants', videoId] as const;
 
+type ForVideo<T = object> = T & { videoId: string };
+
 const variantsPath = (videoId: string) => `/videos/${encodeURIComponent(videoId)}/variants`;
 
 /** The reason code a variant request was refused with, if the server sent one. */
@@ -43,33 +45,33 @@ export function useVideoVariants(videoId: string | undefined, enabled = true) {
     });
 
     const refresh = () => queryClient.invalidateQueries({ queryKey });
-    // The page can move to another video while a request is out: its response
-    // belongs in the list of the video it was sent for.
-    const rememberVideo = () => ({ queryKey });
-    const replace = (data: VideoVariantsResponse, _variables: unknown, sent: { queryKey: typeof queryKey }) =>
-        queryClient.setQueryData(sent.queryKey, data);
+
+    // Each request names its video: the page can move to another one while a
+    // request waits (offline, or just slow), and both the request and its
+    // response belong to the video it was made for.
+    const refreshVideo = ({ videoId: id }: ForVideo) =>
+        queryClient.invalidateQueries({ queryKey: videoVariantsQueryKey(id) });
+    const replace = (data: VideoVariantsResponse, { videoId: id }: ForVideo) =>
+        queryClient.setQueryData(videoVariantsQueryKey(id), data);
 
     const generate = useMutation({
-        mutationFn: async (height: number) => {
-            await api.post(variantsPath(videoId!), { height });
+        mutationFn: async ({ videoId: id, height }: ForVideo<{ height: number }>) => {
+            await api.post(variantsPath(id), { height });
         },
-        onSettled: refresh,
+        onSettled: (_data, _error, variables) => refreshVideo(variables),
     });
 
     const cancelJob = useMutation({
-        mutationFn: async (height: number) =>
-            (await api.post<VideoVariantsResponse>(`${variantsPath(videoId!)}/jobs/${height}/cancel`)).data,
-        onMutate: rememberVideo,
+        mutationFn: async ({ videoId: id, height }: ForVideo<{ height: number }>) =>
+            (await api.post<VideoVariantsResponse>(`${variantsPath(id)}/jobs/${height}/cancel`)).data,
         onSuccess: replace,
     });
 
     const deleteVariant = useMutation({
-        mutationFn: async (variantId: string) =>
-            (await api.delete<VideoVariantsResponse>(`${variantsPath(videoId!)}/${encodeURIComponent(variantId)}`)).data,
-        onMutate: rememberVideo,
+        mutationFn: async ({ videoId: id, variantId }: ForVideo<{ variantId: string }>) =>
+            (await api.delete<VideoVariantsResponse>(`${variantsPath(id)}/${encodeURIComponent(variantId)}`)).data,
         onSuccess: replace,
-        onError: (_error, _variantId, sent) =>
-            queryClient.invalidateQueries({ queryKey: sent?.queryKey ?? queryKey }),
+        onError: (_error, variables) => refreshVideo(variables),
     });
 
     return { query, generate, cancelJob, deleteVariant, refresh };

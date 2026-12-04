@@ -473,9 +473,27 @@ describe("variant jobs", () => {
     expect(db.select().from(videoVariants).all()).toEqual([]);
   });
 
+  it("checks the output's length against the original file, not the stored metadata", async () => {
+    // The site said 600s; the file is 300.5s, and so is its transcode.
+    const owner = saveVideo("metadata-off");
+    const fakeProbe = vi.mocked(probeMedia).getMockImplementation()!;
+    vi.mocked(probeMedia).mockImplementation(async (filePath) => ({ ...(await fakeProbe(filePath)), durationSeconds: 300.5 }));
+    await requestVariant(owner, 480);
+    await untilTranscodes(1);
+    pending[0].finish();
+    await waitForVariantJobsIdle();
+
+    expect(getVariantJobs(owner.id)).toEqual([]);
+    expect(listPlayableVariants(video(owner.id)).map((variant) => variant.height)).toEqual([480]);
+  });
+
   it("rejects an output of the wrong length and keeps the failure for a retry", async () => {
     const owner = saveVideo("bad-output");
-    vi.mocked(probeMedia).mockResolvedValue({ durationSeconds: 300, width: 854, height: 480, videoCodec: "h264", audio: null });
+    const fakeProbe = vi.mocked(probeMedia).getMockImplementation()!;
+    vi.mocked(probeMedia).mockImplementation(async (filePath) => ({
+      ...(await fakeProbe(filePath)),
+      durationSeconds: filePath.endsWith(".incomplete") ? 300 : 600,
+    }));
     await requestVariant(owner, 480);
     await untilTranscodes(1);
     pending[0].finish();
@@ -572,6 +590,20 @@ describe("reconcileVariants", () => {
     expect(fs.existsSync(path.join(paths.VARIANTS_DIR, "stray.txt"))).toBe(false);
     expect(fs.readdirSync(variantDirectory(running.id))).toEqual([activeFile]);
     expect(fs.readFileSync(outside, "utf8")).toBe("library");
+  });
+
+  it("removes a symlinked video folder itself and never deletes through it", () => {
+    const owner = saveVideo("linked");
+    const row = plantVariant(owner, 480, "1:1:1x1");
+    const outside = path.join(paths.UPLOADS_DIR, "elsewhere");
+    fs.moveSync(variantDirectory(owner.id), outside);
+    fs.symlinkSync(outside, variantDirectory(owner.id));
+
+    reconcileVariants();
+
+    expect(fs.readFileSync(path.join(outside, row.fileName), "utf8")).toBe("variant 480");
+    expect(() => fs.lstatSync(variantDirectory(owner.id))).toThrow(/ENOENT/);
+    expect(db.select().from(videoVariants).all()).toEqual([]);
   });
 
   it("removes variants whose video no longer exists", () => {

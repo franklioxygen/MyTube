@@ -344,6 +344,9 @@ async function runJob(job: VariantJob): Promise<void> {
       throw new Error("The original is no taller than this quality");
     }
     const durationSeconds = storedDuration ?? probed?.durationSeconds ?? null;
+    // The output is checked against the file itself when it could be probed:
+    // a stored duration from the site's metadata can be off by seconds.
+    const expectedDuration = probed?.durationSeconds ?? durationSeconds;
 
     // Checked again now, not only when queued: jobs ahead of this one may
     // have used the space since.
@@ -373,9 +376,9 @@ async function runJob(job: VariantJob): Promise<void> {
       throw new Error(`The output is ${output.height ?? "unknown"}p, expected ${job.height}p`);
     }
     if (
-      durationSeconds !== null &&
+      expectedDuration !== null &&
       (output.durationSeconds === null ||
-        Math.abs(output.durationSeconds - durationSeconds) > OUTPUT_DURATION_TOLERANCE_SECONDS)
+        Math.abs(output.durationSeconds - expectedDuration) > OUTPUT_DURATION_TOLERANCE_SECONDS)
     ) {
       throw new Error("The output's duration does not match the original");
     }

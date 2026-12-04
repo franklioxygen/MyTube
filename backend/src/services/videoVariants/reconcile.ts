@@ -52,6 +52,21 @@ function entrySize(target: string): number {
 export function reconcileVariants(): VariantReconcileResult {
   const result: VariantReconcileResult = { removedRows: 0, removedFiles: 0, removedBytes: 0 };
   const keep = new Map<string, Set<string>>();
+  const hasFolder = pathExistsSafeSync(VARIANTS_DIR, VARIANTS_DIR);
+
+  // Anything at the top that is not a real folder goes first, before any row
+  // is looked at: a row's file is reached through its video's folder, and a
+  // symlink there would lead the cleanup below outside VARIANTS_DIR. lstat,
+  // like a Dirent: a symlink is removed, never followed.
+  if (hasFolder) {
+    for (const directoryName of readdirSafeSync(VARIANTS_DIR, VARIANTS_DIR)) {
+      const entryPath = resolveSafeChildPath(VARIANTS_DIR, directoryName);
+      if (lstatSafeSync(entryPath, VARIANTS_DIR).isDirectory()) continue;
+      result.removedBytes += entrySize(entryPath);
+      fs.removeSync(entryPath);
+      result.removedFiles += 1;
+    }
+  }
 
   for (const row of getAllVariantRows()) {
     const video = getVideoById(row.videoId);
@@ -76,16 +91,9 @@ export function reconcileVariants(): VariantReconcileResult {
     keep.get(directory)!.add(row.fileName);
   }
 
-  if (pathExistsSafeSync(VARIANTS_DIR, VARIANTS_DIR)) {
+  if (hasFolder) {
     for (const directoryName of readdirSafeSync(VARIANTS_DIR, VARIANTS_DIR)) {
       const entryPath = resolveSafeChildPath(VARIANTS_DIR, directoryName);
-      // lstat, like a Dirent: a symlink is removed, never followed.
-      if (!lstatSafeSync(entryPath, VARIANTS_DIR).isDirectory()) {
-        result.removedBytes += entrySize(entryPath);
-        fs.removeSync(entryPath);
-        result.removedFiles += 1;
-        continue;
-      }
       const kept = keep.get(directoryName);
       for (const name of readdirSafeSync(entryPath, VARIANTS_DIR)) {
         if (kept?.has(name) || isActiveVariantJobFile(directoryName, name)) continue;

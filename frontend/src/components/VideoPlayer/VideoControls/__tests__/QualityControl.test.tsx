@@ -119,7 +119,7 @@ describe('QualityControl', () => {
         expect(dialog).toHaveTextContent('qualityGenerateEstimate(200 MB)');
         expect(dialog).toHaveTextContent('qualityGenerateDuration(42:00)');
         fireEvent.click(within(dialog).getByRole('button', { name: 'qualityGenerateConfirm' }));
-        expect(mutations.generate.mutate).toHaveBeenCalledWith(720, expect.any(Object));
+        expect(mutations.generate.mutate).toHaveBeenCalledWith({ videoId: 'film', height: 720 }, expect.any(Object));
     });
 
     it('will not confirm a transcode the disk has no room for', () => {
@@ -145,13 +145,34 @@ describe('QualityControl', () => {
 
         expect(screen.getByText('qualityGenerating(42)')).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'qualityCancelGeneration 720P' }));
-        expect(mutations.cancelJob.mutate).toHaveBeenCalledWith(720, expect.any(Object));
+        expect(mutations.cancelJob.mutate).toHaveBeenCalledWith({ videoId: 'film', height: 720 }, expect.any(Object));
         mutations.cancelJob.mutate.mock.calls[0][1].onError(new Error('offline'));
         expect(showSnackbar).toHaveBeenCalledWith('qualityCancelFailed(720P)', 'error');
 
         fireEvent.click(screen.getByText('qualityGenerateFailed · qualityRetry').closest('li')!);
-        expect(mutations.generate.mutate).toHaveBeenCalledWith(360, expect.any(Object));
+        expect(mutations.generate.mutate).toHaveBeenCalledWith({ videoId: 'film', height: 360 }, expect.any(Object));
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('reaches a row\'s delete and cancel buttons from the keyboard', () => {
+        renderControl(adminList({ jobs: [{ height: 720, status: 'running', progress: 42, error: null }] }));
+        openMenu();
+        const row = screen.getByRole('menuitem', { name: /^480P/ });
+        const jobRow = screen.getByRole('menuitem', { name: /qualityGenerating\(42\)/ });
+
+        row.focus();
+        fireEvent.keyDown(row, { key: 'ArrowRight' });
+        const deleteButton = screen.getByRole('button', { name: 'qualityDeleteVariant 480P' });
+        expect(deleteButton).toHaveFocus();
+        fireEvent.keyDown(deleteButton, { key: 'ArrowLeft' });
+        expect(row).toHaveFocus();
+
+        // Down from the button moves on from its row, as from the row itself.
+        fireEvent.keyDown(row, { key: 'ArrowRight' });
+        fireEvent.keyDown(deleteButton, { key: 'ArrowDown' });
+        expect(jobRow).toHaveFocus();
+        fireEvent.keyDown(jobRow, { key: 'ArrowRight' });
+        expect(screen.getByRole('button', { name: 'qualityCancelGeneration 720P' })).toHaveFocus();
     });
 
     it('lets admins delete a variant but never the original', () => {
@@ -159,7 +180,7 @@ describe('QualityControl', () => {
         openMenu();
         expect(screen.getAllByRole('button', { name: /qualityDeleteVariant/ })).toHaveLength(1);
         fireEvent.click(screen.getByRole('button', { name: 'qualityDeleteVariant 480P' }));
-        expect(mutations.deleteVariant.mutate).toHaveBeenCalledWith('v480', expect.any(Object));
+        expect(mutations.deleteVariant.mutate).toHaveBeenCalledWith({ videoId: 'film', variantId: 'v480' }, expect.any(Object));
     });
 
     it('greys the lower qualities out with the reason when transcoding cannot run', () => {
