@@ -86,6 +86,7 @@ const AuthorVideosHeader: React.FC<AuthorVideosHeaderProps> = ({
 
                 <Avatar
                     src={avatarUrl || undefined}
+                    alt=""
                     sx={[authorAvatarFallbackSx, {
                         display: { xs: 'none', md: 'flex' },
                         width: 56,
@@ -114,6 +115,7 @@ const AuthorVideosHeader: React.FC<AuthorVideosHeaderProps> = ({
                             <Avatar
                                 component="span"
                                 src={avatarUrl || undefined}
+                                alt=""
                                 aria-hidden
                                 sx={[authorAvatarFallbackSx, {
                                     display: { xs: 'inline-flex', md: 'none' },

@@ -63,10 +63,22 @@ ESCAPED_DEFAULT_BACKEND_URL=$(echo $DEFAULT_BACKEND_URL | sed 's/\//\\\//g')
 ESCAPED_BACKEND_URL=$(echo $DOCKER_BACKEND_URL | sed 's/\//\\\//g')
 
 echo "Replacing $DEFAULT_API_URL with $DOCKER_API_URL in JavaScript files..."
-find /usr/share/nginx/html -type f -name "*.js" -exec sed -i "s/$ESCAPED_DEFAULT_API_URL/$ESCAPED_API_URL/g" {} \;
-
 echo "Replacing $DEFAULT_BACKEND_URL with $DOCKER_BACKEND_URL in JavaScript files..."
-find /usr/share/nginx/html -type f -name "*.js" -exec sed -i "s/$ESCAPED_DEFAULT_BACKEND_URL/$ESCAPED_BACKEND_URL/g" {} \;
+# The build leaves a .br and a .gz beside each script and nginx sends those in
+# place of the script, so a copy made before the substitution would go on
+# serving the build-time URL. Every script the substitution touches gets its
+# copies made again. The API URL starts with the backend URL, so looking for
+# the backend URL finds both.
+find /usr/share/nginx/html -type f -name "*.js" -exec grep -lF "$DEFAULT_BACKEND_URL" {} + | while IFS= read -r file; do
+  sed -i -e "s/$ESCAPED_DEFAULT_API_URL/$ESCAPED_API_URL/g" -e "s/$ESCAPED_DEFAULT_BACKEND_URL/$ESCAPED_BACKEND_URL/g" "$file"
+  if [ -f "$file.gz" ]; then
+    gzip -9 -c "$file" > "$file.gz"
+  fi
+  if [ -f "$file.br" ]; then
+    # Without a fresh copy nginx falls back to the .gz, which is correct.
+    brotli -q 11 -f -o "$file.br" "$file" || rm -f "$file.br"
+  fi
+done
 
 echo "Environment variable substitution completed."
 

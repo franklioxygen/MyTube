@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { useQuery } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api, ensureCsrfToken } from '../../utils/apiClient';
 import { getWebAuthnErrorTranslationKey } from '../../utils/translations';
@@ -99,6 +100,8 @@ const getOrCreateMutationMock = (key: string, callbacks: { onSuccess?: (...args:
 const mockQueryClient = {
     invalidateQueries: vi.fn(),
     setQueryData: vi.fn(),
+    getQueryData: vi.fn(),
+    getQueryState: vi.fn(),
 };
 
 // Track mutation call order so we can assign keys
@@ -508,6 +511,68 @@ describe('LoginPage', () => {
             // Password field should NOT be shown
             expect(screen.queryByLabelText('password')).not.toBeInTheDocument();
         });
+    });
+
+    describe('first paint', () => {
+        const healthCheckOptions = () =>
+            vi.mocked(useQuery).mock.calls
+                .map(([options]) => options as unknown as {
+                    queryKey: string[];
+                    initialData: () => unknown;
+                    initialDataUpdatedAt: () => number | undefined;
+                })
+                .find((options) => options.queryKey[0] === 'healthCheck')!;
+
+        it('starts from the answer the app already has instead of asking again', () => {
+            const probed = { loginRequired: true, passwordEnabled: true };
+            mockQueryClient.getQueryData.mockReturnValue(probed);
+            mockQueryClient.getQueryState.mockReturnValue({ dataUpdatedAt: 1234 });
+            setNormalState();
+            render(<LoginPage />);
+
+            const options = healthCheckOptions();
+            expect(options.initialData()).toBe(probed);
+            expect(options.initialDataUpdatedAt()).toBe(1234);
+            expect(mockQueryClient.getQueryData).toHaveBeenCalledWith(['authSettings']);
+        });
+
+        it('fetches as before when the app has no answer yet', () => {
+            mockQueryClient.getQueryData.mockReturnValue(undefined);
+            mockQueryClient.getQueryState.mockReturnValue(undefined);
+            setNormalState();
+            render(<LoginPage />);
+
+            const options = healthCheckOptions();
+            expect(options.initialData()).toBeUndefined();
+            expect(options.initialDataUpdatedAt()).toBeUndefined();
+        });
+
+        // The gesture grid sits above the password field, so showing the form
+        // first and the grid a moment later pushed the whole form down.
+        it.each(['gesture-login-status', 'passkeys-exists'])(
+            'holds the sign-in methods back while %s is still loading',
+            (pendingQuery) => {
+                setNormalState({ gestureStatus: GESTURE_AVAILABLE, passkeysExist: true });
+                const settled = queryResults[pendingQuery];
+                queryResults[pendingQuery] = { ...settled, data: undefined, isLoading: true };
+                const { container, rerender } = render(<LoginPage />);
+
+                expect(container.querySelector('#password')).toBeNull();
+                expect(gesturePanel()).toBeNull();
+                expect(screen.queryByText('loginWithPasskey')).toBeNull();
+                expect(screen.getByRole('progressbar')).toBeTruthy();
+                // The page frame is already up: only the methods wait.
+                expect(screen.getByText('MyTube')).toBeTruthy();
+
+                queryResults[pendingQuery] = settled;
+                rerender(<LoginPage />);
+
+                expect(container.querySelector('#password')).toBeTruthy();
+                expect(gesturePanel()).toBeTruthy();
+                expect(screen.getByText('loginWithPasskey')).toBeTruthy();
+                expect(screen.queryByRole('progressbar')).toBeNull();
+            }
+        );
     });
 
     describe('gesture login', () => {

@@ -1019,6 +1019,7 @@ export const de = {
   continue: "Weiter",
   expand: "Erweitern",
   collapse: "Einklappen",
+  toggleSidebar: "Seitenleiste ein- oder ausblenden",
 
 
   // Video Card

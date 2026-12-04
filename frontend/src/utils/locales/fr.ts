@@ -1015,6 +1015,7 @@ export const fr = {
   continue: "Continuer",
   expand: "Développer",
   collapse: "Réduire",
+  toggleSidebar: "Afficher ou masquer la barre latérale",
 
 
   // Video Card

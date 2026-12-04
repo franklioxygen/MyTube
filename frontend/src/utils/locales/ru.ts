@@ -1002,6 +1002,7 @@ export const ru = {
   continue: "Продолжить",
   expand: "Развернуть",
   collapse: "Свернуть",
+  toggleSidebar: "Показать или скрыть боковую панель",
 
 
   // Video Card

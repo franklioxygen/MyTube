@@ -998,6 +998,7 @@ export const ja = {
   continue: "続行",
   expand: "展開",
   collapse: "折りたたむ",
+  toggleSidebar: "サイドバーを切り替え",
 
 
   // Video Card

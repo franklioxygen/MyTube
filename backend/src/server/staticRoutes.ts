@@ -47,6 +47,97 @@ const IMAGE_MIME_TYPES = new Map([
 const getImageMimeType = (filePath: string): string | null =>
   IMAGE_MIME_TYPES.get(path.extname(filePath).toLowerCase()) ?? null;
 
+// Vite content-hashes every file under /assets, so a given URL never changes
+// what it serves and the browser can keep it without revalidating.
+const FRONTEND_ASSET_CACHE_OPTIONS = {
+  immutable: true,
+  maxAge: "1y",
+} as const;
+
+// The frontend build writes a .br and a .gz copy next to each of these
+// (frontend/vite.config.js). Brotli first: it is the smaller of the two.
+const PRECOMPRESSED_ASSET_EXTENSIONS = new Set([".css", ".js", ".svg"]);
+const PRECOMPRESSED_ENCODINGS = [
+  { encoding: "br", extension: ".br" },
+  { encoding: "gzip", extension: ".gz" },
+] as const;
+
+// Answers a frontend asset request with the copy the build compressed ahead
+// of time. Without it the backend sends the bundle as-is, about four times
+// the bytes, to every deployment that has no nginx in front of it.
+//
+// Each copy is looked up by express.static, with the encoding's extension
+// added to the request path, so this code never builds a file path from the
+// request itself.
+const servePrecompressedFrontendAsset = (
+  assetsDir: string,
+): express.RequestHandler => {
+  const copies = PRECOMPRESSED_ENCODINGS.map(({ encoding, extension }) => ({
+    encoding,
+    extension,
+    serve: express.static(assetsDir, {
+      ...FRONTEND_ASSET_CACHE_OPTIONS,
+      index: false,
+      redirect: false,
+      // Called only once the copy is found, so a miss leaves the response
+      // untouched for the next handler.
+      setHeaders: (res: Response, filePath: string) => {
+        res.setHeader("Content-Encoding", encoding);
+        // Otherwise the type would come from the ".br" or ".gz" ending.
+        res.type(path.extname(filePath.slice(0, -extension.length)));
+      },
+    }),
+  }));
+
+  return (req, res, next) => {
+    const assetExtension = path.posix.extname(req.path).toLowerCase();
+    if (
+      (req.method !== "GET" && req.method !== "HEAD") ||
+      !PRECOMPRESSED_ASSET_EXTENSIONS.has(assetExtension)
+    ) {
+      next();
+      return;
+    }
+
+    res.vary("Accept-Encoding");
+    // A byte range addresses the original file, not the compressed copy.
+    if (req.headers.range !== undefined) {
+      next();
+      return;
+    }
+
+    const originalUrl = req.url;
+    const queryStart = originalUrl.indexOf("?");
+    const pathname =
+      queryStart === -1 ? originalUrl : originalUrl.slice(0, queryStart);
+    const query = queryStart === -1 ? "" : originalUrl.slice(queryStart);
+
+    const tryCopy = (index: number): void => {
+      const copy = copies[index];
+      if (!copy) {
+        next();
+        return;
+      }
+      if (!req.acceptsEncodings(copy.encoding)) {
+        tryCopy(index + 1);
+        return;
+      }
+
+      req.url = `${pathname}${copy.extension}${query}`;
+      copy.serve(req, res, (error?: unknown) => {
+        req.url = originalUrl;
+        if (error != null) {
+          next(error);
+          return;
+        }
+        tryCopy(index + 1);
+      });
+    };
+
+    tryCopy(0);
+  };
+};
+
 const isReservedBackendPath = (requestPath: string): boolean =>
   requestPath.startsWith("/api") ||
   requestPath.startsWith("/cloud") ||
@@ -247,7 +338,9 @@ export const registerStaticRoutes = (
 
   app.use(
     "/assets",
+    servePrecompressedFrontendAsset(safeFrontendAssetsDir),
     express.static(safeFrontendAssetsDir, {
+      ...FRONTEND_ASSET_CACHE_OPTIONS,
       fallthrough: false,
     })
   );

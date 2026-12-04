@@ -23,7 +23,8 @@ COPY nginx.conf /etc/nginx/conf.d/default.conf
 EXPOSE 5556
 
 # Add a script to replace environment variables at runtime
-RUN apk add --no-cache bash \
+# brotli: the entrypoint recompresses the scripts it rewrites
+RUN apk add --no-cache bash brotli \
     && touch /var/run/nginx.pid \
     && chown -R nginx:nginx /usr/share/nginx/html /etc/nginx/conf.d /var/cache/nginx /var/log/nginx \
     && chown nginx:nginx /var/run/nginx.pid

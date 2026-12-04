@@ -64,6 +64,7 @@ const VideoAuthorInfo: React.FC<VideoAuthorInfoProps> = ({
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Avatar 
                 src={avatarUrl || undefined}
+                alt=""
                 sx={[authorAvatarFallbackSx, {
                     mr: { xs: 1, sm: 2 },
                     cursor: 'pointer',

@@ -16,6 +16,12 @@ import { SnackbarProvider } from './contexts/SnackbarContext';
 import { ThemeContextProvider } from './contexts/ThemeContext';
 import { VideoProvider, useVideo } from './contexts/VideoContext';
 import { useSettings } from './hooks/useSettings';
+// Every other route is lazy. The two pages a visit can open on are not: the
+// library, and the login page in front of it. Behind lazy() their code was a
+// second round of downloads after the bundle, and React keeps a Suspense
+// fallback on screen for 300ms once shown, so they painted that much later.
+import Home from './pages/Home';
+import LoginPage from './pages/LoginPage';
 import { defaultQueryConfig } from './utils/queryConfig';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 import { viewportHeight } from './utils/viewportUnits';
@@ -32,12 +38,10 @@ const CollectionPage = lazyWithRetry(
     'collection-page',
 );
 const DownloadPage = lazyWithRetry(() => import('./pages/DownloadPage'), 'download-page');
-const Home = lazyWithRetry(() => import('./pages/Home'), 'home-page');
 const InstructionPage = lazyWithRetry(
     () => import('./pages/InstructionPage'),
     'instruction-page',
 );
-const LoginPage = lazyWithRetry(() => import('./pages/LoginPage'), 'login-page');
 const ManagePage = lazyWithRetry(() => import('./pages/ManagePage'), 'manage-page');
 const SearchPage = lazyWithRetry(() => import('./pages/SearchPage'), 'search-page');
 const SettingsPage = lazyWithRetry(() => import('./pages/SettingsPage'), 'settings-page');
@@ -104,21 +108,7 @@ function AppContent() {
                         <CircularProgress size={48} />
                     </Box>
                 ) : (
-                    <Suspense fallback={
-                        <Box
-                            sx={{
-                                display: 'flex',
-                                justifyContent: 'center',
-                                alignItems: 'center',
-                                minHeight: viewportHeight(),
-                                bgcolor: 'background.default'
-                            }}
-                        >
-                            <CircularProgress size={48} />
-                        </Box>
-                    }>
-                        <LoginPage />
-                    </Suspense>
+                    <LoginPage />
                 )
             ) : (
                 <Router>

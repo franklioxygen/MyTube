@@ -143,6 +143,7 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
                 >
                     <Button
                         onClick={onSidebarToggle}
+                        aria-label={t('toggleSidebar')}
                         variant="outlined"
                         sx={{
                             minWidth: 'auto',

@@ -953,6 +953,7 @@ export const zh = {
   continue: "继续",
   expand: "展开",
   collapse: "收起",
+  toggleSidebar: "切换侧边栏",
 
 
   // Video Card
