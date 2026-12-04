@@ -24,6 +24,7 @@ import VersionInfo from '../components/VersionInfo';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { api, ensureCsrfToken, getErrorMessage, getWaitTime, isAuthError, isRateLimitError } from '../utils/apiClient';
+import { authSettingsQueryOptions } from '../utils/settingsQueries';
 import { createTranslateOrFallback } from '../utils/translateOrFallback';
 import { getWebAuthnErrorTranslationKey } from '../utils/translations';
 import GesturePattern from '../components/Auth/GesturePattern';
@@ -62,6 +63,11 @@ const LoginPage: React.FC = () => {
     // This endpoint now includes visitor password info and other login-related settings
     const { data: statusData, isLoading: isCheckingConnection, isError: isConnectionError, refetch: retryConnection } = useQuery({
         queryKey: ['healthCheck'],
+        // The app asked the same endpoint a moment ago to decide to show this
+        // page. Starting from that answer skips a second request and the
+        // "checking connection" frame that waited on it.
+        initialData: () => queryClient.getQueryData(authSettingsQueryOptions.queryKey) ?? undefined,
+        initialDataUpdatedAt: () => queryClient.getQueryState(authSettingsQueryOptions.queryKey)?.dataUpdatedAt,
         queryFn: async () => {
             try {
                 const response = await api.get('/settings/password-enabled', { timeout: 5000 });
@@ -101,7 +107,7 @@ const LoginPage: React.FC = () => {
     const showVisitorTab = visitorUserEnabled && (!!passwordEnabledData?.hasVisitorUsers || !!passwordEnabledData?.isVisitorPasswordSet);
 
     // Check if passkeys exist
-    const { data: passkeysData } = useQuery({
+    const { data: passkeysData, isLoading: isCheckingPasskeys } = useQuery({
         queryKey: ['passkeys-exists'],
         queryFn: async () => {
             try {
@@ -131,7 +137,7 @@ const LoginPage: React.FC = () => {
 
     const passkeysExist = passkeysData?.exists || false;
 
-    const { data: gestureStatus } = useQuery<GestureLoginStatus>({
+    const { data: gestureStatus, isLoading: isCheckingGesture } = useQuery<GestureLoginStatus>({
         queryKey: GESTURE_LOGIN_STATUS_QUERY_KEY,
         queryFn: fetchGestureLoginStatus,
         // A failed status request leaves the state unknown. It is never turned
@@ -144,6 +150,11 @@ const LoginPage: React.FC = () => {
 
     const gestureAvailable = gestureStatus?.available === true;
     const gestureLocked = gestureStatus?.locked === true;
+    // The gesture grid goes above the password form and the passkey button
+    // below it. Drawing the form first and adding them when their answers
+    // arrive moved it down the page under the user's cursor, so the sign-in
+    // methods wait and appear together. Both requests give up after 5s.
+    const isCheckingLoginMethods = isCheckingGesture || isCheckingPasskeys;
 
 
     // Auto-login only if login is not required
@@ -573,7 +584,11 @@ const LoginPage: React.FC = () => {
                                     id="login-tabpanel-0"
                                     aria-labelledby="login-tab-0"
                                 >
-                                    {(showVisitorTab ? activeTab === 0 : true) && (
+                                    {(showVisitorTab ? activeTab === 0 : true) && (isCheckingLoginMethods ? (
+                                        <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+                                            <CircularProgress size={32} />
+                                        </Box>
+                                    ) : (
                                         <>
                                             {gestureAvailable && (
                                                 <Box sx={{ mb: 2 }} data-testid="gesture-login-panel">
@@ -708,7 +723,7 @@ const LoginPage: React.FC = () => {
                                                 {t('resetPassword')}
                                             </Button>
                                         </>
-                                    )}
+                                    ))}
                                 </div>
 
                                 {/* Visitor Tab Panel */}

@@ -100,10 +100,15 @@ describe("server/staticRoutes", () => {
     expect(smallImagesStatic.options.fallthrough).toBe(false);
 
     // /assets is the frontend bundle (login page assets) and stays unguarded.
-    const [assetsPath, assetsStatic] = use.mock.calls[6];
+    // A precompressed-copy handler sits ahead of the static mount.
+    const [assetsPath, precompressedHandler, assetsStatic] = use.mock.calls[6];
     expect(assetsPath).toBe("/assets");
+    expect(precompressedHandler).toEqual(expect.any(Function));
     expect(assetsStatic.dir).toBe("/frontend-dist/assets");
     expect(assetsStatic.options.fallthrough).toBe(false);
+    // Hashed filenames: safe to cache without revalidating.
+    expect(assetsStatic.options.immutable).toBe(true);
+    expect(assetsStatic.options.maxAge).toBe("1y");
 
     const setHeaders = videosStatic.options.setHeaders as (
       res: any,
@@ -161,8 +166,10 @@ describe("server/staticRoutes", () => {
     });
 
     // /assets (index 6) and the SPA dist (index 7) are NOT auth-gated.
+    // /assets carries one extra handler, which picks a precompressed copy of
+    // the file and checks no credentials.
     expect(use.mock.calls[6][0]).toBe("/assets");
-    expect(use.mock.calls[6]).toHaveLength(2);
+    expect(use.mock.calls[6]).toHaveLength(3);
   });
 
   it("should set subtitle content-type headers by extension", () => {

@@ -43,6 +43,7 @@ const AuthorListItem: React.FC<AuthorListItemProps> = React.memo(({ author, avat
         >
             <Avatar
                 src={avatarUrl || undefined}
+                alt=""
                 sx={[authorAvatarFallbackSx, {
                     width: 24,
                     height: 24,

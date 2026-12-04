@@ -95,6 +95,9 @@ jobs:
         with:
           name: lighthouse-desktop-reports
           path: .lighthouseci/*.json
+          # upload-artifact v4 skips dot-directories unless told otherwise,
+          # which left every run without its reports.
+          include-hidden-files: true
 
       - name: Publish Badge Update
         if: github.ref == 'refs/heads/master'

@@ -963,6 +963,7 @@ export const en = {
   continue: "Continue",
   expand: "Expand",
   collapse: "Collapse",
+  toggleSidebar: "Toggle sidebar",
 
   // Video Card
   unknownDate: "Unknown date",

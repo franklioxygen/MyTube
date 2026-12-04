@@ -165,6 +165,7 @@ export const VideoCardContent: React.FC<VideoCardContentProps> = ({
                 <Box sx={{ display: 'flex', alignItems: 'center', minWidth: 0, flex: 1 }}>
                     <Avatar
                         src={avatarUrl || undefined}
+                        alt=""
                         onClick={onAuthorClick}
                         sx={[authorAvatarFallbackSx, {
                             width: 24,

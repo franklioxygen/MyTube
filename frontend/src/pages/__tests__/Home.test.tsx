@@ -226,6 +226,18 @@ describe('Home Page', () => {
         expect(mockNavigate).toHaveBeenCalledWith('/collections');
     });
 
+    it('loads the favorites view on demand while the rest of the page stays up', async () => {
+        mockPathname = '/favorites';
+        mockViewMode = 'favorite';
+        mockUseVideoReturn.videos = [{ id: '1' }] as any;
+
+        renderHome();
+
+        // The header is outside the favorites view's own Suspense boundary.
+        expect(screen.getByTestId('switch-to-collections')).toBeInTheDocument();
+        expect(await screen.findByTestId('FavoritePage')).toBeInTheDocument();
+    });
+
     it('renders loading skeleton when loading and no videos', () => {
         mockUseVideoReturn.loading = true;
         renderHome();

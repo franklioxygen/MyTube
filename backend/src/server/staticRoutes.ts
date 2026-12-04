@@ -47,6 +47,99 @@ const IMAGE_MIME_TYPES = new Map([
 const getImageMimeType = (filePath: string): string | null =>
   IMAGE_MIME_TYPES.get(path.extname(filePath).toLowerCase()) ?? null;
 
+// Vite content-hashes every file under /assets, so a given URL never changes
+// what it serves and the browser can keep it without revalidating.
+const FRONTEND_ASSET_CACHE_OPTIONS = {
+  immutable: true,
+  maxAge: "1y",
+} as const;
+
+// The frontend build writes a .br and a .gz copy next to each of these
+// (frontend/vite.config.js). Brotli first: it is the smaller of the two.
+const PRECOMPRESSED_ASSET_EXTENSIONS = new Set([".css", ".js", ".svg"]);
+const PRECOMPRESSED_ENCODINGS = [
+  { encoding: "br", extension: ".br" },
+  { encoding: "gzip", extension: ".gz" },
+] as const;
+
+const findPrecompressedAsset = async (
+  assetsDir: string,
+  req: Request,
+): Promise<{ absolutePath: string; encoding: string } | null> => {
+  let relativePath: string;
+  try {
+    relativePath = decodeURIComponent(req.path);
+  } catch {
+    return null;
+  }
+
+  for (const { encoding, extension } of PRECOMPRESSED_ENCODINGS) {
+    if (!req.acceptsEncodings(encoding)) {
+      continue;
+    }
+
+    try {
+      const absolutePath = resolveSafeChildPath(
+        assetsDir,
+        `${relativePath}${extension}`,
+      );
+      if (await fs.pathExists(absolutePath)) {
+        return { absolutePath, encoding };
+      }
+    } catch {
+      // Not a path inside the assets directory; express.static answers it.
+    }
+  }
+
+  return null;
+};
+
+// Answers a frontend asset request with the copy the build compressed ahead
+// of time. Without it the backend sends the bundle as-is, about four times
+// the bytes, to every deployment that has no nginx in front of it.
+const servePrecompressedFrontendAsset =
+  (assetsDir: string): express.RequestHandler =>
+  async (req, res, next) => {
+    const assetExtension = path.posix.extname(req.path).toLowerCase();
+    if (
+      (req.method !== "GET" && req.method !== "HEAD") ||
+      !PRECOMPRESSED_ASSET_EXTENSIONS.has(assetExtension)
+    ) {
+      next();
+      return;
+    }
+
+    res.vary("Accept-Encoding");
+    // A byte range addresses the original file, not the compressed copy.
+    if (req.headers.range !== undefined) {
+      next();
+      return;
+    }
+
+    const precompressed = await findPrecompressedAsset(assetsDir, req);
+    if (!precompressed) {
+      next();
+      return;
+    }
+
+    res.type(assetExtension);
+    res.setHeader("Content-Encoding", precompressed.encoding);
+    res.sendFile(
+      precompressed.absolutePath,
+      FRONTEND_ASSET_CACHE_OPTIONS,
+      (error?: Error | null) => {
+        if (error == null) {
+          return;
+        }
+        if (!res.headersSent) {
+          res.removeHeader("Content-Encoding");
+          res.removeHeader("Content-Type");
+        }
+        next(error);
+      },
+    );
+  };
+
 const isReservedBackendPath = (requestPath: string): boolean =>
   requestPath.startsWith("/api") ||
   requestPath.startsWith("/cloud") ||
@@ -247,7 +340,9 @@ export const registerStaticRoutes = (
 
   app.use(
     "/assets",
+    servePrecompressedFrontendAsset(safeFrontendAssetsDir),
     express.static(safeFrontendAssetsDir, {
+      ...FRONTEND_ASSET_CACHE_OPTIONS,
       fallthrough: false,
     })
   );

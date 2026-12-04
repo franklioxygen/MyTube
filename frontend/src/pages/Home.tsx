@@ -1,4 +1,4 @@
-import { Alert, Box, Container, Pagination, Typography, useMediaQuery, useTheme } from '@mui/material';
+import { Alert, Box, CircularProgress, Container, Pagination, Typography, useMediaQuery, useTheme } from '@mui/material';
 import React, { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { HomeHeader } from '../components/HomeHeader';
@@ -20,11 +20,14 @@ import { useVideoFiltering } from '../hooks/useVideoFiltering';
 import { useVideoSort } from '../hooks/useVideoSort';
 import { useViewMode } from '../hooks/useViewMode';
 import type { ViewMode } from '../hooks/useViewMode';
-import FavoritePage from './FavoritePage';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { videoCan } from '../utils/libraryItem';
 
 const HOME_SORT_STORAGE_SLOT = 'homeSortOption';
+
+// The favorites view is the only part of the home page that needs
+// framer-motion, about a third of this page's code, so it loads with the tab.
+const FavoritePage = lazyWithRetry(() => import('./FavoritePage'), 'favorite-page');
 
 const ConfirmationModal = lazyWithRetry(
     () => import('../components/ConfirmationModal'),
@@ -278,10 +281,16 @@ const Home: React.FC<HomeProps> = ({ initialViewMode }) => {
                             orderedIds={sortedVideos.map((v) => v.id)} availableTags={availableTags}
                             infiniteScroll={infiniteScroll} hideEntryButton />
                         {viewMode === 'favorite' ? (
-                            <FavoritePage
-                                onBrowseCollections={() => handleHomeViewModeChange('collections')}
-                                onFindAuthors={() => handleHomeViewModeChange('all-videos')}
-                            />
+                            <Suspense fallback={
+                                <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
+                                    <CircularProgress />
+                                </Box>
+                            }>
+                                <FavoritePage
+                                    onBrowseCollections={() => handleHomeViewModeChange('collections')}
+                                    onFindAuthors={() => handleHomeViewModeChange('all-videos')}
+                                />
+                            </Suspense>
                         ) : viewMode === 'collections' && displayedVideos.length === 0 ? (
                             <Box sx={{ py: 8, textAlign: 'center' }}>
                                 <Typography variant="h6" color="text.secondary">

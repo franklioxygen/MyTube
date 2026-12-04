@@ -134,7 +134,7 @@ const AuthorSearchSection = ({ query }: { query: string }) => {
                                 return (
                                     <Card key={author.authorId}>
                                         <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 1.5, height: '100%', p: 2, '&:last-child': { pb: 2 } }}>
-                                            <Avatar src={author.avatarUrl} sx={{ width: 44, height: 44, bgcolor: 'action.selected', color: 'text.secondary' }} slotProps={{ img: { referrerPolicy: 'no-referrer' } }}>{author.displayName.charAt(0)}</Avatar>
+                                            <Avatar src={author.avatarUrl} alt="" sx={{ width: 44, height: 44, bgcolor: 'action.selected', color: 'text.secondary' }} slotProps={{ img: { referrerPolicy: 'no-referrer' } }}>{author.displayName.charAt(0)}</Avatar>
                                             <Box sx={{ minWidth: 0, flex: 1 }}>
                                                 <Link href={`https://space.bilibili.com/${author.authorId}`} target="_blank" rel="noopener noreferrer" title={author.displayName} underline="hover" color="text.primary"
                                                     sx={{ fontWeight: 600, lineHeight: 1.3, overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>

@@ -986,6 +986,7 @@ export const ko = {
   continue: "계속",
   expand: "확장",
   collapse: "접기",
+  toggleSidebar: "사이드바 전환",
 
 
   // Video Card

@@ -982,6 +982,7 @@ export const ar = {
   continue: "متابعة",
   expand: "توسيع",
   collapse: "طي",
+  toggleSidebar: "إظهار أو إخفاء الشريط الجانبي",
 
 
   // Video Card

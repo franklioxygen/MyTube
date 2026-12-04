@@ -1009,6 +1009,7 @@ export const pt = {
   continue: "Continuar",
   expand: "Expandir",
   collapse: "Recolher",
+  toggleSidebar: "Mostrar ou ocultar a barra lateral",
 
 
   // Video Card

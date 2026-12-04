@@ -1,13 +1,90 @@
 
 import react from "@vitejs/plugin-react";
-import { dirname } from "path";
+import { mkdir, writeFile } from "fs/promises";
+import { dirname, extname, join } from "path";
 import { fileURLToPath } from "url";
+import { promisify } from "util";
+import { brotliCompress, constants as zlibConstants, gzip } from "zlib";
 import { defineConfig, loadEnv } from "vite";
 import packageJson from "./package.json";
 
 // Get the directory of the current file (frontend directory)
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
+
+const brotliCompressAsync = promisify(brotliCompress);
+const gzipAsync = promisify(gzip);
+
+// Keep in step with PRECOMPRESSED_ASSET_EXTENSIONS in
+// backend/src/server/staticRoutes.ts, which serves these copies.
+const PRECOMPRESSED_ASSET_EXTENSIONS = new Set([".css", ".js", ".svg"]);
+
+// Writes a .br and a .gz copy next to every text asset. The backend serves
+// the bundle itself in single-container deployments and has no compression
+// middleware, so it picks these up instead of sending the files as-is.
+// Compressing once here at the highest level beats doing it per request.
+const precompressAssets = () => ({
+  name: "mytube:precompress-assets",
+  apply: "build",
+  async writeBundle(outputOptions, bundle) {
+    const outDir = outputOptions.dir;
+    if (!outDir) return;
+
+    await Promise.all(
+      Object.values(bundle)
+        .filter(
+          (file) =>
+            file.fileName.startsWith("assets/") &&
+            PRECOMPRESSED_ASSET_EXTENSIONS.has(extname(file.fileName))
+        )
+        .map(async (file) => {
+          const content = Buffer.from(
+            file.type === "chunk" ? file.code : file.source
+          );
+          const target = join(outDir, file.fileName);
+          const [brotli, gzipped] = await Promise.all([
+            brotliCompressAsync(content, {
+              params: {
+                [zlibConstants.BROTLI_PARAM_QUALITY]:
+                  zlibConstants.BROTLI_MAX_QUALITY,
+                [zlibConstants.BROTLI_PARAM_SIZE_HINT]: content.length,
+              },
+            }),
+            gzipAsync(content, { level: zlibConstants.Z_BEST_COMPRESSION }),
+          ]);
+          await mkdir(dirname(target), { recursive: true });
+          await Promise.all([
+            writeFile(`${target}.br`, brotli),
+            writeFile(`${target}.gz`, gzipped),
+          ]);
+        })
+    );
+  },
+});
+
+// Puts the entry stylesheet, under 1 kB, into index.html. As a file it is one
+// more round trip the browser must finish before it paints anything.
+const inlineEntryCss = () => ({
+  name: "mytube:inline-entry-css",
+  apply: "build",
+  enforce: "post",
+  generateBundle(_outputOptions, bundle) {
+    const html = bundle["index.html"];
+    if (!html || html.type !== "asset") return;
+
+    html.source = String(html.source).replace(
+      /<link rel="stylesheet"[^>]*href="\/(assets\/css\/[^"]+\.css)"[^>]*>/g,
+      (linkTag, fileName) => {
+        const css = bundle[fileName];
+        if (!css || css.type !== "asset") return linkTag;
+        delete bundle[fileName];
+        return `<style>${String(css.source).trim()}</style>`;
+      }
+    );
+  },
+});
+
+const MUI_MODULE_PATTERN = /node_modules[\\/](@mui|@emotion)[\\/]/;
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -22,7 +99,7 @@ export default defineConfig(({ mode }) => {
   // const isDev = mode === "development";
 
   return {
-    plugins: [react()],
+    plugins: [react(), inlineEntryCss(), precompressAssets()],
     build: {
       // Enable CSS code splitting for better performance
       cssCodeSplit: true,
@@ -34,33 +111,44 @@ export default defineConfig(({ mode }) => {
       chunkSizeWarningLimit: 1000,
       rollupOptions: {
         output: {
-          // Split stable vendor dependencies into their own long-cacheable chunks
-          // so app-code changes don't bust the vendor chunks on redeploy. Only
-          // third-party packages are routed here — they never import app code,
-          // so this cannot introduce the circular-dependency initialization
-          // errors that an app-aware manualChunks function risked.
-          manualChunks: (id) => {
-            if (!id.includes("node_modules")) return undefined;
-            if (id.includes("react-router") || id.includes("@remix-run")) {
-              return "vendor-react-router";
-            }
-            if (id.includes("@tanstack")) {
-              return "vendor-tanstack";
-            }
-            if (id.includes("@mui") || id.includes("@emotion")) {
-              return "vendor-mui";
-            }
-            if (
-              id.includes("/react/") ||
-              id.includes("/react-dom/") ||
-              id.includes("/scheduler/")
-            ) {
-              return "vendor-react";
-            }
-            if (id.includes("axios")) {
-              return "vendor-axios";
-            }
-            return undefined;
+          // The first screen loads over the backend's HTTP/1.1 server, where
+          // every file costs a round trip and only six download at once. So
+          // what it needs ships as three files, not the thirty that one per
+          // package and per shared module came to.
+          codeSplitting: {
+            groups: [
+              // Changes only when these packages are upgraded.
+              {
+                name: "vendor",
+                test: /node_modules[\\/](react|react-dom|scheduler|react-router|@tanstack|axios)[\\/]/,
+                priority: 30,
+              },
+              // The MUI modules the header and home page use. "$initial"
+              // keeps out the ones that only lazy routes import.
+              {
+                name: "vendor-mui",
+                test: MUI_MODULE_PATTERN,
+                tags: ["$initial"],
+                priority: 20,
+              },
+              // The rest of MUI, fetched by the first lazy route that uses it.
+              {
+                name: "vendor-mui-routes",
+                test: MUI_MODULE_PATTERN,
+                priority: 10,
+              },
+              // App code the first screen imports statically stays in the
+              // entry chunk. Left alone, each module that a lazy route also
+              // imports becomes a small file of its own on the first load.
+              // A "$initial" module only ever imports other "$initial"
+              // modules, so this cannot put the entry in an import cycle
+              // with a lazy chunk.
+              {
+                name: "index",
+                tags: ["$initial"],
+                priority: 0,
+              },
+            ],
           },
           // Optimize chunk names for better caching
           chunkFileNames: "assets/js/[name]-[hash].js",

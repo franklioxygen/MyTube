@@ -3,6 +3,7 @@ import fs from "fs-extra";
 import os from "os";
 import path from "path";
 import request from "supertest";
+import zlib from "zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { errorHandler } from "../../middleware/errorHandler";
 import {
@@ -48,6 +49,107 @@ describe("server/staticRoutes integration", () => {
 
   afterEach(async () => {
     await Promise.all(tempDirs.splice(0).map((dir) => fs.remove(dir)));
+  });
+
+  describe("frontend assets", () => {
+    const script = `console.log("${"mytube ".repeat(200)}");`;
+    let assetsDir: string;
+
+    beforeEach(async () => {
+      assetsDir = path.join(tempDirs[tempDirs.length - 1], "frontend-dist", "assets");
+      await fs.ensureDir(path.join(assetsDir, "js"));
+      await fs.writeFile(path.join(assetsDir, "js", "app-abc123.js"), script);
+      await fs.writeFile(
+        path.join(assetsDir, "js", "app-abc123.js.br"),
+        zlib.brotliCompressSync(script)
+      );
+      await fs.writeFile(
+        path.join(assetsDir, "js", "app-abc123.js.gz"),
+        zlib.gzipSync(script)
+      );
+      await fs.writeFile(path.join(assetsDir, "js", "plain-abc123.js"), script);
+    });
+
+    it("should serve the brotli copy to a client that accepts it", async () => {
+      const res = await request(app)
+        .get("/assets/js/app-abc123.js")
+        .set("Accept-Encoding", "gzip, deflate, br")
+        .buffer(true)
+        .parse((response, callback) => {
+          const chunks: Buffer[] = [];
+          response.on("data", (chunk: Buffer) => chunks.push(chunk));
+          response.on("end", () => callback(null, Buffer.concat(chunks)));
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.headers["content-encoding"]).toBe("br");
+      expect(res.headers["content-type"]).toMatch(/^text\/javascript/);
+      expect(res.headers["vary"]).toContain("Accept-Encoding");
+      expect(res.headers["cache-control"]).toBe(
+        "public, max-age=31536000, immutable"
+      );
+      expect(Number(res.headers["content-length"])).toBeLessThan(script.length);
+    });
+
+    it("should fall back to the gzip copy, which decodes to the original file", async () => {
+      const res = await request(app)
+        .get("/assets/js/app-abc123.js")
+        .set("Accept-Encoding", "gzip");
+
+      expect(res.status).toBe(200);
+      expect(res.headers["content-encoding"]).toBe("gzip");
+      expect(res.headers["content-type"]).toMatch(/^text\/javascript/);
+      expect(res.text).toBe(script);
+    });
+
+    it("should serve the original file when the client accepts no encoding", async () => {
+      const res = await request(app)
+        .get("/assets/js/app-abc123.js")
+        .set("Accept-Encoding", "identity");
+
+      expect(res.status).toBe(200);
+      expect(res.headers["content-encoding"]).toBeUndefined();
+      expect(res.headers["vary"]).toContain("Accept-Encoding");
+      expect(res.headers["cache-control"]).toBe(
+        "public, max-age=31536000, immutable"
+      );
+      expect(res.text).toBe(script);
+    });
+
+    it("should serve the original file when the build left no compressed copy", async () => {
+      const res = await request(app)
+        .get("/assets/js/plain-abc123.js")
+        .set("Accept-Encoding", "gzip, deflate, br");
+
+      expect(res.status).toBe(200);
+      expect(res.headers["content-encoding"]).toBeUndefined();
+      expect(res.text).toBe(script);
+    });
+
+    it("should answer a byte range from the original file", async () => {
+      const res = await request(app)
+        .get("/assets/js/app-abc123.js")
+        .set("Accept-Encoding", "gzip, deflate, br")
+        .set("Range", "bytes=0-10");
+
+      expect(res.status).toBe(206);
+      expect(res.headers["content-encoding"]).toBeUndefined();
+      expect(res.text).toBe(script.slice(0, 11));
+    });
+
+    it("should not look for compressed copies outside the assets directory", async () => {
+      await fs.writeFile(
+        path.join(assetsDir, "..", "secret.js.br"),
+        zlib.brotliCompressSync("secret")
+      );
+
+      const res = await request(app)
+        .get("/assets/%2e%2e/secret.js")
+        .set("Accept-Encoding", "br");
+
+      expect(res.headers["content-encoding"]).toBeUndefined();
+      expect(res.status).not.toBe(200);
+    });
   });
 
   describe("when login is not required", () => {

@@ -11,7 +11,7 @@ UPDATE_KEY_LIST=1 npx vitest run src/utils/locales/__tests__/localeParity.test.t
 
 This list is intentionally unnumbered. When new keys are inserted, only the local section order changes.
 
-Total keys: 1670
+Total keys: 1671
 
 ## Summary
 
@@ -36,7 +36,7 @@ Total keys: 1670
 | Collection Page | 4 | `loadingCollection` | `back` |
 | Author Videos | 18 | `loadVideosError` | `addVideosToExistingCollectionConfirmationWithMove` |
 | Delete Collection Modal | 5 | `deleteCollectionTitle` | `deleteCollectionAndVideos` |
-| Common | 15 | `loading` | `collapse` |
+| Common | 16 | `loading` | `toggleSidebar` |
 | Video Card | 9 | `unknownDate` | `weeksAgo` |
 | Upload Modal | 19 | `selectVideoFile` | `thumbnailUploaded` |
 | Bilibili Modal | 22 | `bilibiliCollectionDetected` | `waitingInQueue` |
@@ -956,6 +956,7 @@ Total keys: 1670
 | `continue` |
 | `expand` |
 | `collapse` |
+| `toggleSidebar` |
 
 ### Video Card
 
