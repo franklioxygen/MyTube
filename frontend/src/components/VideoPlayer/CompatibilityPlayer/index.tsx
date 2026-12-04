@@ -59,6 +59,8 @@ interface CompatibilityPlayerProps {
     /** `seeked` marks a position reached by a seek rather than by playing. */
     onTimeUpdate?: (currentTime: number, options?: { seeked?: boolean }) => void;
     onEnded?: () => void;
+    /** Called once when the source fails, so the page can offer another file of the video. */
+    onSourceError?: () => void;
     /**
      * False on the in-car display, where no `<video>` player exists to return
      * to. Failure is then terminal and must be reported as such, and the exit
@@ -113,6 +115,7 @@ const CompatibilityPlayer: React.FC<CompatibilityPlayerProps> = ({
     startTime = 0,
     onTimeUpdate,
     onEnded,
+    onSourceError,
     canFallBackToStandardPlayer = true,
     onExit,
     seekIntervals = DEFAULT_PLAYER_SEEK_INTERVALS,
@@ -134,6 +137,7 @@ const CompatibilityPlayer: React.FC<CompatibilityPlayerProps> = ({
     const engineRef = useRef<CompatibilityPlaybackEngine | null>(null);
     const onTimeUpdateRef = useRef(onTimeUpdate);
     const onEndedRef = useRef(onEnded);
+    const onSourceErrorRef = useRef(onSourceError);
     // Held in a ref, not a dependency: the source effect is the only reader, so
     // the parent recomputing the saved position mid-watch must not restart
     // playback. The ref is refreshed below so each source load sees its own.
@@ -295,9 +299,10 @@ const CompatibilityPlayer: React.FC<CompatibilityPlayerProps> = ({
     useEffect(() => {
         onTimeUpdateRef.current = onTimeUpdate;
         onEndedRef.current = onEnded;
+        onSourceErrorRef.current = onSourceError;
         startTimeRef.current = startTime;
         statisticsEndedRef.current = statisticsTracker.onEnded;
-    }, [onTimeUpdate, onEnded, startTime, statisticsTracker.onEnded]);
+    }, [onTimeUpdate, onEnded, onSourceError, startTime, statisticsTracker.onEnded]);
 
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -336,6 +341,7 @@ const CompatibilityPlayer: React.FC<CompatibilityPlayerProps> = ({
         let restoringInitialPosition = false;
         const engine = new CompatibilityPlaybackEngine(canvas, {
             onChange: (next) => {
+                const failed = next.status === 'error' && statusRef.current !== 'error';
                 statusRef.current = next.status;
                 positionRef.current = next.currentTime;
                 setSnapshot(next);
@@ -343,6 +349,7 @@ const CompatibilityPlayer: React.FC<CompatibilityPlayerProps> = ({
                     onTimeUpdateRef.current?.(next.currentTime);
                 }
                 skipMediaRef.current.update(next);
+                if (failed) onSourceErrorRef.current?.();
             },
             // Unlike the initial `ready` snapshot, a completed seek is an
             // authoritative position even while paused or back at zero.

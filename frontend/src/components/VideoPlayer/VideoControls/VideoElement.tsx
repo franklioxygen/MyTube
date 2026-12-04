@@ -234,7 +234,10 @@ const VideoElement: React.FC<VideoElementProps> = ({
                     cursor: 'pointer'
                 }}
                 controls={false}
-                src={src}
+                // No src attribute here: useVideoPlayer assigns it. Set from
+                // JSX, React would swap the file during commit, before the
+                // hook can read where the old one was - a quality switch
+                // would restart at 0 - and every change would load twice.
                 preload={preloadStrategy}
                 onClick={onClick}
                 onPlay={onPlay}

@@ -6,6 +6,7 @@ import { HookService } from '../../services/hookService';
 import * as storageService from '../../services/storageService';
 import { extractSourceVideoId } from '../../utils/helpers';
 import { logger } from "../../utils/logger";
+import { removeVariantsForVideo } from '../../services/videoVariants/variantService';
 
 vi.mock('../../db', () => ({
   db: {
@@ -24,6 +25,9 @@ vi.mock('../../db', () => ({
 vi.mock('../../services/storageService');
 vi.mock('../../services/downloadService', () => ({
   createDownloadTask: vi.fn(),
+}));
+vi.mock('../../services/videoVariants/variantService', () => ({
+  removeVariantsForVideo: vi.fn(),
 }));
 vi.mock('../../services/hookService', () => ({
   HookService: {
@@ -176,6 +180,26 @@ describe('DownloadManager', () => {
       expect(storageService.addActiveDownload).toHaveBeenCalledWith('id1', 'Test Video');
       expect(storageService.removeActiveDownload).toHaveBeenCalledWith('id1');
       expect(result).toEqual({ success: true });
+    });
+
+    it('drops quality variants of the video a download wrote, and nothing for a failure', async () => {
+      (storageService.setQueuedDownloads as any).mockImplementation(() => {});
+      (storageService.addActiveDownload as any).mockImplementation(() => {});
+      (storageService.removeActiveDownload as any).mockImplementation(() => {});
+
+      // An in-place redownload returns the existing row: its original changed.
+      await downloadManager.addDownload(
+        vi.fn().mockResolvedValue({ success: true, video: { id: 'existing-video', title: 'Repaired' } }),
+        'redownload-1',
+        'Repaired'
+      );
+      expect(removeVariantsForVideo).toHaveBeenCalledWith('existing-video');
+
+      vi.mocked(removeVariantsForVideo).mockClear();
+      await expect(
+        downloadManager.addDownload(vi.fn().mockRejectedValue(new Error('nope')), 'failed-1', 'Failed')
+      ).rejects.toThrow('nope');
+      expect(removeVariantsForVideo).not.toHaveBeenCalled();
     });
 
     it('should handle download failures', async () => {

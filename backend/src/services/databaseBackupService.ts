@@ -8,6 +8,7 @@ import { runMigrations } from "../db/migrate";
 import { NotFoundError, ValidationError } from "../errors/DownloadErrors";
 import { disablePeersAfterRestore, invalidateInFlightSyncs } from "./federation/peerService";
 import { suspendUsableFederationTokens } from "./federation/tokenService";
+import { reconcileVariantsSafely } from "./videoVariants/reconcile";
 import { logger } from "../utils/logger";
 import {
   copyFileSafeSync,
@@ -61,6 +62,18 @@ function afterDatabaseReplaced(): void {
 }
 
 /**
+ * Quality variant files are derived from the library the live database
+ * describes. Once a different database is in place (imported, restored, or
+ * rolled back after a failure), stop every transcode and make the variants
+ * folder match it. Not part of the pre-migration quarantine: an older file
+ * may lack the table, and a rollback would bring back the rows it removed.
+ * Never throws, so it cannot fail or roll back the operation.
+ */
+function syncVariantsWithReplacedDatabase(): void {
+  reconcileVariantsSafely({ cancelJobs: true });
+}
+
+/**
  * The same quarantine, as soon as a replaced database is reopened and before
  * migrations yield: otherwise a token revoked after the backup was taken could
  * authenticate again, and a restored peer sync, while they run. Best effort:
@@ -95,6 +108,7 @@ function rollBackToBackup(backupPath: string, operation: "import" | "restore"): 
     // replaced file, so point it back at the rolled-back database.
     reinitializeDatabase();
     logger.info(`Restored database from backup after failed ${operation}`);
+    syncVariantsWithReplacedDatabase();
   } catch (restoreError) {
     logger.error("Failed to restore database from backup:", restoreError);
   }
@@ -170,6 +184,7 @@ export async function importDatabase(fileBuffer: Buffer): Promise<void> {
     // Inside the try: if this fails, the import rolls back rather than
     // leaving restored credentials usable.
     afterDatabaseReplaced();
+    syncVariantsWithReplacedDatabase();
   } catch (error: unknown) {
     rollBackToBackup(backupPath, "import");
 
@@ -368,6 +383,7 @@ export async function restoreFromLastBackup(): Promise<void> {
     // Inside the try, as for import: if this fails, the restore rolls back
     // rather than leaving restored credentials usable.
     afterDatabaseReplaced();
+    syncVariantsWithReplacedDatabase();
   } catch (error: unknown) {
     rollBackToBackup(preRestoreBackupPath, "restore");
     throw error;

@@ -105,6 +105,20 @@ vi.mock('../../hooks/useVideoPlayerSettings', () => ({
 vi.mock('../../hooks/useVideoProgress', () => ({
     useVideoProgress: () => ({ handleTimeUpdate: vi.fn(), setIsDeleting: vi.fn(), currentTimeRef: { current: 0 } })
 }));
+vi.mock('../../hooks/useVideoQuality', () => ({
+    // No variants: the page plays what it would without the quality selector.
+    useVideoQuality: ({ originalSrc, originalMediaPath }: { originalSrc: string | null; originalMediaPath?: string | null }) => ({
+        src: originalSrc,
+        mediaPath: originalMediaPath,
+        data: undefined,
+        selectedVariantId: null,
+        select: vi.fn(),
+        handleSourceError: vi.fn(),
+        showControl: false,
+        readyVariant: null,
+        dismissReady: vi.fn(),
+    }),
+}));
 vi.mock('../../hooks/useVideoRecommendations', () => ({
     useVideoRecommendations: () => ({ relatedVideos: [] })
 }));

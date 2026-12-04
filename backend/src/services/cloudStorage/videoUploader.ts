@@ -6,6 +6,7 @@ import path from "path";
 import { getErrorMessage } from "../../utils/errors";
 import { logger } from "../../utils/logger";
 import { updateVideo } from "../storageService";
+import { removeVariantsForVideo } from "../videoVariants/variantService";
 import { clearFileListCache } from "./fileLister";
 import { uploadFile, UploadResult } from "./fileUploader";
 import {
@@ -228,6 +229,11 @@ export async function uploadVideo(
           logger.info(
             `[CloudStorage] Updated video record ${videoData.id} with cloud storage indicators`
           );
+          // Moving a video to the cloud is meant to free local space, so its
+          // local quality variants go with the original.
+          if (updates.videoPath) {
+            removeVariantsForVideo(videoData.id);
+          }
 
           // Clear cache for uploaded files to ensure fresh URLs
           if (videoRemotePath) {

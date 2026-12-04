@@ -26,6 +26,11 @@ const defaultProps: ComponentProps<typeof VideoElement> = {
 };
 
 describe('VideoElement', () => {
+    it('leaves the source to useVideoPlayer, which reads the old position before a quality switch', () => {
+        const { container } = render(<VideoElement {...defaultProps} />);
+        expect(container.querySelector('video')).not.toHaveAttribute('src');
+    });
+
     it('renders legacy unknown subtitle language as the valid undetermined srclang tag', () => {
         const { container } = render(
             <VideoElement

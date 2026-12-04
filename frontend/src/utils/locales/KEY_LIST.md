@@ -11,7 +11,7 @@ UPDATE_KEY_LIST=1 npx vitest run src/utils/locales/__tests__/localeParity.test.t
 
 This list is intentionally unnumbered. When new keys are inserted, only the local section order changes.
 
-Total keys: 1640
+Total keys: 1670
 
 ## Summary
 
@@ -66,6 +66,7 @@ Total keys: 1640
 | Filename template reference (information panel) | 45 | `filenameRefInformationTitle` | `filenameRefItemNestedPathDesc` |
 | Statistics | 87 | `statisticsTitle` | `openCollection` |
 | Gesture Login (admin only) | 55 | `or` | `danmakuDelete` |
+| Player quality (variants) | 30 | `quality` | `qualityCancelFailed` |
 | Multi-instance federation | 81 | `federationTitle` | `federationLoadError` |
 
 ### Author avatar management
@@ -1871,6 +1872,41 @@ Total keys: 1640
 | `danmakuRefresh` |
 | `danmakuDeleteConfirm` |
 | `danmakuDelete` |
+
+### Player quality (variants)
+
+| Key |
+| --- |
+| `quality` |
+| `qualityOriginal` |
+| `qualityGenerate` |
+| `qualityGenerating` |
+| `qualityQueued` |
+| `qualityGenerateFailed` |
+| `qualityRetry` |
+| `qualityCancelGeneration` |
+| `qualityDeleteVariant` |
+| `qualityGenerateSection` |
+| `qualityGenerateTitle` |
+| `qualityGenerateDescription` |
+| `qualityGenerateEstimate` |
+| `qualityGenerateBackground` |
+| `qualityGenerateDuration` |
+| `qualityGenerateConfirm` |
+| `qualityInsufficientSpace` |
+| `qualityGenerated` |
+| `qualitySwitch` |
+| `qualityVariantUnavailable` |
+| `qualityUnavailableCloud` |
+| `qualityUnavailableMount` |
+| `qualityUnavailableFfmpeg` |
+| `qualityUnavailableSourceMissing` |
+| `qualityUnavailableResolution` |
+| `qualityUnavailableNotLocal` |
+| `qualityBusyRenaming` |
+| `qualityGenerateRequestFailed` |
+| `qualityDeleteFailed` |
+| `qualityCancelFailed` |
 
 ### Multi-instance federation
 

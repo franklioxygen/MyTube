@@ -8,6 +8,7 @@ import * as pathUtils from '../pathUtils';
 import { CloudDriveConfig } from '../types';
 import * as urlSigner from '../urlSigner';
 import { uploadVideo } from '../videoUploader';
+import { removeVariantsForVideo } from '../../videoVariants/variantService';
 
 vi.mock('fs-extra');
 vi.mock('../fileUploader');
@@ -18,6 +19,7 @@ vi.mock('../pathUtils');
 vi.mock('../../storageService'); 
 vi.mock('../urlSigner');
 vi.mock('../fileLister');
+vi.mock('../../videoVariants/variantService', () => ({ removeVariantsForVideo: vi.fn() }));
 
 describe('cloudStorage videoUploader', () => {
     const mockConfig: CloudDriveConfig = {
@@ -173,6 +175,22 @@ describe('cloudStorage videoUploader', () => {
         // Should log error
         // Should NOT delete files
         expect(fs.unlinkSync).not.toHaveBeenCalledWith('/abs/videos/test.mp4');
+    });
+
+    it('drops local quality variants once the video lives in the cloud', async () => {
+        await uploadVideo(mockVideoData, mockConfig);
+        expect(removeVariantsForVideo).toHaveBeenCalledWith('video-123');
+    });
+
+    it('keeps quality variants when the video itself did not reach the cloud', async () => {
+        vi.mocked(fs.existsSync).mockImplementation((p) => p !== '/abs/videos/test.mp4');
+        await uploadVideo(mockVideoData, mockConfig);
+        expect(removeVariantsForVideo).not.toHaveBeenCalled();
+
+        vi.mocked(fs.existsSync).mockReturnValue(true);
+        vi.mocked(fileUploader.uploadFile).mockRejectedValue(new Error('Upload Failed'));
+        await uploadVideo(mockVideoData, mockConfig);
+        expect(removeVariantsForVideo).not.toHaveBeenCalled();
     });
 
     it('should clear caches after update', async () => {

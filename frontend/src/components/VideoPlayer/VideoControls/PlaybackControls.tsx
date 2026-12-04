@@ -9,6 +9,8 @@ import SpeedControl from './SpeedControl';
 interface PlaybackControlsProps {
     danmakuControl?: React.ReactNode;
     sponsorBlockControl?: React.ReactNode;
+    /** Desktop only; ControlsOverlay puts it in the bottom row on phones. */
+    qualityControl?: React.ReactNode;
     isPlaying: boolean;
     onPlayPause: () => void;
     onSeek: (seconds: number) => void;
@@ -23,6 +25,7 @@ interface PlaybackControlsProps {
 const PlaybackControls: React.FC<PlaybackControlsProps> = ({
     danmakuControl,
     sponsorBlockControl,
+    qualityControl,
     onSeek,
     playbackRate,
     onPlaybackRateChange,
@@ -75,6 +78,7 @@ const PlaybackControls: React.FC<PlaybackControlsProps> = ({
                     isFullscreen={isFullscreen}
                 />
             </Box>
+            {qualityControl}
             {/* Hidden on small screens, where the speed control moves to the
                 bottom row and the car button follows it there. */}
             {onEnterCompatibilityMode && (

@@ -26,6 +26,28 @@ export const startBackgroundJobs = (port: number): void => {
       );
     });
 
+  // Quality variants: drop rows whose files are gone and files no row
+  // accounts for, such as a transcode interrupted by the last shutdown.
+  import("../services/videoVariants/reconcile")
+    .then(({ reconcileVariantsSafely }) => reconcileVariantsSafely())
+    .catch((error) => {
+      logger.warn(
+        "Failed to reconcile quality variants:",
+        error instanceof Error ? error : new Error(String(error))
+      );
+    });
+
+  // Probe ffmpeg now rather than on the first variants list an admin opens:
+  // with a quality preference, playback waits for that list.
+  import("../services/videoVariants/transcode")
+    .then(({ isTranscoderAvailable }) => isTranscoderAvailable())
+    .catch((error) => {
+      logger.warn(
+        "Failed to check for a quality variant transcoder:",
+        error instanceof Error ? error : new Error(String(error))
+      );
+    });
+
   // Report - never remove - download artifacts abandoned in the library. The
   // existing cleanup endpoint cannot see unmarked temp directories or
   // split-stream files, so they accumulate with nothing to surface them.

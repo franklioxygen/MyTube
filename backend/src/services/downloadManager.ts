@@ -38,6 +38,7 @@ import {
   normalizeSurface,
 } from "./statistics";
 import type { DownloadHistoryItem } from "./storageService";
+import { removeVariantsForVideo } from "./videoVariants/variantService";
 import type { Video } from "./storageService";
 import * as storageService from "./storageService";
 import { logger } from "../utils/logger";
@@ -708,6 +709,12 @@ class DownloadManager {
       // But some downloaders might return the video object directly or different structure
       const videoData = result.video || result.videoData || result;
       storageService.removeActiveDownload(task.id);
+      // A redownload (repair, forced redownload) replaced the original, so its
+      // quality variants were made from content that is gone. A new download
+      // has none, which makes this a no-op; there is no telling them apart here.
+      if (typeof videoData?.id === "string") {
+        removeVariantsForVideo(videoData.id);
+      }
 
       logger.info(
         "Download finished for task",

@@ -33,6 +33,8 @@ interface VideoControlsProps {
     danmakuVideoId?: string;
     danmakuCanRefresh?: boolean;
     src: string;
+    /** The video the source is a file of; a src change under the same key keeps the position. */
+    mediaKey?: string | null;
     mediaPath?: string | null;
     autoPlay?: boolean;
     autoLoop?: boolean;
@@ -68,12 +70,17 @@ interface VideoControlsProps {
     sponsorBlockCategories?: SponsorBlockCategorySettings;
     /** Whose data the segments are, for the attribution. */
     sponsorBlockProvider?: SponsorBlockProvider;
+    /** The quality button; placed after the speed control. */
+    qualityControl?: React.ReactNode;
+    /** Called when the current source fails to load (not for an emptied source). */
+    onSourceError?: () => void;
 }
 
 const VideoControls: React.FC<VideoControlsProps> = ({
     danmakuVideoId,
     danmakuCanRefresh = false,
     src,
+    mediaKey = null,
     mediaPath,
     autoPlay = false,
     autoLoop = false,
@@ -105,12 +112,15 @@ const VideoControls: React.FC<VideoControlsProps> = ({
     sponsorSegments,
     sponsorBlockCategories = DEFAULT_SPONSORBLOCK_CATEGORIES,
     sponsorBlockProvider,
+    qualityControl,
+    onSourceError,
 }) => {
     const [danmakuContainer, setDanmakuContainer] = useState<HTMLDivElement | null>(null);
     const { autoSkip: sponsorAutoSkip, toggleAutoSkip: handleToggleSponsorAutoSkip } = useSponsorAutoSkip();
     // Core video player logic
     const videoPlayer = useVideoPlayer({
         src,
+        mediaKey,
         autoPlay,
         autoLoop,
         startTime,
@@ -160,7 +170,8 @@ const VideoControls: React.FC<VideoControlsProps> = ({
         autoSkip: sponsorAutoSkip,
         duration: videoPlayer.duration,
         isDragging: videoPlayer.isDragging,
-        resetKey: src,
+        // The video, not the file: switching quality keeps an undone skip undone.
+        resetKey: mediaKey ?? src,
         skipTo: videoPlayer.skipTo,
         isStartTimeRestorePending: videoPlayer.isStartTimeRestorePending,
     });
@@ -351,6 +362,13 @@ const VideoControls: React.FC<VideoControlsProps> = ({
     // Note: onVolumeChange from video element is handled by the useVolume hook
     // through the useEffect that syncs volume state with the video element
 
+    const handleVideoError = (e: React.SyntheticEvent<HTMLVideoElement>) => {
+        loading.handleVideoError(e);
+        if (onSourceError && e.currentTarget.getAttribute('src')) {
+            onSourceError();
+        }
+    };
+
     const handleToggleLoop = () => {
         const newState = videoPlayer.handleToggleLoop();
         if (onLoopToggle) {
@@ -409,7 +427,7 @@ const VideoControls: React.FC<VideoControlsProps> = ({
                         onEnded={onEnded}
                         onTimeUpdate={videoPlayer.handleTimeUpdate}
                         onLoadedMetadata={handleLoadedMetadata}
-                        onError={loading.handleVideoError}
+                        onError={handleVideoError}
                         onLoadStart={handleLoadStart}
                         onCanPlay={handleCanPlay}
                         onLoadedData={handleLoadedData}
@@ -501,6 +519,7 @@ const VideoControls: React.FC<VideoControlsProps> = ({
                         onDeleteSubtitle={onDeleteSubtitle}
                         isAudio={audioMode}
                         onEnterCompatibilityMode={onEnterCompatibilityMode}
+                        qualityControl={audioMode ? undefined : qualityControl}
                     />
                 </Box>
             </Box>

@@ -1,4 +1,5 @@
 vi.mock("../../services/storageService/videoListRevision", () => ({ bumpVideosListRevision: vi.fn() }));
+vi.mock("../../services/videoVariants/reconcile", () => ({ reconcileVariantsSafely: vi.fn() }));
 vi.mock("../../services/federation/tokenService", () => ({ suspendUsableFederationTokens: vi.fn(() => 2) }));
 vi.mock("../../services/federation/peerService", () => ({
   disablePeersAfterRestore: vi.fn(() => 0),
@@ -16,6 +17,7 @@ import { runMigrations } from "../../db/migrate";
 import { suspendUsableFederationTokens } from "../../services/federation/tokenService";
 import { disablePeersAfterRestore, invalidateInFlightSyncs } from "../../services/federation/peerService";
 import { bumpVideosListRevision } from "../../services/storageService/videoListRevision";
+import { reconcileVariantsSafely } from "../../services/videoVariants/reconcile";
 import { invalidateUserCache } from "../../services/userService";
 import { logger } from "../../utils/logger";
 import { isPathWithinDirectory, resolveSafePath } from "../../utils/security";
@@ -379,6 +381,13 @@ describe("databaseBackupService", () => {
       expect(vi.mocked(invalidateInFlightSyncs).mock.invocationCallOrder[0]).toBeLessThan(
         vi.mocked(fs.copyFileSync).mock.invocationCallOrder[1]
       );
+      // Quality variants follow the imported library: transcodes stop and the
+      // variants folder is reconciled once, against the migrated database.
+      expect(reconcileVariantsSafely).toHaveBeenCalledTimes(1);
+      expect(reconcileVariantsSafely).toHaveBeenCalledWith({ cancelJobs: true });
+      expect(vi.mocked(runMigrations).mock.invocationCallOrder[0]).toBeLessThan(
+        vi.mocked(reconcileVariantsSafely).mock.invocationCallOrder[0]
+      );
     });
 
     it("defers the early quarantine when the file lacks federation tables", async () => {
@@ -427,6 +436,9 @@ describe("databaseBackupService", () => {
       expect(logger.info).toHaveBeenCalledWith(
         "Restored database from backup after failed import"
       );
+      // The rolled-back database is the live one again.
+      expect(reconcileVariantsSafely).toHaveBeenCalledTimes(1);
+      expect(reconcileVariantsSafely).toHaveBeenCalledWith({ cancelJobs: true });
       // Requests may have read the imported file before the rollback.
       expect(bumpVideosListRevision).toHaveBeenCalledTimes(1);
       const reinitOrder = vi.mocked(reinitDb).mock.invocationCallOrder;
@@ -1191,6 +1203,8 @@ describe("databaseBackupService", () => {
       );
       expectBumpsAroundMigrations();
       expectQuarantineAroundMigrations();
+      expect(reconcileVariantsSafely).toHaveBeenCalledTimes(1);
+      expect(reconcileVariantsSafely).toHaveBeenCalledWith({ cancelJobs: true });
     });
 
     it("moves the list revision even when migrating the restored file fails", async () => {

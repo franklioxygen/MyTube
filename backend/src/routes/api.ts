@@ -26,6 +26,7 @@ import { federationNoStore } from "../middleware/federationAuthMiddleware";
 import { requireAdmin } from "../middleware/requireAdmin";
 import * as danmakuController from "../controllers/danmakuController";
 import * as sponsorBlockController from "../controllers/sponsorBlockController";
+import * as videoVariantController from "../controllers/videoVariantController";
 
 type ApiRouteMethod = "delete" | "get" | "patch" | "post" | "put";
 
@@ -80,6 +81,14 @@ const apiRouteDefinitions: ApiRouteDefinition[] = [
   { method: "post", path: "/videos/:id/danmaku", handlers: [requireAdmin, danmakuController.uploadDanmaku, asyncHandler(danmakuController.importXml)] },
   { method: "post", path: "/videos/:id/danmaku/refresh", handlers: [requireAdmin, asyncHandler(danmakuController.refresh)] },
   { method: "delete", path: "/videos/:id/danmaku", handlers: [requireAdmin, asyncHandler(danmakuController.remove)] },
+  // Player quality variants. Visitors may list and play existing files; making
+  // and removing them is admin-only. The stream has its own prefix so nginx can
+  // serve it unbuffered.
+  { method: "get", path: "/videos/:id/variants", handlers: [asyncHandler(videoVariantController.list)] },
+  { method: "post", path: "/videos/:id/variants", handlers: [requireAdmin, asyncHandler(videoVariantController.create)] },
+  { method: "delete", path: "/videos/:id/variants/:variantId", handlers: [requireAdmin, asyncHandler(videoVariantController.remove)] },
+  { method: "post", path: "/videos/:id/variants/jobs/:height/cancel", handlers: [requireAdmin, asyncHandler(videoVariantController.cancel)] },
+  { method: "get", path: "/video-variants/:videoId/:variantId", handlers: [asyncHandler(videoVariantController.stream)] },
   { method: "get", path: "/videos/:id/sponsorblock", handlers: [sponsorBlockController.sponsorBlockLimiter, asyncHandler(sponsorBlockController.read)] },
   {
     method: "get",

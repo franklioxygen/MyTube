@@ -741,3 +741,27 @@ describe('D Mode SponsorBlock skipping', () => {
         expect(screen.queryByRole('button', { name: /sponsorBlock/ })).toBeNull();
     });
 });
+
+describe('D Mode source failure', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        harness.engines.length = 0;
+    });
+
+    it('reports a failed source once, so the page can fall back to another file', async () => {
+        const onSourceError = vi.fn();
+        render(<CompatibilityPlayer src="variant.mp4" onSourceError={onSourceError} />);
+        const engine = harness.engines[0];
+
+        await act(async () => {
+            engine.options.onChange(snapshotOf({ status: 'loading' }));
+        });
+        expect(onSourceError).not.toHaveBeenCalled();
+
+        await act(async () => {
+            engine.options.onChange(snapshotOf({ status: 'error', error: 'HTTP 404' }));
+            engine.options.onChange(snapshotOf({ status: 'error', error: 'HTTP 404' }));
+        });
+        expect(onSourceError).toHaveBeenCalledTimes(1);
+    });
+});

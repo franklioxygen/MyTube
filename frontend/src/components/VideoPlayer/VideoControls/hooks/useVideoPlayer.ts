@@ -2,6 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 interface UseVideoPlayerProps {
   src: string;
+  /**
+   * What the source is a file of - the video id. A src change under the same
+   * key is a quality switch: another file of the same video, which keeps the
+   * position and the playing state instead of starting over.
+   */
+  mediaKey?: string | null;
   autoPlay?: boolean;
   autoLoop?: boolean;
   startTime?: number;
@@ -14,8 +20,15 @@ const START_TIME_RETRY_INTERVAL_MS = 1500;
 const END_SEEK_GUARD_SECONDS = 0.25;
 const FRAME_STEP_SECONDS = 1 / 30;
 
+interface SourceHandoff {
+  mediaKey: string;
+  time: number;
+  playing: boolean;
+}
+
 export const useVideoPlayer = ({
   src,
+  mediaKey = null,
   autoPlay = false,
   autoLoop = false,
   startTime = 0,
@@ -38,6 +51,14 @@ export const useVideoPlayer = ({
   const lastAppliedStartTimeRef = useRef<number>(-1);
   const pendingStartTimeRestoreRef = useRef<number | null>(null);
   const lastStartTimeRetryAtRef = useRef<number>(0);
+  // Read by the src effect without being its dependencies: a new key or
+  // resume position alone must not reload the element.
+  const latestPropsRef = useRef({ mediaKey, startTime, autoPlay });
+  // Where the previous source left off, written as it is torn down.
+  const sourceHandoffRef = useRef<SourceHandoff | null>(null);
+  // A quality switch keeps a paused video paused, so it turns autoplay off
+  // until the next source change puts the setting back.
+  const autoplaySuppressedRef = useRef<boolean>(false);
 
   const getMaxPlayableTime = useCallback((videoDuration: number): number => {
     if (!isFinite(videoDuration) || videoDuration <= 0) {
@@ -182,6 +203,12 @@ export const useVideoPlayer = ({
     [startTime]
   );
 
+  // Declared before the src effect so its setup sees this render's props;
+  // its cleanup still sees the previous ones.
+  useEffect(() => {
+    latestPropsRef.current = { mediaKey, startTime, autoPlay };
+  });
+
   // Memory management: Clean up video source when component unmounts or src changes
   useEffect(() => {
     const videoElement = videoRef.current;
@@ -189,6 +216,17 @@ export const useVideoPlayer = ({
 
     const previousSrc = videoSrcRef.current;
     videoSrcRef.current = src;
+    const handoff = sourceHandoffRef.current;
+    sourceHandoffRef.current = null;
+    const latest = latestPropsRef.current;
+    const isQualitySwitch = Boolean(
+      src &&
+        previousSrc &&
+        previousSrc !== src &&
+        handoff &&
+        latest.mediaKey &&
+        handoff.mediaKey === latest.mediaKey
+    );
 
     if (previousSrc && previousSrc !== src) {
       videoElement.pause();
@@ -205,9 +243,18 @@ export const useVideoPlayer = ({
       clearPendingStartTimeRestore();
     }
 
+    if (autoplaySuppressedRef.current && !isQualitySwitch && previousSrc !== src) {
+      videoElement.autoplay = latest.autoPlay;
+      autoplaySuppressedRef.current = false;
+    }
+
     if (src) {
       // preload is governed by the <video preload> prop in VideoElement;
       // overriding it here would defeat the adaptive preload strategy.
+      if (isQualitySwitch && handoff) {
+        videoElement.autoplay = false;
+        autoplaySuppressedRef.current = true;
+      }
       videoElement.src = src;
       // Reset flag when setting new source (for initial load)
       if (!previousSrc) {
@@ -215,14 +262,39 @@ export const useVideoPlayer = ({
         lastAppliedStartTimeRef.current = -1;
         clearPendingStartTimeRestore();
       }
+      if (isQualitySwitch && handoff) {
+        // Back to where the other file was, not to the saved progress: the
+        // resume position counts as applied, and the switch position is the
+        // restore the low early ticks and Safari's retries wait for.
+        const time = seekTo(videoElement, handoff.time);
+        startTimeAppliedRef.current = true;
+        lastAppliedStartTimeRef.current = latest.startTime;
+        pendingStartTimeRestoreRef.current = time;
+        lastStartTimeRetryAtRef.current = 0;
+        if (handoff.playing) {
+          videoElement.play().catch(() => {
+            // Refused (no gesture on this load): it stays paused.
+          });
+        }
+      }
     }
 
     return () => {
+      const key = latestPropsRef.current.mediaKey;
+      if (src && key) {
+        sourceHandoffRef.current = {
+          mediaKey: key,
+          time: pendingStartTimeRestoreRef.current ?? videoElement.currentTime,
+          // A file that failed before its autoplay began was still meant to
+          // play; the original it falls back to keeps that.
+          playing: !videoElement.paused || (videoElement.autoplay && Boolean(videoElement.error)),
+        };
+      }
       videoElement.pause();
       videoElement.src = "";
       videoElement.load();
     };
-  }, [clearPendingStartTimeRestore, src]);
+  }, [clearPendingStartTimeRestore, seekTo, src]);
 
   useEffect(() => {
     if (videoRef.current) {
@@ -366,6 +438,9 @@ export const useVideoPlayer = ({
     const videoElement = videoRef.current;
     if (videoElement) {
       videoElement.playbackRate = rate;
+      // load() resets playbackRate to this, so the rate survives a quality
+      // switch.
+      videoElement.defaultPlaybackRate = rate;
     }
     setPlaybackRate(rate);
   }, []);

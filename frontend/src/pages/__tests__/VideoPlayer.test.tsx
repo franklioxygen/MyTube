@@ -45,6 +45,7 @@ const mockHandleTimeUpdate = vi.fn();
 const mockSetIsDeleting = vi.fn();
 const mockHandleSubtitlesToggle = vi.fn(), mockHandleLoopToggle = vi.fn(), mockScrollTo = vi.fn();
 const mockStatisticsRecordEvent = vi.fn();
+const mockHandleQualitySourceError = vi.fn();
 
 // ---- Mutable mock state (overridable per test) ----
 
@@ -126,6 +127,20 @@ vi.mock('../../hooks/useVideoRecommendations', () => ({
     useVideoRecommendations: () => mockVideoRecommendationsReturn,
 }));
 
+vi.mock('../../hooks/useVideoQuality', () => ({
+    // No variants: the page plays what it would without the quality selector.
+    useVideoQuality: ({ originalSrc, originalMediaPath }: { originalSrc: string | null; originalMediaPath?: string | null }) => ({
+        src: originalSrc,
+        mediaPath: originalMediaPath,
+        data: undefined,
+        selectedVariantId: null,
+        select: vi.fn(),
+        handleSourceError: mockHandleQualitySourceError,
+        showControl: false,
+        readyVariant: null,
+        dismissReady: vi.fn(),
+    }),
+}));
 vi.mock('../../hooks/useStatisticsIngestion', () => ({
     useStatisticsIngestion: () => mockStatisticsIngestionReturn,
 }));
@@ -149,6 +164,10 @@ vi.mock('../../components/VideoPlayer/VideoControls', () => ({
         capturedVideoControlsProps = props as CapturedVideoControlsProps;
         return <div data-testid="video-controls" />;
     },
+}));
+
+vi.mock('../../components/VideoPlayer/VideoControls/QualityControl', () => ({
+    default: () => <div data-testid="quality-control" />,
 }));
 
 let capturedCompatibilityPlayerProps: Record<string, unknown> = {};
@@ -539,6 +558,22 @@ describe('VideoPlayer', () => {
             render(<VideoPlayer />);
             expect(screen.getByTestId('compatibility-player')).toBeTruthy();
             expect(capturedCompatibilityPlayerProps.danmakuVideoId).toBe(expected);
+        });
+    });
+
+    describe('Quality variants', () => {
+        it('lets either player fall back from a failed variant to the original', () => {
+            render(<VideoPlayer />);
+            expect(capturedVideoControlsProps.onSourceError).toBe(mockHandleQualitySourceError);
+
+            vi.stubEnv('VITE_FORCE_COMPATIBILITY_MODE', 'true');
+            try {
+                render(<VideoPlayer />);
+                expect(screen.getByTestId('compatibility-player')).toBeTruthy();
+                expect(capturedCompatibilityPlayerProps.onSourceError).toBe(mockHandleQualitySourceError);
+            } finally {
+                vi.unstubAllEnvs();
+            }
         });
     });
 
