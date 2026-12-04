@@ -12,6 +12,10 @@ import {
   writeFileSafeSync,
 } from "../utils/security";
 import { configureDatabase, db, sqlite } from "./index";
+import {
+  applyPendingMigrationsOverExistingSchema,
+  isExistingSchemaObjectError,
+} from "./migrationRecovery";
 import { logger } from "../utils/logger";
 
 const DB_FILENAME = "mytube.db";
@@ -311,6 +315,25 @@ function isReadonlySqliteError(error: unknown): boolean {
   );
 }
 
+function applyPendingMigrationsAroundSelfHeals(migrationsFolder: string): void {
+  try {
+    const { applied, skipped } = applyPendingMigrationsOverExistingSchema(
+      sqlite,
+      migrationsFolder
+    );
+    logger.warn(
+      `Applied ${applied} pending migration(s) that drizzle rolled back because part of their schema already existed. Skipped: ${skipped.join("; ")}.`
+    );
+  } catch (error) {
+    // Nothing was applied or recorded. Keep starting as before: the self-heals
+    // below cover the tables and columns, though not data migrations.
+    logger.error(
+      "Could not apply the pending migrations drizzle rolled back; they stay unrecorded.",
+      normalizeError(error)
+    );
+  }
+}
+
 export interface RunMigrationsOptions {
   /**
    * Skip the legacy JSON → SQLite data migration (videos.json, collections.json,
@@ -357,19 +380,12 @@ export async function runMigrations(options: RunMigrationsOptions = {}) {
       migrate(db, { migrationsFolder });
       logger.info("Database migrations completed successfully.");
     } catch (migrationError: unknown) {
-      const cause = (migrationError as { cause?: { code?: string; message?: string } })
-        ?.cause;
-      // Handle duplicate column errors gracefully
-      // This can happen if migrations were manually applied or if columns already exist
-      if (
-        cause?.code === "SQLITE_ERROR" &&
-        cause?.message?.includes("duplicate column name")
-      ) {
-        logger.warn(
-          "Migration encountered duplicate column (may have been applied manually).",
-          "Columns will be verified by initialization.ts"
-        );
-        // Don't throw - let initialization.ts handle missing columns
+      // A runtime self-heal (schemaMigrations.ts) already created a column or
+      // table that a pending migration creates again. drizzle rolled the whole
+      // batch back, and would again on every boot, so apply it around those
+      // statements instead.
+      if (isExistingSchemaObjectError(migrationError)) {
+        applyPendingMigrationsAroundSelfHeals(migrationsFolder);
       } else if (isReadonlySqliteError(migrationError)) {
         throw new MigrationError(
           buildReadonlyDatabaseMessage(
