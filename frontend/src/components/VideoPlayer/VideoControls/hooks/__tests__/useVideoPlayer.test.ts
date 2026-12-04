@@ -948,6 +948,27 @@ describe("useVideoPlayer quality switch", () => {
     await waitFor(() => expect(player.autoplay).toBe(true));
   });
 
+  it("keeps autoplay off after a switch when loop is toggled before the new file plays", async () => {
+    const { rerender } = render(harness({ src: "1080.webm", mediaKey: "v1", autoPlay: true }));
+    const player = setupPlayer(true);
+    await waitFor(() => expect(player.autoplay).toBe(true));
+    loaded(player);
+    playTo(player, 30);
+
+    rerender(harness({ src: "480.mp4", mediaKey: "v1", autoPlay: true }));
+    await waitFor(() => expect(latestHook.currentTime).toBe(30));
+    act(() => {
+      latestHook.handleToggleLoop();
+    });
+
+    await waitFor(() => expect(latestHook.isLooping).toBe(true));
+    expect(player.loop).toBe(true);
+    expect(player.autoplay).toBe(false);
+
+    rerender(harness({ src: "next.webm", mediaKey: "v2", autoPlay: true }));
+    await waitFor(() => expect(player.autoplay).toBe(true));
+  });
+
   it("plays the original a failed variant falls back to when autoplay had not begun", async () => {
     const { rerender } = render(harness({ src: "480.mp4", mediaKey: "v1", autoPlay: true }));
     const player = setupPlayer(true);
