@@ -93,7 +93,8 @@ function video(id: string): Video {
 /** A finished variant on disk with its row, as a completed job leaves it. */
 function plantVariant(owner: Video, height: number, fingerprint = sourceFingerprint(owner)) {
   const fileName = finishedVariantFileName(height);
-  fs.outputFileSync(variantFilePath(owner.id, fileName), `variant ${height}`);
+  const content = `variant ${height}`;
+  fs.outputFileSync(variantFilePath(owner.id, fileName), content);
   const row = {
     id: `${owner.id}-${height}`,
     videoId: owner.id,
@@ -102,7 +103,7 @@ function plantVariant(owner: Video, height: number, fingerprint = sourceFingerpr
     videoCodec: "h264",
     container: "mp4",
     fileName,
-    fileSize: 9,
+    fileSize: Buffer.byteLength(content),
     durationSeconds: 600,
     sourceFingerprint: fingerprint,
     createdAt: Date.now(),
@@ -185,6 +186,18 @@ describe("playable variants", () => {
 
     expect(listPlayableVariants(owner).map((variant) => variant.height)).toEqual([480]);
     expect(generatableHeights(owner)).toEqual([720, 360]);
+  });
+
+  it("does not offer a file that is no longer the one recorded", () => {
+    const owner = saveVideo("truncated");
+    const row = plantVariant(owner, 480);
+    fs.writeFileSync(variantFilePath(owner.id, row.fileName), "");
+
+    expect(listPlayableVariants(owner)).toEqual([]);
+    expect(generatableHeights(owner)).toEqual([720, 480, 360]);
+    reconcileVariants();
+    expect(db.select().from(videoVariants).all()).toEqual([]);
+    expect(fs.existsSync(variantFilePath(owner.id, row.fileName))).toBe(false);
   });
 
   it("keeps a variant valid when the original moves and drops it when the content changes", () => {
@@ -366,6 +379,27 @@ describe("variant jobs", () => {
     }
   });
 
+  it("fails a queued job that no longer has room when its turn comes", async () => {
+    const owner = saveVideo("space-later");
+    await requestVariant(owner, 720);
+    await requestVariant(owner, 480);
+    await untilTranscodes(1);
+    // The first output used up the space the second was accepted with.
+    const statfs = vi.spyOn(fs.promises, "statfs").mockResolvedValue({ bavail: 1, bsize: 1024 } as never);
+    try {
+      pending[0].finish();
+      await waitForVariantJobsIdle();
+    } finally {
+      statfs.mockRestore();
+    }
+
+    expect(pending).toHaveLength(1);
+    expect(getVariantJobs(owner.id)).toEqual([
+      { height: 480, status: "failed", progress: 0, error: "Not enough free disk space" },
+    ]);
+    expect(listPlayableVariants(video(owner.id)).map((variant) => variant.height)).toEqual([720]);
+  });
+
   it("refuses while a rename job runs, and a queued job waits for it to finish", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout"] });
     try {
@@ -389,6 +423,9 @@ describe("variant jobs", () => {
       await untilTranscodes(2);
     } finally {
       releaseRenameLock();
+      // Wake a job still polling the lock, or a failed assertion above would
+      // leave it waiting on a timer that never fires and hang the next setup.
+      await vi.advanceTimersByTimeAsync(5_000);
       vi.useRealTimers();
     }
   });
@@ -421,7 +458,22 @@ describe("variant jobs", () => {
     ]);
   });
 
-  it("rejects an output of the wrong height or length and keeps the failure for a retry", async () => {
+  it("rejects an output of the wrong height even when its length is right", async () => {
+    const owner = saveVideo("wrong-height");
+    vi.mocked(probeMedia).mockResolvedValue({ durationSeconds: 600, width: 640, height: 360, videoCodec: "h264", audio: null });
+    await requestVariant(owner, 480);
+    await untilTranscodes(1);
+    pending[0].finish();
+    await waitForVariantJobsIdle();
+
+    expect(getVariantJobs(owner.id)).toEqual([
+      expect.objectContaining({ status: "failed", error: "The output is 360p, expected 480p" }),
+    ]);
+    expect(fs.readdirSync(variantDirectory(owner.id))).toEqual([]);
+    expect(db.select().from(videoVariants).all()).toEqual([]);
+  });
+
+  it("rejects an output of the wrong length and keeps the failure for a retry", async () => {
     const owner = saveVideo("bad-output");
     vi.mocked(probeMedia).mockResolvedValue({ durationSeconds: 300, width: 854, height: 480, videoCodec: "h264", audio: null });
     await requestVariant(owner, 480);
@@ -471,6 +523,24 @@ describe("variant lifecycle", () => {
     expect(deleteVariant(other.id, row.id)).toBe(false);
     expect(deleteVariant(owner.id, row.id)).toBe(true);
     expect(fs.existsSync(variantFilePath(owner.id, row.fileName))).toBe(false);
+  });
+
+  it("keeps the row of a variant whose file could not be removed, so the delete can be retried", () => {
+    const owner = saveVideo("read-only");
+    const row = plantVariant(owner, 480);
+    const removeSync = vi.spyOn(fs, "removeSync").mockImplementationOnce(() => {
+      throw new Error("EROFS: read-only file system");
+    });
+    try {
+      expect(() => deleteVariant(owner.id, row.id)).toThrow("EROFS");
+    } finally {
+      removeSync.mockRestore();
+    }
+    expect(listPlayableVariants(video(owner.id))).toHaveLength(1);
+
+    expect(deleteVariant(owner.id, row.id)).toBe(true);
+    expect(fs.existsSync(variantFilePath(owner.id, row.fileName))).toBe(false);
+    expect(db.select().from(videoVariants).all()).toEqual([]);
   });
 });
 

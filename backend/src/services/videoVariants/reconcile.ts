@@ -8,7 +8,7 @@ import {
   resolveSafeChildPath,
 } from "../../utils/security";
 import { getVideoById } from "../storageService/videoQueries";
-import { variantDirectoryName, variantFileExists } from "./files";
+import { variantDirectoryName, variantFileExists, variantFileIntact } from "./files";
 import { cancelAllVariantJobs, isActiveVariantJobFile } from "./variantJobService";
 import {
   deleteVariantRecord,
@@ -39,7 +39,8 @@ function entrySize(target: string): number {
 /**
  * Makes the variants folder match the database, which wins:
  * 1. a row whose file is gone is dropped;
- * 2. a row whose video is gone, or was made from a different original, is
+ * 2. a row whose video is gone, that was made from a different original, or
+ *    whose file is no longer the one recorded (truncated, replaced), is
  *    dropped with its file;
  * 3. anything in the folder no row accounts for is deleted, `.incomplete`
  *    leftovers included (except the file a running job is writing).
@@ -59,7 +60,11 @@ export function reconcileVariants(): VariantReconcileResult {
       result.removedRows += 1;
       continue;
     }
-    if (!video || sourceFingerprint(video) !== row.sourceFingerprint) {
+    if (
+      !video ||
+      sourceFingerprint(video) !== row.sourceFingerprint ||
+      !variantFileIntact(row.videoId, row.fileName, row.fileSize)
+    ) {
       result.removedBytes += row.fileSize;
       deleteVariantRow(row);
       result.removedRows += 1;

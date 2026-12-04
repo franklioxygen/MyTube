@@ -3,6 +3,7 @@ import fs from "fs-extra";
 import { VARIANTS_DIR } from "../../config/paths";
 import {
   ensureDirSafeSync,
+  lstatSafeSync,
   pathExistsSafeSync,
   resolveSafeChildPath,
 } from "../../utils/security";
@@ -43,6 +44,16 @@ export function ensureVariantDirectory(videoId: string): string {
 export function variantFileExists(videoId: string, fileName: string): boolean {
   try {
     return pathExistsSafeSync(variantFilePath(videoId, fileName), VARIANTS_DIR);
+  } catch {
+    return false;
+  }
+}
+
+/** Whether a finished variant is still what was recorded: a regular file of the recorded size. */
+export function variantFileIntact(videoId: string, fileName: string, fileSize: number): boolean {
+  try {
+    const stats = lstatSafeSync(variantFilePath(videoId, fileName), VARIANTS_DIR);
+    return stats.isFile() && stats.size === fileSize;
   } catch {
     return false;
   }

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import fs from "fs-extra";
 import { UPLOADS_DIR, VARIANTS_DIR } from "../../config/paths";
 import { logger } from "../../utils/logger";
-import { renameSafeSync, statTrusted } from "../../utils/security";
+import { renameSafeSync, statTrusted, statTrustedSync } from "../../utils/security";
 import { resolveManagedWebPath } from "../filenameTemplate/pathHelpers";
 import { isRenameLockActive } from "../filenameTemplate/renameLockService";
 import type { Video } from "../storageService/types";
@@ -345,6 +345,13 @@ async function runJob(job: VariantJob): Promise<void> {
     }
     const durationSeconds = storedDuration ?? probed?.durationSeconds ?? null;
 
+    // Checked again now, not only when queued: jobs ahead of this one may
+    // have used the space since.
+    const free = await freeBytes();
+    if (free !== null && free < source.size + TRANSCODE_SPACE_MARGIN_BYTES) {
+      throw new Error("Not enough free disk space");
+    }
+
     ensureVariantDirectory(job.videoId);
     const outputPath = variantFilePath(job.videoId, incompleteName);
     if (job.cancelled) return;
@@ -389,9 +396,10 @@ async function runJob(job: VariantJob): Promise<void> {
     }
 
     const fileName = finishedVariantFileName(job.height);
-    // File first, then row.
+    // File first, then row, with no await in between: a cancel or cleanup
+    // cannot slip in and be followed by a row for a variant it removed.
     renameSafeSync(outputPath, VARIANTS_DIR, variantFilePath(job.videoId, fileName), VARIANTS_DIR);
-    const { size } = await statTrusted(variantFilePath(job.videoId, fileName));
+    const { size } = statTrustedSync(variantFilePath(job.videoId, fileName));
     saveVariantRow({
       id: randomUUID(),
       videoId: job.videoId,

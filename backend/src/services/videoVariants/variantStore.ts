@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "../../db";
 import { videoVariants } from "../../db/schema";
 import type { Video } from "../storageService/types";
-import { removeVariantFile, variantFileExists } from "./files";
+import { removeVariantFile, variantFileIntact } from "./files";
 import { variantAudioBitRate } from "./transcode";
 
 export type VideoVariantRow = typeof videoVariants.$inferSelect;
@@ -58,7 +58,7 @@ export function getAllVariantRows(): VideoVariantRow[] {
 }
 
 /**
- * The variants of `video` that can be played: the file is there, it was made
+ * The variants of `video` that can be played: the file is there whole, it was made
  * from the current original, and it is still lower than the original. Anything
  * else stays out of every response until reconciliation removes it.
  */
@@ -71,7 +71,7 @@ export function listPlayableVariants(video: Video): VideoVariantRow[] {
         row.sourceFingerprint === fingerprint &&
         originalHeight !== null &&
         row.height < originalHeight &&
-        variantFileExists(video.id, row.fileName)
+        variantFileIntact(video.id, row.fileName, row.fileSize)
     )
     .sort((a, b) => b.height - a.height);
 }
@@ -90,10 +90,14 @@ export function saveVariantRow(row: VideoVariantRow): void {
   });
 }
 
-/** Row first, then file: a crash in between leaves only a file, which reconciliation removes. */
+/**
+ * File first, then row: a file that cannot be removed keeps its row, so the
+ * delete can be retried. A crash in between leaves a row without its file,
+ * which is never listed and which reconciliation drops.
+ */
 export function deleteVariantRow(row: VideoVariantRow): void {
-  db.delete(videoVariants).where(eq(videoVariants.id, row.id)).run();
   removeVariantFile(row.videoId, row.fileName);
+  db.delete(videoVariants).where(eq(videoVariants.id, row.id)).run();
 }
 
 /** The row alone, for a row whose file is already gone. */
