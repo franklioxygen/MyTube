@@ -298,7 +298,9 @@ export const useVideoPlayer = ({
 
   useEffect(() => {
     if (videoRef.current) {
-      if (autoPlay) {
+      // Not while a quality switch holds autoplay off: the new file must not
+      // start a paused viewer's video. The next video gets it back.
+      if (autoPlay && !autoplaySuppressedRef.current) {
         videoRef.current.autoplay = true;
       }
       videoRef.current.loop = isLooping;
