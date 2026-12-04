@@ -24,6 +24,8 @@ import { getAuthorVideos, getVideoCountLabel } from './utils';
 import { viewportHeight } from '../../utils/viewportUnits';
 import { isRemoteVideo } from '../../utils/libraryItem';
 
+const AUTHOR_SORT_STORAGE_SLOT = 'authorSortOption';
+
 const AuthorVideosPage: React.FC = () => {
     const { t } = useLanguage();
     const { loginRequired, userRole } = useAuth();
@@ -33,7 +35,7 @@ const AuthorVideosPage: React.FC = () => {
     const { collections, createCollection, addToCollection } = useCollection();
     const { showSnackbar } = useSnackbar();
     const navigate = useNavigate();
-    const { data: settings } = useSettings();
+    const { data: settings, isLoading: settingsLoading } = useSettings();
     const {
         isFavorite: isFavoriteAuthor,
         toggle: toggleFavoriteAuthor,
@@ -69,7 +71,8 @@ const AuthorVideosPage: React.FC = () => {
         handleSortClose
     } = useVideoSort({
         videos: videosFilteredByTags,
-        defaultSort: 'dateDesc'
+        defaultSort: settings?.defaultSort,
+        storageKey: AUTHOR_SORT_STORAGE_SLOT
     });
 
     const videoAvatarPath = useMemo(
@@ -118,7 +121,8 @@ const AuthorVideosPage: React.FC = () => {
         [authorVideos.length, selectedTags.length, sortedVideos.length, t]
     );
 
-    if (loading) {
+    // Wait for settings so the saved default sort applies on first paint.
+    if (loading || settingsLoading) {
         return (
             <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: viewportHeight(50) }}>
                 <CircularProgress />
