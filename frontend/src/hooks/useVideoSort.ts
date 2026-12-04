@@ -9,6 +9,22 @@ import {
   validateSortOption,
 } from "../utils/videoSort";
 
+// Random sort without a seed in the URL (from defaultSort, a remembered sort,
+// or a plain link to the list) reuses one seed per list for the whole tab, so
+// opening a video and going back shows the same shuffle on the same page.
+const getSessionShuffleSeed = (key: string): number => {
+  try {
+    const storedSeed = Number.parseInt(window.sessionStorage.getItem(key) ?? "", 10);
+    if (Number.isInteger(storedSeed) && storedSeed >= 0) return storedSeed;
+
+    const seed = getRandomSeed();
+    window.sessionStorage.setItem(key, String(seed));
+    return seed;
+  } catch {
+    return getRandomSeed();
+  }
+};
+
 interface UseVideoSortProps {
   videos: Video[] | undefined;
   defaultSort?: string;
@@ -25,7 +41,9 @@ export const useVideoSort = ({
   storageKey,
 }: UseVideoSortProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [fallbackShuffleSeed] = useState(getRandomSeed);
+  const [fallbackShuffleSeed] = useState(() =>
+    getSessionShuffleSeed(`${storageKey ?? "videoSort"}:shuffleSeed`)
+  );
 
   // Validate defaultSort
   const validatedDefaultSort = validateSortOption(defaultSort, "dateDesc");
@@ -72,14 +90,17 @@ export const useVideoSort = ({
         }
       }
 
-      // Notify parent if callback provided (e.g. to reset page)
+      // Notify parent if callback provided (e.g. to reset local page state)
       if (onSortChange) {
         onSortChange(validatedOption);
       }
 
-      // Update URL params
+      // Update URL params. A new order starts at page 1; this is done here,
+      // not in onSortChange, because two setSearchParams calls in one tick
+      // both start from this render's params and the second one wins.
       setSearchParams((prev: URLSearchParams) => {
         const newParams = new URLSearchParams(prev);
+        newParams.delete("page");
         if (validatedOption === "random") {
           newParams.set("sort", "random");
           newParams.set("seed", getRandomSeed().toString());

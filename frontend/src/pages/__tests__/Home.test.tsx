@@ -341,27 +341,16 @@ describe('Home Page', () => {
         expect(screen.queryByTestId('cancel-delete')).not.toBeInTheDocument();
     });
 
-    it('updates search params when sort changes', () => {
+    it('leaves the page reset on sort change to useVideoSort', () => {
         mockUseVideoReturn.videos = [{ id: '1' }] as any;
         renderHome();
 
-        // Capture the onSortChange callback passed to useVideoSort
         const { onSortChange, storageKey } = mockUseVideoSort.mock.calls[0][0];
 
         expect(storageKey).toBe('homeSortOption');
-
-        // Trigger it
-        onSortChange();
-
-        // Check if setSearchParams was called
-        expect(mockSetSearchParams).toHaveBeenCalled();
-
-        // Execute the callback passed to setSearchParams to cover inner lines
-        // The argument passed to setSearchParams is a function: (prev) => newParams
-        const callback = mockSetSearchParams.mock.calls[0][0];
-        const prevParams = new URLSearchParams('page=5');
-        const newParams = callback(prevParams);
-
-        expect(newParams.get('page')).toBe('1');
+        // useVideoSort drops `page` in the same URL update as the new sort. A
+        // second setSearchParams from here would start from the same stale
+        // params and one of the two updates would be lost.
+        expect(onSortChange).toBeUndefined();
     });
 });
