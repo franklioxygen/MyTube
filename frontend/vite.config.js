@@ -41,6 +41,8 @@ const precompressAssets = () => ({
           const content = Buffer.from(
             file.type === "chunk" ? file.code : file.source
           );
+          // Both parts come from the build itself, not from a request.
+          // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
           const target = join(outDir, file.fileName);
           const [brotli, gzipped] = await Promise.all([
             brotliCompressAsync(content, {
@@ -64,6 +66,10 @@ const precompressAssets = () => ({
 
 // Puts the entry stylesheet, under 1 kB, into index.html. As a file it is one
 // more round trip the browser must finish before it paints anything.
+//
+// The file itself stays in the build. Lazy chunks that import from the entry
+// list it among their dependencies, and Vite's preload helper fails the
+// import when a listed stylesheet cannot be loaded.
 const inlineEntryCss = () => ({
   name: "mytube:inline-entry-css",
   apply: "build",
@@ -77,7 +83,6 @@ const inlineEntryCss = () => ({
       (linkTag, fileName) => {
         const css = bundle[fileName];
         if (!css || css.type !== "asset") return linkTag;
-        delete bundle[fileName];
         return `<style>${String(css.source).trim()}</style>`;
       }
     );

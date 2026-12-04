@@ -137,6 +137,16 @@ describe("server/staticRoutes integration", () => {
       expect(res.text).toBe(script.slice(0, 11));
     });
 
+    it("should find the compressed copy for a request with a query string", async () => {
+      const res = await request(app)
+        .get("/assets/js/app-abc123.js?v=2")
+        .set("Accept-Encoding", "gzip");
+
+      expect(res.status).toBe(200);
+      expect(res.headers["content-encoding"]).toBe("gzip");
+      expect(res.text).toBe(script);
+    });
+
     it("should not look for compressed copies outside the assets directory", async () => {
       await fs.writeFile(
         path.join(assetsDir, "..", "secret.js.br"),
