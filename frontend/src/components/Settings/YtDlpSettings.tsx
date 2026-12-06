@@ -279,6 +279,8 @@ const YtDlpSettings: React.FC<YtDlpSettingsProps> = ({ config, proxyOnlyYoutube 
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, mb: 2 }}>
                 <Box>
                     <Typography variant="body2" color="text.secondary">
+                        {/* Each language's strings carry their own spaces (none in Chinese
+                            or Japanese), so nothing is added between the parts. */}
                         {t('ytDlpConfigurationDescription') || 'Configure yt-dlp options. See '}
                         <Link
                             href="https://github.com/yt-dlp/yt-dlp?tab=readme-ov-file#configuration"
@@ -287,8 +289,7 @@ const YtDlpSettings: React.FC<YtDlpSettingsProps> = ({ config, proxyOnlyYoutube 
                         >
                             {t('ytDlpConfigurationDocs') || 'documentation'}
                         </Link>
-                        {' '}
-                        {t('ytDlpConfigurationDescriptionEnd') || 'for more information.'}
+                        {t('ytDlpConfigurationDescriptionEnd') || ' for more information.'}
                     </Typography>
                 </Box>
                 <Button
@@ -349,7 +350,6 @@ const YtDlpSettings: React.FC<YtDlpSettingsProps> = ({ config, proxyOnlyYoutube 
                     <Box sx={{ display: 'flex', justifyContent: 'flex-start', mt: 2 }}>
                         <Button
                             variant="outlined"
-                            color="warning"
                             onClick={handleReset}
                         >
                             {t('reset') || 'Reset'}

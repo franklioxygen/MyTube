@@ -17,3 +17,23 @@ export const SETTINGS_CONTROL_MAX_WIDTH = 400;
  * share one measure without each component restating it.
  */
 export const SETTINGS_SECTION_MAX_WIDTH = 760;
+
+/**
+ * A text button that sits inside a sentence, such as "Details" at the end of
+ * an alert. It keeps the compact inline look, and an invisible inset makes the
+ * tap area 35px tall instead of the 23px of the text alone. The inset stays
+ * within the alert message's 8px padding: that box scrolls (overflow: auto),
+ * so anything reaching past it would add a scrollbar on Windows and Linux.
+ */
+export const SETTINGS_INLINE_TEXT_BUTTON_SX = {
+    minWidth: 0,
+    p: 0,
+    ml: 0.5,
+    verticalAlign: 'baseline',
+    textTransform: 'none',
+    '&::after': {
+        content: '""',
+        position: 'absolute',
+        inset: '-6px 0',
+    },
+} as const;

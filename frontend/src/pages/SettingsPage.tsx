@@ -1,8 +1,10 @@
 
 import {
     Alert,
+    Badge,
     Box,
     Button,
+    CircularProgress,
     Container,
     Grid,
     Snackbar,
@@ -12,7 +14,7 @@ import {
     useMediaQuery,
     useTheme
 } from '@mui/material';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import CollapsibleSection from '../components/CollapsibleSection';
 import ConfirmationModal from '../components/ConfirmationModal';
@@ -22,6 +24,7 @@ import CloudDriveSettings from '../components/Settings/CloudDriveSettings';
 import CloudflareSettings from '../components/Settings/CloudflareSettings';
 import CookieSettings from '../components/Settings/CookieSettings';
 import DatabaseSettings from '../components/Settings/DatabaseSettings';
+import DebugModeSettings from '../components/Settings/DebugModeSettings';
 import DeploymentSecurityDetailsModal from '../components/Settings/DeploymentSecurityDetailsModal';
 import DeploymentSecuritySummary from '../components/Settings/DeploymentSecuritySummary';
 import DownloadSettings from '../components/Settings/DownloadSettings';
@@ -42,7 +45,7 @@ import SponsorBlockSettings from '../components/Settings/SponsorBlockSettings';
 import LiveTranslationSettings from '../components/Settings/LiveTranslationSettings';
 import YtDlpSettings from '../components/Settings/YtDlpSettings';
 import YtDlpVersionSettings from '../components/Settings/YtDlpVersionSettings';
-import { SETTINGS_SECTION_MAX_WIDTH } from '../components/Settings/settingsLayout';
+import { SETTINGS_INLINE_TEXT_BUTTON_SX, SETTINGS_SECTION_MAX_WIDTH } from '../components/Settings/settingsLayout';
 import { useAuth } from '../contexts/AuthContext';
 import { useDownload } from '../contexts/DownloadContext';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -60,6 +63,8 @@ import { getTwitchCredentialValidationCode } from '../utils/twitch';
 import { createTranslateOrFallback } from '../utils/translateOrFallback';
 import { Language } from '../utils/translations';
 import { runMutationAsync } from '../utils/mutationUtils';
+import { buildSettingsPatchPayload } from '../utils/settingsPatch';
+import { editsLeftUnsaved } from '../utils/unsavedSettingsEdits';
 import {
     DEFAULT_PLAYER_SEEK_INTERVALS,
     arePlayerSeekIntervalsOrdered,
@@ -151,6 +156,11 @@ function getSettingsTabUrlKey(search: string, hash: string): string {
     return `${search}\0${hash}`;
 }
 
+// What Save would send. Tags and aliases are left out: they are saved the
+// moment they change, so they are never pending.
+const getUnsavedSettingsEdits = (draft: Settings, saved: Settings): Partial<Settings> =>
+    buildSettingsPatchPayload({ ...draft, tags: saved.tags, tagAliases: saved.tagAliases }, saved);
+
 const createSettingsDraft = (saved: Settings): Settings => ({
     ...saved,
     tags: saved.tags || [],
@@ -169,9 +179,15 @@ const SettingsPage: React.FC = () => {
     const theme = useTheme();
     const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
     const location = useLocation();
-    const { data: settingsData } = useSettings();
+    const {
+        data: settingsData,
+        isError: settingsLoadFailed,
+        isFetching: isFetchingSettings,
+        refetch: refetchSettings,
+    } = useSettings();
 
-    const [settings, setSettings] = useState<Settings>(() => settingsData ? createSettingsDraft(settingsData) : ({
+    const [restoredEdits, setRestoredEdits] = useState(() => editsLeftUnsaved.current);
+    const [settings, setSettings] = useState<Settings>(() => settingsData ? { ...createSettingsDraft(settingsData), ...restoredEdits } : ({
         loginEnabled: false,
         password: '',
         apiKeyEnabled: false,
@@ -251,7 +267,7 @@ const SettingsPage: React.FC = () => {
             size="small"
             onClick={() => setShowTrustDetailsModal(true)}
             aria-label={ariaLabel}
-            sx={{ minWidth: 0, p: 0, ml: 0.5, verticalAlign: 'baseline', textTransform: 'none' }}
+            sx={SETTINGS_INLINE_TEXT_BUTTON_SX}
         >
             {translateOrFallback('deploymentSecurityDetails', 'Details')}
         </Button>
@@ -323,10 +339,12 @@ const SettingsPage: React.FC = () => {
         if (!settingsData || lastSettingsData.current === settingsData) return;
         lastSettingsData.current = settingsData;
         if (!hasHydratedSettings.current) {
-            // Initial load: populate the whole form from server truth.
-            setSettings(createSettingsDraft(settingsData));
-            setSeekIntervalsValid(arePersistedSeekIntervalsValid(settingsData));
-            setAutoDeleteValid(isAutoDeleteSettingValid(settingsData));
+            // Initial load: populate the whole form from server truth, plus
+            // any edits left unsaved on the last visit.
+            const draft = { ...createSettingsDraft(settingsData), ...restoredEdits };
+            setSettings(draft);
+            setSeekIntervalsValid(arePersistedSeekIntervalsValid(draft));
+            setAutoDeleteValid(isAutoDeleteSettingValid(draft));
             hasHydratedSettings.current = true;
             return;
         }
@@ -346,7 +364,52 @@ const SettingsPage: React.FC = () => {
             deploymentSecurity: settingsData.deploymentSecurity,
             liveTranslationApiKeyConfigured: settingsData.liveTranslationApiKeyConfigured,
         }));
-    }, [settingsData]);
+    }, [settingsData, restoredEdits]);
+
+    const savedSettingsDraft = useMemo(
+        () => (settingsData ? createSettingsDraft(settingsData) : null),
+        [settingsData],
+    );
+    const unsavedEdits = savedSettingsDraft ? getUnsavedSettingsEdits(settings, savedSettingsDraft) : {};
+    const hasUnsavedChanges =
+        Object.keys(unsavedEdits).length > 0 ||
+        liveTranslationApiKeyDraft.trim().length > 0 ||
+        clearLiveTranslationApiKeyRequested;
+
+    const unsavedEditsRef = useRef(unsavedEdits);
+    useEffect(() => {
+        unsavedEditsRef.current = unsavedEdits;
+    });
+    useEffect(() => {
+        editsLeftUnsaved.current = null;
+        return () => {
+            const edits = unsavedEditsRef.current;
+            editsLeftUnsaved.current = Object.keys(edits).length > 0 ? edits : null;
+        };
+    }, []);
+
+    // Leaving the app altogether (reload, closing the tab) cannot be caught
+    // above, so let the browser ask first.
+    useEffect(() => {
+        if (!hasUnsavedChanges) return;
+        const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+            event.preventDefault();
+        };
+        window.addEventListener('beforeunload', warnBeforeUnload);
+        return () => window.removeEventListener('beforeunload', warnBeforeUnload);
+    }, [hasUnsavedChanges]);
+
+    const handleDiscardRestoredEdits = () => {
+        if (!savedSettingsDraft) return;
+        setSettings(prev => ({
+            ...savedSettingsDraft,
+            tags: prev.tags,
+            tagAliases: prev.tagAliases,
+        }));
+        setSeekIntervalsValid(arePersistedSeekIntervalsValid(savedSettingsDraft));
+        setAutoDeleteValid(isAutoDeleteSettingValid(savedSettingsDraft));
+        setRestoredEdits(null);
+    };
 
     // Settings mutations
     const mutations = useSettingsMutations({ setMessage, setInfoModal });
@@ -412,6 +475,7 @@ const SettingsPage: React.FC = () => {
                 // liveTranslationApiKeyConfigured flag.
                 setLiveTranslationApiKeyDraft('');
                 setClearLiveTranslationApiKeyRequested(false);
+                setRestoredEdits(null);
             },
         });
     };
@@ -498,26 +562,32 @@ const SettingsPage: React.FC = () => {
     // collapsible sections, so the two layouts can never drift apart).
     const renderInterfaceContent = () => (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <BasicSettings
-                language={settings.language}
-                theme={settings.theme}
-                showThemeButton={settings.showThemeButton}
-                showAudioDownloadButton={settings.showAudioDownloadButton}
-                websiteName={settings.websiteName}
-                onChange={(field, value) => handleChange(field as keyof Settings, value)}
-            />
-            {!isVisitor && (
-                <InterfaceDisplaySettings
-                    itemsPerPage={settings.itemsPerPage}
-                    showYoutubeSearch={settings.showYoutubeSearch}
-                    showBilibiliSearch={settings.showBilibiliSearch}
-                    infiniteScroll={settings.infiniteScroll}
-                    videoColumns={settings.videoColumns}
-                    playSoundOnTaskComplete={settings.playSoundOnTaskComplete}
-                    defaultSort={settings.defaultSort}
-                    showTagsOnThumbnail={settings.showTagsOnThumbnail}
+            <Box>
+                <Typography variant="h6" gutterBottom>{t('general')}</Typography>
+                <BasicSettings
+                    language={settings.language}
+                    theme={settings.theme}
+                    showThemeButton={settings.showThemeButton}
+                    showAudioDownloadButton={settings.showAudioDownloadButton}
+                    websiteName={settings.websiteName}
                     onChange={(field, value) => handleChange(field as keyof Settings, value)}
                 />
+            </Box>
+            {!isVisitor && (
+                <Box>
+                    <Typography variant="h6" gutterBottom>{t('videoListAndSearch')}</Typography>
+                    <InterfaceDisplaySettings
+                        itemsPerPage={settings.itemsPerPage}
+                        showYoutubeSearch={settings.showYoutubeSearch}
+                        showBilibiliSearch={settings.showBilibiliSearch}
+                        infiniteScroll={settings.infiniteScroll}
+                        videoColumns={settings.videoColumns}
+                        playSoundOnTaskComplete={settings.playSoundOnTaskComplete}
+                        defaultSort={settings.defaultSort}
+                        showTagsOnThumbnail={settings.showTagsOnThumbnail}
+                        onChange={(field, value) => handleChange(field as keyof Settings, value)}
+                    />
+                </Box>
             )}
         </Box>
     );
@@ -666,10 +736,13 @@ const SettingsPage: React.FC = () => {
                 onShowDetails={() => setShowTrustDetailsModal(true)}
                 detailsButtonAriaLabel={deploymentSecurityDetailsTitle}
             />
-            <SecuritySettings
-                settings={settings}
-                onChange={handleChange}
-            />
+            <Box>
+                <Typography variant="h6" gutterBottom>{t('loginSection')}</Typography>
+                <SecuritySettings
+                    settings={settings}
+                    onChange={handleChange}
+                />
+            </Box>
             <CookieSettings
                 onSuccess={(msg) => setMessage({ text: msg, type: 'success' })}
                 onError={(msg) => setMessage({ text: msg, type: 'error' })}
@@ -692,8 +765,6 @@ const SettingsPage: React.FC = () => {
             <RssFeedSettings />
             <FederationSettings />
             <AdvancedSettings
-                debugMode={debugMode}
-                onDebugModeChange={setDebugMode}
                 telegramEnabled={settings.telegramEnabled}
                 telegramBotToken={settings.telegramBotToken}
                 telegramChatId={settings.telegramChatId}
@@ -732,6 +803,7 @@ const SettingsPage: React.FC = () => {
                     )}
                 </Alert>
             )}
+            <DebugModeSettings debugMode={debugMode} onDebugModeChange={setDebugMode} />
         </Box>
     );
 
@@ -798,7 +870,7 @@ const SettingsPage: React.FC = () => {
         </>
     );
 
-    const handleDesktopTabChange = (_event: React.SyntheticEvent, newValue: SettingsTabKey) => {
+    const selectDesktopTab = (newValue: SettingsTabKey) => {
         // Local invalid amount text is discarded when VideoDefaultSettings
         // unmounts. Reconcile the page-level save guard to the settings draft
         // that survives the tab switch, while preserving ordering errors.
@@ -810,6 +882,121 @@ const SettingsPage: React.FC = () => {
         });
     };
 
+    const handleDesktopTabChange = (_event: React.SyntheticEvent, newValue: SettingsTabKey) => {
+        selectDesktopTab(newValue);
+    };
+
+    // Tabs holding a value that keeps Save disabled. Save sits outside every
+    // tab, so it has to say where the problem is.
+    const tabsBlockingSave = tabs.filter(({ key }) =>
+        (key === 'playback' && !seekIntervalsValid) ||
+        (key === 'downloads' && !autoDeleteValid) ||
+        (key === 'integrations' && hasTwitchCredentialValidationError)
+    );
+    const isSaveBlocked =
+        hasTwitchCredentialValidationError || !seekIntervalsValid || !autoDeleteValid;
+
+    const showTabBlockingSave = (key: SettingsTabKey) => {
+        if (isDesktop) {
+            selectDesktopTab(key);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+        }
+        setMobileSections((previous) => ({
+            ...previous,
+            expanded: new Set([...previous.expanded, key]),
+        }));
+        const title = tabs.find((tabItem) => tabItem.key === key)?.label ?? '';
+        setTimeout(() => {
+            document
+                .getElementById(`panel-${title.replace(/\s+/g, '-').toLowerCase()}-header`)
+                ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 100);
+    };
+
+    const renderSaveBarContent = (hideButton: boolean) => (
+        <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 2, rowGap: 1 }}>
+            <Button
+                variant="contained"
+                color="primary"
+                size="large"
+                onClick={handleSave}
+                disabled={!settingsData || isSaveBlocked}
+                loading={saveMutation.isPending}
+                loadingPosition="start"
+                sx={{ visibility: hideButton ? 'hidden' : 'visible' }}
+                className={isGlowing ? 'button-glow-animation' : ''}
+                onAnimationEnd={() => setIsGlowing(false)}
+            >
+                {t('save') || 'Save'}
+            </Button>
+            {isSaveBlocked ? (
+                <Typography
+                    variant="body2"
+                    color="error"
+                    sx={{ visibility: hideButton ? 'hidden' : 'visible' }}
+                >
+                    {t('settingsSaveBlocked')}
+                    {tabsBlockingSave.map((tabItem) => (
+                        <Button
+                            key={tabItem.key}
+                            variant="text"
+                            size="small"
+                            color="error"
+                            onClick={() => showTabBlockingSave(tabItem.key)}
+                            sx={{ ml: 0.5, textTransform: 'none', verticalAlign: 'baseline' }}
+                        >
+                            {tabItem.label}
+                        </Button>
+                    ))}
+                </Typography>
+            ) : hasUnsavedChanges && (
+                <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ visibility: hideButton ? 'hidden' : 'visible' }}
+                >
+                    {t('unsavedChanges')}
+                </Typography>
+            )}
+        </Box>
+    );
+
+    const renderSettingsLoadState = () => (
+        settingsLoadFailed && !isFetchingSettings ? (
+            <Alert
+                severity="error"
+                action={(
+                    <Button color="inherit" size="small" onClick={() => void refetchSettings()}>
+                        {t('retry')}
+                    </Button>
+                )}
+            >
+                {t('settingsLoadFailed')}
+            </Alert>
+        ) : (
+            <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
+                <CircularProgress aria-label={t('loading')} />
+            </Box>
+        )
+    );
+
+    const renderRestoredEditsNotice = () => (
+        restoredEdits && hasUnsavedChanges ? (
+            <Alert
+                severity="info"
+                sx={{ mb: 3, maxWidth: SETTINGS_SECTION_MAX_WIDTH }}
+                action={(
+                    <Button color="inherit" size="small" onClick={handleDiscardRestoredEdits}>
+                        {t('discardChanges')}
+                    </Button>
+                )}
+            >
+                {t('restoredUnsavedChanges')}
+            </Alert>
+        ) : null
+    );
+
     return (
         <Container maxWidth="lg" sx={{ py: 4 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 4 }}>
@@ -818,8 +1005,12 @@ const SettingsPage: React.FC = () => {
                 </Typography>
             </Box>
 
+            {renderRestoredEditsNotice()}
+
             {/* Desktop: Tabs View */}
-            {isDesktop ? (
+            {!settingsData ? (
+                renderSettingsLoadState()
+            ) : isDesktop ? (
                 <Box sx={{ mx: -3 }}>
                     <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3, px: 3 }}>
                         <Tabs
@@ -839,7 +1030,15 @@ const SettingsPage: React.FC = () => {
                             }}
                         >
                             {tabs.map((tabItem) => (
-                                <Tab key={tabItem.key} label={tabItem.label} value={tabItem.key} />
+                                <Tab
+                                    key={tabItem.key}
+                                    value={tabItem.key}
+                                    label={tabsBlockingSave.some(({ key }) => key === tabItem.key) ? (
+                                        <Badge color="error" variant="dot" sx={{ '& .MuiBadge-dot': { right: -6 } }}>
+                                            {tabItem.label}
+                                        </Badge>
+                                    ) : tabItem.label}
+                                />
                             ))}
                         </Tabs>
                     </Box>
@@ -855,36 +1054,20 @@ const SettingsPage: React.FC = () => {
             )}
 
 
-            {/* Save Button */}
-            {/* Save Button Placeholder & Logic */}
+            {/* Save bar. When it scrolls out of view a fixed copy takes its
+                place; the in-flow one keeps its space but hides its content. */}
             <Box ref={observerTarget} sx={{
-                display: 'flex',
-                justifyContent: 'flex-start',
                 mt: 3,
                 py: 2,
-                px: 3,
-                mx: -3,
+                px: { xs: 2, sm: 3 },
+                mx: { xs: -2, sm: -3 },
                 bgcolor: 'background.default', // Match appearance so transition is seamless
                 borderTop: 1,
                 borderColor: 'divider',
             }}>
-                <Button
-                    variant="contained"
-                    color="primary"
-                    size="large"
-                    onClick={handleSave}
-                    disabled={hasTwitchCredentialValidationError || !seekIntervalsValid || !autoDeleteValid}
-                    loading={saveMutation.isPending}
-                    loadingPosition="start"
-                    sx={{ visibility: isSticky ? 'hidden' : 'visible' }}
-                    className={isGlowing ? 'button-glow-animation' : ''}
-                    onAnimationEnd={() => setIsGlowing(false)}
-                >
-                    {t('save') || 'Save'}
-                </Button>
+                {renderSaveBarContent(isSticky)}
             </Box>
 
-            {/* Sticky Overlay Button */}
             {isSticky && (
                 <Box sx={{
                     position: 'fixed',
@@ -898,24 +1081,8 @@ const SettingsPage: React.FC = () => {
                     boxShadow: 4
                 }}>
                     <Container maxWidth="lg">
-                        <Box sx={{
-                            display: 'flex',
-                            justifyContent: 'flex-start',
-                            py: 2,
-                        }}>
-                            <Button
-                                variant="contained"
-                                color="primary"
-                                size="large"
-                                onClick={handleSave}
-                                disabled={hasTwitchCredentialValidationError || !seekIntervalsValid || !autoDeleteValid}
-                                loading={saveMutation.isPending}
-                                loadingPosition="start"
-                                className={isGlowing ? 'button-glow-animation' : ''}
-                                onAnimationEnd={() => setIsGlowing(false)}
-                            >
-                                {t('save') || 'Save'}
-                            </Button>
+                        <Box sx={{ py: 2 }}>
+                            {renderSaveBarContent(false)}
                         </Box>
                     </Container>
                 </Box>

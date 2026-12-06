@@ -1,15 +1,12 @@
 import { getApiErrorMessage } from '../../utils/errors';
-import { Alert, Box, Button, Divider, FormControlLabel, Switch, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, FormControlLabel, Switch, TextField, Typography } from '@mui/material';
 import React, { useState } from 'react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { Settings } from '../../types';
 import { api } from '../../utils/apiClient';
-import ConsoleManager from '../../utils/consoleManager';
 import { SETTINGS_CONTROL_MAX_WIDTH } from './settingsLayout';
 
 interface AdvancedSettingsProps {
-    debugMode: boolean;
-    onDebugModeChange: (enabled: boolean) => void;
     telegramEnabled?: boolean;
     telegramBotToken?: string;
     telegramChatId?: string;
@@ -20,8 +17,6 @@ interface AdvancedSettingsProps {
 }
 
 const AdvancedSettings: React.FC<AdvancedSettingsProps> = ({
-    debugMode,
-    onDebugModeChange,
     telegramEnabled = false,
     telegramBotToken = '',
     telegramChatId = '',
@@ -33,12 +28,6 @@ const AdvancedSettings: React.FC<AdvancedSettingsProps> = ({
     const { t } = useLanguage();
     const [testing, setTesting] = useState(false);
     const [testResult, setTestResult] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
-
-    const handleDebugChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const checked = e.target.checked;
-        onDebugModeChange(checked);
-        ConsoleManager.setDebugMode(checked);
-    };
 
     const handleTestTelegram = async () => {
         if (!telegramBotToken || !telegramChatId) {
@@ -63,21 +52,6 @@ const AdvancedSettings: React.FC<AdvancedSettingsProps> = ({
 
     return (
         <Box>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                {t('debugModeDescription')}
-            </Typography>
-            <FormControlLabel
-                control={
-                    <Switch
-                        checked={debugMode}
-                        onChange={handleDebugChange}
-                    />
-                }
-                label={t('debugMode')}
-            />
-
-            <Divider sx={{ my: 3 }} />
-
             <Typography variant="h6" sx={{ mb: 1 }}>
                 {t('telegramNotifications')}
             </Typography>
@@ -116,7 +90,7 @@ const AdvancedSettings: React.FC<AdvancedSettingsProps> = ({
                     size="small"
                 />
 
-                <Box sx={{ display: 'flex', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
                     <FormControlLabel
                         control={
                             <Switch

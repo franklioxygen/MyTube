@@ -103,7 +103,7 @@ const MediaServerExportSettings: React.FC<MediaServerExportSettingsProps> = ({
 
     return (
         <Box sx={{ mt: 3 }}>
-            <Typography variant="h6" gutterBottom>
+            <Typography variant="h6" gutterBottom id="media-server-export-mode-label">
                 {t('mediaServerExportMode')}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -113,7 +113,10 @@ const MediaServerExportSettings: React.FC<MediaServerExportSettingsProps> = ({
             </Typography>
 
             <FormControl fullWidth sx={{ maxWidth: SETTINGS_CONTROL_MAX_WIDTH }}>
+                {/* The section heading above names this select. */}
                 <Select
+                    labelId="media-server-export-mode-label"
+                    id="media-server-export-mode"
                     value={settings.mediaServerExportMode || 'off'}
                     onChange={(e) => onChange('mediaServerExportMode', e.target.value)}
                 >
@@ -186,6 +189,7 @@ const MediaServerExportSettings: React.FC<MediaServerExportSettingsProps> = ({
                 <span>
                     <Button
                         variant="outlined"
+                        color={exportAction === 'cleanup' ? 'error' : 'primary'}
                         onClick={() => setExportConfirmOpen(true)}
                         disabled={isExportRunning}
                         sx={{ mt: 2 }}
@@ -220,6 +224,7 @@ const MediaServerExportSettings: React.FC<MediaServerExportSettingsProps> = ({
                     <Button onClick={() => setExportConfirmOpen(false)} disabled={startingExport}>{t('cancel')}</Button>
                     <Button
                         onClick={() => { void handleStartMediaServerExportRebuild(); }}
+                        color={exportAction === 'cleanup' ? 'error' : 'primary'}
                         variant="contained"
                         loading={startingExport}
                         loadingPosition="start"

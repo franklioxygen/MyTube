@@ -1,5 +1,6 @@
 import { Visibility, VisibilityOff } from '@mui/icons-material';
 import {
+    Alert,
     Button,
     Box,
     Dialog,
@@ -60,20 +61,21 @@ const TwitchSettings: React.FC<TwitchSettingsProps> = ({
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, '& .MuiTextField-root': { maxWidth: SETTINGS_CONTROL_MAX_WIDTH } }}>
             <Typography variant="body2" color="text.primary">
-                {t('twitchSubscriptionDescription') || 'MyTube will check this Twitch channel for new VODs and download them after Twitch publishes them.'}
+                {t('twitchSettingsDescription')}
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+                {t('twitchSubscriptionCredentialsHelper') || 'Twitch client credentials are optional. Without them, MyTube falls back to yt-dlp polling in best-effort mode. Adding credentials makes channel detection more reliable.'}
             </Typography>
             <Link
                 component="button"
                 type="button"
+                variant="body2"
                 onClick={handleOpenHelpModal}
                 underline="hover"
-                sx={{ alignSelf: 'flex-start', fontWeight: 500 }}
+                sx={{ alignSelf: 'flex-start' }}
             >
                 {t('twitchClientHelpLink') || 'How to get Twitch Client ID and Secret'}
             </Link>
-            <Typography variant="body2" color="text.secondary">
-                {t('twitchSubscriptionCredentialsHelper') || 'Twitch client credentials are optional. Without them, MyTube falls back to yt-dlp polling in best-effort mode. Adding credentials makes channel detection more reliable.'}
-            </Typography>
             <TextField
                 label={t('twitchClientId')}
                 value={twitchClientId || ''}
@@ -154,9 +156,9 @@ const TwitchSettings: React.FC<TwitchSettingsProps> = ({
                             {t('twitchClientHelpStep5') || 'Generate or reveal a Client Secret, then paste both values into MyTube settings.'}
                         </Typography>
                     </Typography>
-                    <Typography variant="body2" color="warning.main" sx={{ mb: 2 }}>
+                    <Alert severity="warning" sx={{ mb: 2 }}>
                         {t('twitchClientHelpSecurity') || 'Keep the Client Secret private and do not share it in screenshots or public pages.'}
-                    </Typography>
+                    </Alert>
                     <Typography variant="body2">
                         <Link
                             href="https://dev.twitch.tv/console/apps"

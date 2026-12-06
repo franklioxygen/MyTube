@@ -11,7 +11,7 @@ UPDATE_KEY_LIST=1 npx vitest run src/utils/locales/__tests__/localeParity.test.t
 
 This list is intentionally unnumbered. When new keys are inserted, only the local section order changes.
 
-Total keys: 1671
+Total keys: 1680
 
 ## Summary
 
@@ -21,13 +21,13 @@ Total keys: 1671
 | Bulk video organization | 28 | `bulkInvalidVideos` | `bulkRequestUnknown` |
 | Header | 11 | `myTube` | `instruction` |
 | Home | 30 | `pasteUrl` | `views` |
-| Settings | 4 | `general` | `downloadSettings` |
-| Settings Categories | 211 | `interfaceDisplay` | `pauseOnFocusLoss` |
-| SponsorBlock (issue #555) | 83 | `sponsorBlockTitle` | `promoteAllAutoTags` |
-| Database | 38 | `database` | `cleanupTempFilesConfirmMessage` |
+| Settings | 5 | `general` | `downloadSettings` |
+| Settings Categories | 219 | `interfaceDisplay` | `pauseOnFocusLoss` |
+| SponsorBlock (issue #555) | 84 | `sponsorBlockTitle` | `promoteAllAutoTags` |
+| Database | 39 | `database` | `cleanupTempFilesConfirmMessage` |
 | Task Hooks | 101 | `taskHooks` | `cleanupTempFilesFailed` |
 | Cookie Settings | 13 | `cookieSettings` | `youtubeCookiesMayHaveExpired` |
-| Cloud Drive | 38 | `cloudDriveSettings` | `clearThumbnailCacheConfirmMessage` |
+| Cloud Drive | 39 | `cloudDriveSettings` | `clearThumbnailCacheConfirmMessage` |
 | Manage | 46 | `manageContent` | `confirmBulkDelete` |
 | Video Player | 35 | `playing` | `loadingVideo` |
 | D Mode (canvas + WebCodecs playback, no media element) | 36 | `compatibilityMode` | `deletingVideos` |
@@ -55,7 +55,7 @@ Total keys: 1671
 | Disclaimer | 3 | `disclaimerTitle` | `history` |
 | Existing Video Detection | 25 | `existingVideoDetected` | `changeSettings` |
 | Sorting | 11 | `select` | `random` |
-| yt-dlp Configuration | 62 | `ytDlpConfiguration` | `cleanupAuthorCollectionsFailed` |
+| yt-dlp Configuration | 59 | `ytDlpConfiguration` | `cleanupAuthorCollectionsFailed` |
 | Cloudflare Tunnel | 16 | `cloudflaredTunnel` | `managedInDashboard` |
 | Database Export/Import | 41 | `exportImportDatabase` | `backupDatabasesCleanedUp` |
 | Media Integrity Audit | 14 | `mediaIntegrityAudit` | `mediaIntegrityAuditActionManualReview` |
@@ -193,6 +193,7 @@ Total keys: 1671
 | Key |
 | --- |
 | `general` |
+| `videoListAndSearch` |
 | `security` |
 | `videoDefaults` |
 | `downloadSettings` |
@@ -237,6 +238,7 @@ Total keys: 1671
 | `videoColumns` |
 | `columnsCount` |
 | `enableLogin` |
+| `loginSection` |
 | `allowPasswordLogin` |
 | `allowPasswordLoginHelper` |
 | `allowPasswordLoginHttpsOnlyHelper` |
@@ -376,9 +378,15 @@ Total keys: 1671
 | `saving` |
 | `backToManage` |
 | `settingsSaved` |
+| `settingsLoadFailed` |
+| `unsavedChanges` |
+| `restoredUnsavedChanges` |
+| `discardChanges` |
+| `settingsSaveBlocked` |
 | `settingsFailed` |
 | `debugMode` |
 | `debugModeDescription` |
+| `debugModeToggle` |
 | `telegramNotifications` |
 | `telegramNotificationsDescription` |
 | `telegramEnabled` |
@@ -390,6 +398,7 @@ Total keys: 1671
 | `telegramNotifyOnSuccess` |
 | `telegramNotifyOnFail` |
 | `twitchSubscriptions` |
+| `twitchSettingsDescription` |
 | `twitchClientId` |
 | `twitchClientSecret` |
 | `twitchSubscriptionCredentialsHelper` |
@@ -473,6 +482,7 @@ Total keys: 1671
 | `seekDurationHour` |
 | `seekDurationHours` |
 | `tagsManagement` |
+| `tagsSavedImmediately` |
 | `newTag` |
 | `selectTags` |
 | `tags` |
@@ -533,6 +543,7 @@ Total keys: 1671
 | `fileNotFound` |
 | `noDataFilesFound` |
 | `removeLegacyData` |
+| `legacyDataTools` |
 | `removeLegacyDataDescription` |
 | `removeLegacyDataConfirmTitle` |
 | `removeLegacyDataConfirmMessage` |
@@ -674,6 +685,7 @@ Total keys: 1671
 | --- |
 | `cloudDriveSettings` |
 | `cloudDriveDescription` |
+| `openListTokenHelper` |
 | `enableAutoSave` |
 | `apiUrl` |
 | `apiUrlHelper` |
@@ -1416,15 +1428,12 @@ Total keys: 1671
 | `proxyBypassHostsHelp` |
 | `moveSubtitlesToVideoFolder` |
 | `moveSubtitlesToVideoFolderOn` |
-| `moveSubtitlesToVideoFolderOff` |
 | `moveSubtitlesToVideoFolderDescription` |
 | `moveThumbnailsToVideoFolder` |
 | `moveThumbnailsToVideoFolderOn` |
-| `moveThumbnailsToVideoFolderOff` |
 | `moveThumbnailsToVideoFolderDescription` |
 | `uploadFilenameMode` |
 | `uploadFilenameModeOriginal` |
-| `uploadFilenameModeGenerated` |
 | `uploadFilenameModeDescription` |
 | `saveAuthorFilesToCollection` |
 | `saveAuthorFilesToCollectionOn` |

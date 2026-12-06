@@ -1,4 +1,4 @@
-import { Box, FormControl, FormControlLabel, InputLabel, MenuItem, Select, Switch, TextField, Typography } from '@mui/material';
+import { Box, FormControl, FormControlLabel, InputLabel, MenuItem, Select, Switch, TextField } from '@mui/material';
 import React from 'react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { INFO_SOUNDS, SOUND_OPTIONS } from '../../utils/sounds';
@@ -61,7 +61,7 @@ const InterfaceDisplaySettings: React.FC<InterfaceDisplaySettingsProps> = (props
                         labelId="video-columns-select-label"
                         id="video-columns-select"
                         value={videoColumns || 4}
-                        label={t('videoColumns') || 'Video Columns (Homepage)'}
+                        label={t('maxVideoColumns') || 'Maximum Video Columns (Homepage)'}
                         onChange={(e) => onChange('videoColumns', Number(e.target.value))}
                     >
                         <MenuItem value={2}>{t('columnsCount', { count: 2 }) || '2 Columns'}</MenuItem>
@@ -72,54 +72,56 @@ const InterfaceDisplaySettings: React.FC<InterfaceDisplaySettingsProps> = (props
                     </Select>
                 </FormControl>
 
-                <Box>
-                    <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 500 }}>
+                <FormControl fullWidth>
+                    {/* "None" has an empty value, so the label must stay up. */}
+                    <InputLabel id="sound-select-label" shrink>
                         {t('playSoundOnTaskComplete') || "Play Sound on Task Complete"}
-                    </Typography>
-                    <FormControl fullWidth>
-                        <Select
-                            id="sound-select"
-                            value={playSoundOnTaskComplete || ''}
-                            onChange={(e) => {
-                                const newValue = e.target.value;
-                                onChange('playSoundOnTaskComplete', newValue);
+                    </InputLabel>
+                    <Select
+                        labelId="sound-select-label"
+                        id="sound-select"
+                        label={t('playSoundOnTaskComplete') || "Play Sound on Task Complete"}
+                        notched
+                        value={playSoundOnTaskComplete || ''}
+                        onChange={(e) => {
+                            const newValue = e.target.value;
+                            onChange('playSoundOnTaskComplete', newValue);
 
-                                // Play the selected sound for preview
-                                if (newValue && SOUND_OPTIONS.some((option) => option.value === newValue)) {
-                                    playSelectedSoundPreview(newValue);
-                                }
-                            }}
-                            displayEmpty
-                        >
-                            {SOUND_OPTIONS.map((option) => (
-                                <MenuItem key={option.value} value={option.value}>
-                                    {t(option.labelKey) || option.labelKey}
-                                </MenuItem>
-                            ))}
-                        </Select>
-                    </FormControl>
-                </Box>
-                <Box>
-                    <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 500 }}>
+                            // Play the selected sound for preview
+                            if (newValue && SOUND_OPTIONS.some((option) => option.value === newValue)) {
+                                playSelectedSoundPreview(newValue);
+                            }
+                        }}
+                        displayEmpty
+                    >
+                        {SOUND_OPTIONS.map((option) => (
+                            <MenuItem key={option.value} value={option.value}>
+                                {t(option.labelKey) || option.labelKey}
+                            </MenuItem>
+                        ))}
+                    </Select>
+                </FormControl>
+                <FormControl fullWidth>
+                    <InputLabel id="default-sort-select-label">
                         {t('defaultSort') || "Default Video Sort Method"}
-                    </Typography>
-                    <FormControl fullWidth>
-                        <Select
-                            id="default-sort-select"
-                            value={props.defaultSort || 'dateDesc'}
-                            onChange={(e) => onChange('defaultSort', e.target.value)}
-                        >
-                            <MenuItem value="dateDesc">{t('dateDesc') || 'Date Added (Newest)'}</MenuItem>
-                            <MenuItem value="dateAsc">{t('dateAsc') || 'Date Added (Oldest)'}</MenuItem>
-                            <MenuItem value="videoDateDesc">{t('videoDateDesc') || 'Publish Date (Newest)'}</MenuItem>
-                            <MenuItem value="videoDateAsc">{t('videoDateAsc') || 'Publish Date (Oldest)'}</MenuItem>
-                            <MenuItem value="viewsDesc">{t('viewsDesc') || 'Views (High to Low)'}</MenuItem>
-                            <MenuItem value="viewsAsc">{t('viewsAsc') || 'Views (Low to High)'}</MenuItem>
-                            <MenuItem value="nameAsc">{t('nameAsc') || 'Name (A-Z)'}</MenuItem>
-                            <MenuItem value="random">{t('random') || 'Random Shuffle'}</MenuItem>
-                        </Select>
-                    </FormControl>
-                </Box>
+                    </InputLabel>
+                    <Select
+                        labelId="default-sort-select-label"
+                        id="default-sort-select"
+                        label={t('defaultSort') || "Default Video Sort Method"}
+                        value={props.defaultSort || 'dateDesc'}
+                        onChange={(e) => onChange('defaultSort', e.target.value)}
+                    >
+                        <MenuItem value="dateDesc">{t('dateDesc') || 'Date Added (Newest)'}</MenuItem>
+                        <MenuItem value="dateAsc">{t('dateAsc') || 'Date Added (Oldest)'}</MenuItem>
+                        <MenuItem value="videoDateDesc">{t('videoDateDesc') || 'Publish Date (Newest)'}</MenuItem>
+                        <MenuItem value="videoDateAsc">{t('videoDateAsc') || 'Publish Date (Oldest)'}</MenuItem>
+                        <MenuItem value="viewsDesc">{t('viewsDesc') || 'Views (High to Low)'}</MenuItem>
+                        <MenuItem value="viewsAsc">{t('viewsAsc') || 'Views (Low to High)'}</MenuItem>
+                        <MenuItem value="nameAsc">{t('nameAsc') || 'Name (A-Z)'}</MenuItem>
+                        <MenuItem value="random">{t('random') || 'Random Shuffle'}</MenuItem>
+                    </Select>
+                </FormControl>
 
                 <FormControlLabel
                     control={

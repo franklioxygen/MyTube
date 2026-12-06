@@ -3,7 +3,9 @@ import {
     Alert,
     Box,
     CircularProgress,
+    Divider,
     FormControl,
+    InputLabel,
     MenuItem,
     Select,
     Tab,
@@ -255,19 +257,13 @@ const FilenameTemplateSettings: React.FC<FilenameTemplateSettingsProps> = ({
                 {t('filenameTemplateDescription')}
             </Typography>
 
-            <MediaServerExportSettings
-                settings={settings}
-                onChange={onChange}
-                recommendedTvLayout={recommendedTvLayout}
-            />
-
-            <Box sx={{ mt: 3 }}>
-                <Typography variant="h6" gutterBottom>
-                    {t('filenamePresetLabel')}
-                </Typography>
-
+            <Box>
                 <FormControl fullWidth sx={{ maxWidth: SETTINGS_CONTROL_MAX_WIDTH }}>
+                    <InputLabel id="filename-preset-label">{t('filenamePresetLabel')}</InputLabel>
                     <Select
+                        labelId="filename-preset-label"
+                        id="filename-preset"
+                        label={t('filenamePresetLabel')}
                         value={presetId}
                         onChange={(e) => handlePresetChange(e.target.value)}
                         disabled={isCatalogLoading}
@@ -282,10 +278,8 @@ const FilenameTemplateSettings: React.FC<FilenameTemplateSettingsProps> = ({
 
                 {presetId === 'custom' && (
                     <Box sx={{ mt: 2 }}>
-                        <Typography variant="body2" color="text.secondary" sx={{ mb: 0.75 }}>
-                            {t('filenameCustomTemplateLabel')}
-                        </Typography>
                         <TextField
+                            label={t('filenameCustomTemplateLabel')}
                             fullWidth
                             multiline
                             rows={2}
@@ -380,6 +374,15 @@ const FilenameTemplateSettings: React.FC<FilenameTemplateSettingsProps> = ({
                 namingMode={namingMode}
                 effectiveTemplate={effectiveTemplate}
                 currentTemplateInvalid={currentTemplateInvalid}
+            />
+
+            {/* Sidecar files for media servers are a section of their own,
+                after the naming controls they depend on. */}
+            <Divider sx={{ mt: 3 }} />
+            <MediaServerExportSettings
+                settings={settings}
+                onChange={onChange}
+                recommendedTvLayout={recommendedTvLayout}
             />
         </Box>
     );

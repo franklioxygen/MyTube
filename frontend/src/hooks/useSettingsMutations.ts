@@ -4,6 +4,7 @@ import { Settings } from "../types";
 import { api, getApiErrorData, getApiErrorMessage } from "../utils/apiClient";
 import { generateTimestamp } from "../utils/formatUtils";
 import { GESTURE_LOGIN_STATUS_QUERY_KEY } from "../utils/gestureLogin";
+import { buildSettingsPatchPayload } from "../utils/settingsPatch";
 import { InfoModalState } from "./useSettingsModals";
 import { SUBSCRIPTIONS_QUERY_KEY } from "./useSubscriptions";
 
@@ -21,10 +22,6 @@ interface SaveSettingsMutationResult {
   skipped: boolean;
   patchPayload: Partial<Settings>;
 }
-
-type SettingsPatchInput = Settings & {
-  authenticatedRole?: string;
-};
 
 interface MigrationCategoryResult {
   found: boolean;
@@ -63,80 +60,6 @@ export interface MergePreviewSummary {
   favoriteAuthors?: { merged: number; skipped: number };
   authorProfiles?: { merged: number; skipped: number };
 }
-
-const areSettingValuesEqual = (a: unknown, b: unknown): boolean => {
-  if (a === b) {
-    return true;
-  }
-
-  if (Array.isArray(a) && Array.isArray(b)) {
-    return JSON.stringify(a) === JSON.stringify(b);
-  }
-
-  if (
-    typeof a === "object" &&
-    a !== null &&
-    typeof b === "object" &&
-    b !== null
-  ) {
-    return JSON.stringify(a) === JSON.stringify(b);
-  }
-
-  return false;
-};
-
-const normalizeSettingsPatchInput = (
-  newSettings: SettingsPatchInput,
-): Partial<Settings> => {
-  const {
-    password,
-    visitorPassword,
-    isPasswordSet: _isPasswordSet,
-    isVisitorPasswordSet: _isVisitorPasswordSet,
-    deploymentSecurity: _deploymentSecurity,
-    authenticatedRole: _authenticatedRole,
-    ...rest
-  } = newSettings;
-  const normalized: Partial<Settings> = { ...rest };
-
-  // Empty password means unchanged in current UI behavior.
-  if (password) {
-    normalized.password = password;
-  }
-  if (visitorPassword) {
-    normalized.visitorPassword = visitorPassword;
-  }
-
-  const normalizedEntries = Object.entries(normalized) as Array<
-    [keyof Settings, Settings[keyof Settings] | undefined]
-  >;
-
-  return Object.fromEntries(
-    normalizedEntries.flatMap(([key, value]) =>
-      typeof value === "undefined" ? [] : ([[key, value]] as const),
-    ),
-  ) as Partial<Settings>;
-};
-
-const buildSettingsPatchPayload = (
-  newSettings: SettingsPatchInput,
-  currentSettings?: Settings,
-): Partial<Settings> => {
-  if (!currentSettings) {
-    return {};
-  }
-
-  const normalized = normalizeSettingsPatchInput(newSettings);
-  const currentValues = new Map(
-    Object.entries(currentSettings) as Array<[string, unknown]>,
-  );
-
-  return Object.fromEntries(
-    (Object.entries(normalized) as Array<[string, unknown]>).filter(
-      ([key, value]) => !areSettingValuesEqual(value, currentValues.get(key)),
-    ),
-  ) as Partial<Settings>;
-};
 
 const hasLiveTranslationSettingsChange = (settings: Partial<Settings>): boolean =>
   Object.keys(settings).some((key) => key.startsWith("liveTranslation"));

@@ -106,7 +106,7 @@ export const zh = {
   downloadSuccess: "下载已成功开始",
   downloadAudioOnly: "仅下载音频",
   downloadAudioOnlyHint: "仅保存音频轨道（不含视频）。",
-  audioFormat: "音频格式",
+  audioFormat: "仅音频下载格式",
   audioFormatM4a: "M4A",
   audioFormatMp3: "MP3",
   audioFormatOpus: "Opus",
@@ -131,6 +131,7 @@ export const zh = {
 
   // Settings
   general: "常规",
+  videoListAndSearch: "视频列表与搜索",
   security: "安全",
   videoDefaults: "播放器默认设置",
   downloadSettings: "下载设置",
@@ -175,6 +176,7 @@ export const zh = {
   videoColumns: "视频列数 (主页)",
   columnsCount: "{count} 列",
   enableLogin: "启用登录保护",
+  loginSection: "登录",
   allowPasswordLogin: "允许密码登录",
   allowPasswordLoginHelper:
     "禁用后，密码登录将不可用。要禁用密码登录，您必须至少有一个通行密钥。",
@@ -343,9 +345,15 @@ export const zh = {
   saving: "保存中...",
   backToManage: "返回管理",
   settingsSaved: "设置保存成功",
+  settingsLoadFailed: "无法加载设置。请检查与服务器的连接后重试。",
+  unsavedChanges: "有未保存的更改",
+  restoredUnsavedChanges: "你之前的更改尚未保存，已在此恢复。请保存，或放弃更改以恢复为已保存的设置。",
+  discardChanges: "放弃更改",
+  settingsSaveBlocked: "以下页面有错误，修正后才能保存：",
   settingsFailed: "保存设置失败",
   debugMode: "调试模式",
-  debugModeDescription: "显示或隐藏控制台消息（需要刷新）",
+  debugModeDescription: "仅对当前浏览器生效，切换后立即保存。刷新页面后生效。",
+  debugModeToggle: "在浏览器控制台显示调试信息",
   telegramNotifications: "Telegram 功能",
   telegramNotificationsDescription: "使用 Telegram Bot 将链接加入下载队列，或者收取下载完成通知",
   telegramEnabled: "启用 Telegram 功能",
@@ -357,6 +365,8 @@ export const zh = {
   telegramNotifyOnSuccess: "成功时通知",
   telegramNotifyOnFail: "失败时通知",
   twitchSubscriptions: "Twitch 订阅",
+  twitchSettingsDescription:
+    "MyTube 会检查你订阅的 Twitch 频道是否有新的 VOD，并在 Twitch 发布后自动下载。",
   twitchClientId: "Twitch 客户端 ID",
   twitchClientSecret: "Twitch 客户端密钥",
   twitchSubscriptionCredentialsHelper:
@@ -444,6 +454,7 @@ export const zh = {
   seekDurationHour: "{count} 小时",
   seekDurationHours: "{count} 小时",
   tagsManagement: "标签管理",
+  tagsSavedImmediately: "标签和别名的更改会立即保存，无需点击“保存”。",
   newTag: "新标签",
   selectTags: "选择标签",
   tags: "标签",
@@ -506,6 +517,7 @@ export const zh = {
   fileNotFound: "未找到文件于",
   noDataFilesFound: "未找到可迁移的数据文件。请检查您的卷映射。",
   removeLegacyData: "删除旧数据",
+  legacyDataTools: "旧版 JSON 数据工具",
   removeLegacyDataDescription:
     "删除旧的 JSON 文件（videos.json, collections.json 等）以释放磁盘空间。请仅在确认数据已成功迁移后执行此操作。",
   removeLegacyDataConfirmTitle: "删除旧数据？",
@@ -668,7 +680,8 @@ export const zh = {
   // Cloud Drive
   cloudDriveSettings: "云端存储 (OpenList)",
   cloudDriveDescription:
-    "自动上传视频到云存储 (Alist) 并扫描云端新文件。上传成功后将删除本地文件。",
+    "自动上传视频到云存储 (OpenList) 并扫描云端新文件。上传成功后将删除本地文件。",
+  openListTokenHelper: "MyTube 用于连接 OpenList 服务的 API 令牌",
   enableAutoSave: "启用云端同步",
   apiUrl: "API 地址",
   apiUrlHelper: "例如：https://your-alist-instance.com/api/fs/put",
@@ -1394,18 +1407,15 @@ export const zh = {
   proxyBypassHostsHelp:
     "以逗号分隔的主机名，yt-dlp 将直接连接这些主机，而不经过容器的 HTTP_PROXY。子域名会自动包含（surrit.com 同时覆盖 cdn.surrit.com）。本项仅作用于 yt-dlp 的下载；若要让 MyTube 的所有请求都绕过某主机，请改设容器自身的 NO_PROXY。若下方配置中设置了 --proxy，本项无效——该参数会完全取代环境变量代理。",
   moveSubtitlesToVideoFolder: "字幕位置",
-  moveSubtitlesToVideoFolderOn: "与视频在同一文件夹",
-  moveSubtitlesToVideoFolderOff: "在独立字幕文件夹",
+  moveSubtitlesToVideoFolderOn: "将字幕放在视频所在文件夹",
   moveSubtitlesToVideoFolderDescription:
     "启用后，字幕文件将被移动到与视频文件相同的文件夹中。禁用后，它们将被移动到独立的字幕文件夹中。",
   moveThumbnailsToVideoFolder: "封面位置",
-  moveThumbnailsToVideoFolderOn: "与视频在一起",
-  moveThumbnailsToVideoFolderOff: "在独立的图片文件夹中",
+  moveThumbnailsToVideoFolderOn: "将封面放在视频所在文件夹",
   moveThumbnailsToVideoFolderDescription:
     "启用后，完整尺寸封面文件将被移动到与视频文件相同的文件夹中。禁用后，它们将被移动到独立的图片文件夹中。MyTube 仍会在 `images-small/` 下保留用于界面预览的小图缓存，它会镜像封面目录结构，可忽略或从媒体库中排除。",
   uploadFilenameMode: "上传文件名",
   uploadFilenameModeOriginal: "保留原始文件名",
-  uploadFilenameModeGenerated: "使用自动生成的文件名",
   uploadFilenameModeDescription:
     "启用后，上传的视频将保留原始文件名。如果已存在同名文件，会追加一个短 ID，例如 \"我的视频 [3f9a2c1b].mp4\"。仅对新上传的视频生效，不会重命名已有文件。",
   saveAuthorFilesToCollection: "将作者文件保存到合集",
@@ -1443,8 +1453,8 @@ export const zh = {
 
 
   // Cloudflare Tunnel
-  cloudflaredTunnel: "Cloudflare 穿透",
-  enableCloudflaredTunnel: "启用 Cloudflare 穿透",
+  cloudflaredTunnel: "Cloudflare 隧道",
+  enableCloudflaredTunnel: "启用 Cloudflare 隧道",
   cloudflaredToken: "Token",
   cloudflaredTokenHelper: "在此粘贴您的 Token，或留空以使用随机 Quick Tunnel。",
   allowedHosts: "已发布应用程序路由",

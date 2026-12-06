@@ -108,7 +108,7 @@ export const ja = {
   downloadSuccess: "ダウンロードが正常に開始されました",
   downloadAudioOnly: "音声のみをダウンロード",
   downloadAudioOnlyHint: "音声トラックのみを保存します（映像なし）。",
-  audioFormat: "音声フォーマット",
+  audioFormat: "音声のみダウンロードの形式",
   audioFormatM4a: "M4A",
   audioFormatMp3: "MP3",
   audioFormatOpus: "Opus",
@@ -134,6 +134,7 @@ export const ja = {
 
   // Settings
   general: "一般",
+  videoListAndSearch: "動画一覧と検索",
   security: "セキュリティ",
   videoDefaults: "動画プレーヤーのデフォルト",
   downloadSettings: "ダウンロード設定",
@@ -182,6 +183,7 @@ export const ja = {
   videoColumns: "ビデオ列数 (ホームページ)",
   columnsCount: "{count} 列",
   enableLogin: "ログイン保護を有効にする",
+  loginSection: "ログイン",
   allowPasswordLogin: "パスワードログインを許可",
   allowPasswordLoginHelper:
     "無効にすると、パスワードログインは利用できません。パスワードログインを無効にするには、少なくとも1つのパスキーが必要です。",
@@ -356,10 +358,16 @@ export const ja = {
   saving: "保存中...",
   backToManage: "管理に戻る",
   settingsSaved: "設定が正常に保存されました",
+  settingsLoadFailed: "設定を読み込めませんでした。サーバーへの接続を確認して、もう一度お試しください。",
+  unsavedChanges: "未保存の変更があります",
+  restoredUnsavedChanges:
+    "以前の変更は保存されていないため、ここに再表示しています。保存するか、破棄して保存済みの設定に戻してください。",
+  discardChanges: "変更を破棄",
+  settingsSaveBlocked: "次のタブのエラーを修正するまで保存できません：",
   settingsFailed: "設定の保存に失敗しました",
   debugMode: "デバッグモード",
-  debugModeDescription:
-    "コンソールメッセージを表示または非表示にします（更新が必要）",
+  debugModeDescription: "このブラウザにのみ適用され、すぐに保存されます。反映するにはページを再読み込みしてください。",
+  debugModeToggle: "ブラウザのコンソールにデバッグメッセージを表示",
   telegramNotifications: "Telegram 機能",
   telegramNotificationsDescription:
     "Telegram Botでリンクをダウンロードキューに追加するか、ダウンロード完了通知を受け取ります。",
@@ -372,6 +380,8 @@ export const ja = {
   telegramNotifyOnSuccess: "成功時に通知",
   telegramNotifyOnFail: "失敗時に通知",
   twitchSubscriptions: "Twitch サブスクリプション",
+  twitchSettingsDescription:
+    "MyTube は登録した Twitch チャンネルの新しい VOD を確認し、Twitch で公開され次第ダウンロードします。",
   twitchClientId: "Twitch クライアント ID",
   twitchClientSecret: "Twitch クライアントシークレット",
   twitchSubscriptionCredentialsHelper:
@@ -463,6 +473,7 @@ export const ja = {
   seekDurationHour: "{count} 時間",
   seekDurationHours: "{count} 時間",
   tagsManagement: "タグ管理",
+  tagsSavedImmediately: "タグとエイリアスの変更はすぐに保存されます。「保存」ボタンは不要です。",
   newTag: "新しいタグ",
   selectTags: "タグを選択",
   tags: "タグ",
@@ -531,6 +542,7 @@ export const ja = {
   noDataFilesFound:
     "移行するデータファイルが見つかりませんでした。ボリュームマッピングを確認してください。",
   removeLegacyData: "レガシーデータを削除",
+  legacyDataTools: "旧形式 JSON データのツール",
   removeLegacyDataDescription:
     "古いJSONファイル（videos.json、collections.jsonなど）を削除してディスク容量を解放します。データが正常に移行されたことを確認した後にのみ実行してください。",
   removeLegacyDataConfirmTitle: "レガシーデータを削除しますか？",
@@ -698,7 +710,8 @@ export const ja = {
   // Cloud Drive
   cloudDriveSettings: "クラウドストレージ (OpenList)",
   cloudDriveDescription:
-    "クラウドストレージ(Alist)に動画を自動アップロードし、クラウド内の新しいファイルをスキャンします。アップロード成功後、ローカルファイルは削除されます。",
+    "クラウドストレージ(OpenList)に動画を自動アップロードし、クラウド内の新しいファイルをスキャンします。アップロード成功後、ローカルファイルは削除されます。",
+  openListTokenHelper: "MyTube が OpenList サーバーへの接続に使う API トークン",
   enableAutoSave: "クラウド同期を有効化",
   apiUrl: "API URL",
   apiUrlHelper: "例: https://your-alist-instance.com/api/fs/put",
@@ -1458,19 +1471,16 @@ export const ja = {
   proxyBypassHostsHelp:
     "yt-dlp がコンテナの HTTP_PROXY を経由せず直接接続するホスト名をカンマ区切りで指定します。サブドメインは自動的に含まれます（surrit.com は cdn.surrit.com もカバーします）。これは yt-dlp のダウンロードにのみ適用されます。MyTube のすべてのリクエストで特定のホストを迂回させるには、コンテナ自体の NO_PROXY を設定してください。下の設定で --proxy を指定した場合は環境変数のプロキシが完全に置き換えられるため、この項目は無効になります。",
   moveSubtitlesToVideoFolder: "字幕の場所",
-  moveSubtitlesToVideoFolderOn: "動画と同じ場所",
-  moveSubtitlesToVideoFolderOff: "独立した字幕フォルダー",
+  moveSubtitlesToVideoFolderOn: "字幕を動画と同じフォルダーに保存",
   moveSubtitlesToVideoFolderDescription:
     "有効にすると、字幕ファイルは動画ファイルと同じフォルダーに移動します。無効にすると、独立した字幕フォルダーに移動します。",
   moveThumbnailsToVideoFolder: "サムネイルの場所",
-  moveThumbnailsToVideoFolderOn: "動画と一緒",
-  moveThumbnailsToVideoFolderOff: "独立した画像フォルダ",
+  moveThumbnailsToVideoFolderOn: "サムネイルを動画と同じフォルダーに保存",
 
   moveThumbnailsToVideoFolderDescription:
     "有効にすると、フルサイズのサムネイルファイルは動画ファイルと同じフォルダに移動されます。無効にすると、独立した画像フォルダに移動されます。MyTube は `images-small/` に内部プレビュー用の小さなキャッシュも保持し、サムネイルのフォルダ構造を反映します。これは無視するか、メディアサーバーのライブラリから除外できます。",
   uploadFilenameMode: "アップロードファイル名",
   uploadFilenameModeOriginal: "元のファイル名を保持",
-  uploadFilenameModeGenerated: "自動生成されたファイル名を使用",
   uploadFilenameModeDescription:
     "有効にすると、アップロードした動画は元のファイル名を保持します。同じ名前のファイルが既に存在する場合は、短い ID が付加されます（例: \"My Video [3f9a2c1b].mp4\"）。新しいアップロードにのみ適用され、既存のファイル名は変更されません。",
   saveAuthorFilesToCollection: "著者のファイルをコレクションに保存",

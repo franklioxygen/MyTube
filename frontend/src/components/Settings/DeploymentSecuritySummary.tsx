@@ -7,6 +7,7 @@ import React from 'react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { AdminTrustLevel } from '../../types';
 import { createTranslateOrFallback } from '../../utils/translateOrFallback';
+import { SETTINGS_INLINE_TEXT_BUTTON_SX } from './settingsLayout';
 
 interface DeploymentSecuritySummaryProps {
     deploymentSecurity?: {
@@ -31,7 +32,7 @@ const DeploymentSecuritySummary: React.FC<DeploymentSecuritySummaryProps> = ({
             size="small"
             onClick={onShowDetails}
             aria-label={detailsButtonAriaLabel}
-            sx={{ minWidth: 0, p: 0, ml: 0.5, verticalAlign: 'baseline', textTransform: 'none' }}
+            sx={SETTINGS_INLINE_TEXT_BUTTON_SX}
         >
             {translateOrFallback('deploymentSecurityDetails', 'Details')}
         </Button>

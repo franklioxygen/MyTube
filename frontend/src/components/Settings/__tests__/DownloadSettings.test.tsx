@@ -208,8 +208,8 @@ describe('DownloadSettings', () => {
             } as any,
         });
 
-        expect(screen.getByText('retryTimes')).toBeInTheDocument();
-        expect(screen.getByText('retryInterval')).toBeInTheDocument();
+        expect(screen.getByLabelText('retryTimes')).toBeInTheDocument();
+        expect(screen.getByLabelText('retryInterval')).toBeInTheDocument();
     });
 
     it('should render the default preferred audio language label when empty', () => {

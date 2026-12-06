@@ -165,16 +165,16 @@ const FederationPeers: React.FC = () => {
             <Typography variant="body2" color="text.secondary">
                 {t('federationPeersDescription')}
             </Typography>
-            <Box>
-                <Button variant="outlined" startIcon={<AddIcon />} onClick={() => openForm({ mode: 'add' })}>
-                    {t('federationAddPeer')}
-                </Button>
-            </Box>
             {data.length === 0 && (
                 <Typography variant="body2" color="text.secondary">
                     {t('federationNoPeers')}
                 </Typography>
             )}
+            <Box>
+                <Button variant="outlined" startIcon={<AddIcon />} onClick={() => openForm({ mode: 'add' })}>
+                    {t('federationAddPeer')}
+                </Button>
+            </Box>
             {data.map((peer) => {
                 const busy = busyPeers.has(peer.id);
                 return (
