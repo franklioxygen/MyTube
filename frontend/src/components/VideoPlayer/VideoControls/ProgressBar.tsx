@@ -55,7 +55,10 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
     return (
         <Stack
             direction="row"
-            spacing={{ xs: 0.5, sm: 1 }}
+            // The thumb is centred on the value, so at 0 and at the end half
+            // of it (8px when hovered) sticks out past the rail: the gap has
+            // to be wider than that or it covers the time text.
+            spacing={1.5}
             alignItems="center"
             // The buttons on either side are tapped repeatedly on touch
             // screens, and a tap that lands just off one of them would
