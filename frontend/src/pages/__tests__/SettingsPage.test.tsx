@@ -983,6 +983,17 @@ describe('SettingsPage', () => {
     expect(mockRefetchSettings).toHaveBeenCalled();
   });
 
+  it('keeps retained edits and disables Discard until settings load', () => {
+    editsLeftUnsaved.current = { playerSeekShortSeconds: 15 };
+    mockSettingsData = undefined;
+    const { unmount } = renderPage('/settings');
+
+    expect(screen.getByText('restoredUnsavedChanges')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'discardChanges' })).toBeDisabled();
+    unmount();
+    expect(editsLeftUnsaved.current).toEqual({ playerSeekShortSeconds: 15 });
+  });
+
   it('shows a spinner rather than default values while settings load', () => {
     mockSettingsData = undefined;
     renderPage('/settings');

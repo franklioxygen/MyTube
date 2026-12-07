@@ -344,6 +344,8 @@ const SettingsPage: React.FC = () => {
     // Alias saves still queued or in flight. While any remain, the local
     // aliases are newer than what the server has confirmed.
     const pendingAliasSaves = useRef(0);
+    // Language and theme changes the server has not confirmed yet.
+    const pendingPreferences = useRef<Partial<Pick<Settings, 'language' | 'theme'>>>({});
     // Renames requested on this page, in order, for rebasing tag edits.
     const requestedRenames = useRef<Array<readonly [string, string]>>([]);
     useEffect(() => {
@@ -370,9 +372,10 @@ const SettingsPage: React.FC = () => {
             ...(pendingAliasSaves.current === 0
                 ? { tagAliases: settingsData.tagAliases ?? {} }
                 : {}),
-            // Saved on change, like tags, so the server copy is current.
-            language: settingsData.language,
-            theme: settingsData.theme,
+            // Saved on change, like tags, so the server copy is current,
+            // unless that save failed and Save still has to retry it.
+            language: pendingPreferences.current.language ?? settingsData.language,
+            theme: pendingPreferences.current.theme ?? settingsData.theme,
             isPasswordSet: settingsData.isPasswordSet,
             isVisitorPasswordSet: settingsData.isVisitorPasswordSet,
             deploymentSecurity: settingsData.deploymentSecurity,
@@ -471,11 +474,17 @@ const SettingsPage: React.FC = () => {
             // Once the server has the value, update the cache so a later
             // visit or refetch does not bring back the old one for Save to
             // write. If the save failed, leave it so Save can retry.
+            pendingPreferences.current = { ...pendingPreferences.current, [field]: value };
             const persisted = field === 'language'
                 ? setLanguage(value as Language)
                 : setPreference(value as any);
             void Promise.resolve(persisted).then((saved) => {
                 if (!saved) return;
+                // A newer change to the same field is still pending.
+                if (pendingPreferences.current[field] === value) {
+                    const { [field]: _confirmed, ...rest } = pendingPreferences.current;
+                    pendingPreferences.current = rest;
+                }
                 queryClient.setQueryData<Settings>(settingsQueryOptions.queryKey, (cached) =>
                     cached ? { ...cached, [field]: value } : cached
                 );
@@ -515,6 +524,12 @@ const SettingsPage: React.FC = () => {
                 setLiveTranslationApiKeyDraft('');
                 setClearLiveTranslationApiKeyRequested(false);
                 setRestoredEdits(null);
+                // Save also sent any language or theme still pending.
+                pendingPreferences.current = Object.fromEntries(
+                    Object.entries(pendingPreferences.current).filter(
+                        ([field, value]) => settingsToSave[field as 'language' | 'theme'] !== value
+                    )
+                );
                 // The refetch never returns passwords, so a saved one would
                 // otherwise look unsaved forever. Keep anything typed since.
                 setSettings(prev => ({
@@ -1036,7 +1051,13 @@ const SettingsPage: React.FC = () => {
                 severity="info"
                 sx={{ mb: 3, maxWidth: SETTINGS_SECTION_MAX_WIDTH }}
                 action={(
-                    <Button color="inherit" size="small" onClick={handleDiscardRestoredEdits}>
+                    <Button
+                        color="inherit"
+                        size="small"
+                        onClick={handleDiscardRestoredEdits}
+                        // Nothing to discard back to until settings load.
+                        disabled={!savedSettingsDraft}
+                    >
                         {t('discardChanges')}
                     </Button>
                 )}
