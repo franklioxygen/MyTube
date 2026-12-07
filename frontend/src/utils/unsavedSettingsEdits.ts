@@ -7,3 +7,14 @@ import { Settings } from "../types";
 export const editsLeftUnsaved: { current: Partial<Settings> | null } = {
   current: null,
 };
+
+// Bumped on every login and logout. Retained edits belong to the session
+// that made them: a page that mounted in an earlier one must not write them.
+let settingsEditsSession = 0;
+
+export const getSettingsEditsSession = (): number => settingsEditsSession;
+
+export const endSettingsEditsSession = (): void => {
+  settingsEditsSession += 1;
+  editsLeftUnsaved.current = null;
+};

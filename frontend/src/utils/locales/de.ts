@@ -373,7 +373,7 @@ export const de = {
   settingsFailed: "Fehler beim Speichern der Einstellungen",
   debugMode: "Debug-Modus",
   debugModeDescription:
-    "Gilt nur für diesen Browser und wird sofort gespeichert. Laden Sie die Seite neu, damit es wirksam wird.",
+    "Gilt nur für diesen Browser und wird sofort gespeichert und angewendet.",
   debugModeToggle: "Debug-Meldungen in der Browserkonsole anzeigen",
   telegramNotifications: "Telegram-Funktionen",
   telegramNotificationsDescription:
@@ -1401,7 +1401,7 @@ export const de = {
     "Legen Sie das System-Login-Passwort fest, bevor Sie die Anmeldung aktivieren. Wenn Sie den Zugriff verlieren, setzen Sie es mit dem Backend-Skript reset-password zurück.",
   instructionSection3Sub2: "Tag-Verwaltung:",
   instructionSection3Text2:
-    'Unterstützt das Hinzufügen oder Löschen von Videoklassifizierungs-Tags. Hinweis: Sie müssen auf die Schaltfläche "Speichern" unten auf der Seite klicken, damit Änderungen wirksam werden.',
+    'Unterstützt das Hinzufügen oder Löschen von Videoklassifizierungs-Tags. Hinweis: Änderungen an Tags und Aliasen werden sofort gespeichert; die Schaltfläche "Speichern" ist dafür nicht nötig.',
   instructionSection3Sub3: "Systemwartung:",
   instructionSection3Item1Label: "Temporäre Dateien bereinigen:",
   instructionSection3Item1Text:

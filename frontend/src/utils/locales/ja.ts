@@ -366,7 +366,7 @@ export const ja = {
   settingsSaveBlocked: "次のタブのエラーを修正するまで保存できません：",
   settingsFailed: "設定の保存に失敗しました",
   debugMode: "デバッグモード",
-  debugModeDescription: "このブラウザにのみ適用され、すぐに保存されます。反映するにはページを再読み込みしてください。",
+  debugModeDescription: "このブラウザにのみ適用され、すぐに反映されます。",
   debugModeToggle: "ブラウザのコンソールにデバッグメッセージを表示",
   telegramNotifications: "Telegram 機能",
   telegramNotificationsDescription:
@@ -1371,7 +1371,7 @@ export const ja = {
     "サインインを有効にする前にシステムログイン用パスワードを設定してください。アクセスできなくなった場合は、バックエンドの reset-password スクリプトで再設定できます。",
   instructionSection3Sub2: "タグ管理：",
   instructionSection3Text2:
-    "ビデオ分類タグの追加または削除をサポートします。注：変更を有効にするには、ページ下部の「保存」ボタンをクリックする必要があります。",
+    "ビデオ分類タグの追加または削除をサポートします。注：タグとエイリアスの変更はすぐに保存されます。「保存」ボタンは不要です。",
   instructionSection3Sub3: "システムメンテナンス：",
   instructionSection3Item1Label: "一時ファイルのクリーンアップ：",
   instructionSection3Item1Text:

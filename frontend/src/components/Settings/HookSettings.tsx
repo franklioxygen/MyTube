@@ -2,6 +2,7 @@ import { CheckCircle, CloudUpload, Delete } from '@mui/icons-material';
 import { Alert, Box, Button, Chip, CircularProgress, Grid, Paper, Typography } from '@mui/material';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import React, { useState } from 'react';
+import { visuallyHidden } from '@mui/utils';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { Settings } from '../../types';
 import { api, getApiErrorMessage, getWaitTime, isRateLimitError } from '../../utils/apiClient';
@@ -181,7 +182,10 @@ const HookSettings: React.FC<HookSettingsProps> = () => {
                                             <Typography variant="subtitle1" fontWeight="bold">
                                                 {hook.label}
                                             </Typography>
-                                            {/* An unset hook is the normal state, not a problem. */}
+                                            {/* An unset hook is the normal state, not a problem.
+                                                Announce changes after an upload or delete. */}
+                                            <Box role="status">
+                                            <Box component="span" sx={visuallyHidden}>{hook.label}: </Box>
                                             {exists ? (
                                                 <Chip
                                                     size="small"
@@ -197,6 +201,7 @@ const HookSettings: React.FC<HookSettingsProps> = () => {
                                                     label={t('notFound') || 'Not Set'}
                                                 />
                                             )}
+                                            </Box>
                                         </Box>
 
                                         <Typography variant="body2" color="text.secondary" sx={{ mb: 2, minHeight: 40 }}>

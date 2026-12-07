@@ -363,7 +363,7 @@ export const ko = {
   settingsSaveBlocked: "다음 탭의 오류를 수정해야 저장할 수 있습니다:",
   settingsFailed: "설정 저장 실패",
   debugMode: "디버그 모드",
-  debugModeDescription: "이 브라우저에만 적용되며 즉시 저장됩니다. 적용하려면 페이지를 새로고침하세요.",
+  debugModeDescription: "이 브라우저에만 적용되며 즉시 반영됩니다.",
   debugModeToggle: "브라우저 콘솔에 디버그 메시지 표시",
   telegramNotifications: "Telegram 기능",
   telegramNotificationsDescription:
@@ -1356,7 +1356,7 @@ export const ko = {
     "로그인을 활성화하기 전에 시스템 로그인 비밀번호를 설정하세요. 접근 권한을 잃은 경우 백엔드 reset-password 스크립트로 재설정할 수 있습니다.",
   instructionSection3Sub2: "태그 관리:",
   instructionSection3Text2:
-    '비디오 분류 태그 추가 또는 삭제를 지원합니다. 참고: 변경 사항을 적용하려면 페이지 하단의 "저장" 버튼을 클릭해야 합니다.',
+    '비디오 분류 태그 추가 또는 삭제를 지원합니다. 참고: 태그와 별칭 변경은 즉시 저장되므로 "저장" 버튼이 필요하지 않습니다.',
   instructionSection3Sub3: "시스템 유지 관리:",
   instructionSection3Item1Label: "임시 파일 정리:",
   instructionSection3Item1Text:

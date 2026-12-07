@@ -64,7 +64,7 @@ import { createTranslateOrFallback } from '../utils/translateOrFallback';
 import { Language } from '../utils/translations';
 import { runMutationAsync } from '../utils/mutationUtils';
 import { buildSettingsPatchPayload } from '../utils/settingsPatch';
-import { editsLeftUnsaved } from '../utils/unsavedSettingsEdits';
+import { editsLeftUnsaved, getSettingsEditsSession } from '../utils/unsavedSettingsEdits';
 import {
     DEFAULT_PLAYER_SEEK_INTERVALS,
     arePlayerSeekIntervalsOrdered,
@@ -304,10 +304,12 @@ const SettingsPage: React.FC = () => {
     const canUseContainerAdminFeatures = adminTrustLevel === 'container' || adminTrustLevel === 'host';
     const canUseHostAdminFeatures = adminTrustLevel === 'host';
 
-    // Handle initial tab selection from URL and scrolling
+    // Handle initial tab selection from URL and scrolling. The target only
+    // exists once settings have loaded, so wait for them.
+    const settingsLoaded = Boolean(settingsData);
     useEffect(() => {
         // Handle scrolling to element if hash is present
-        if (location.hash) {
+        if (settingsLoaded && location.hash) {
             const id = location.hash.replace('#', '');
             // Small delay to allow tab content to render
             setTimeout(() => {
@@ -324,7 +326,7 @@ const SettingsPage: React.FC = () => {
                 }
             }, 500);
         }
-    }, [location.search, location.hash]);
+    }, [location.search, location.hash, settingsLoaded]);
 
     const hasHydratedSettings = useRef(Boolean(settingsData));
     const lastSettingsData = useRef(settingsData);
@@ -381,8 +383,17 @@ const SettingsPage: React.FC = () => {
         unsavedEditsRef.current = unsavedEdits;
     });
     useEffect(() => {
+        const editsAtMount = editsLeftUnsaved.current;
+        const session = getSettingsEditsSession();
         editsLeftUnsaved.current = null;
         return () => {
+            // Edits never follow the user across a login or logout.
+            if (getSettingsEditsSession() !== session) return;
+            // Before settings load there is no diff yet; keep what was retained.
+            if (!hasHydratedSettings.current) {
+                editsLeftUnsaved.current = editsAtMount;
+                return;
+            }
             const edits = unsavedEditsRef.current;
             editsLeftUnsaved.current = Object.keys(edits).length > 0 ? edits : null;
         };
@@ -401,6 +412,14 @@ const SettingsPage: React.FC = () => {
 
     const handleDiscardRestoredEdits = () => {
         if (!savedSettingsDraft) return;
+        // Language and theme apply as soon as they change, so put the active
+        // ones back too, or the selectors and the interface would disagree.
+        if (savedSettingsDraft.language && savedSettingsDraft.language !== settings.language) {
+            setLanguage(savedSettingsDraft.language as Language);
+        }
+        if (savedSettingsDraft.theme && savedSettingsDraft.theme !== settings.theme) {
+            setPreference(savedSettingsDraft.theme as any);
+        }
         setSettings(prev => ({
             ...savedSettingsDraft,
             tags: prev.tags,
@@ -476,6 +495,13 @@ const SettingsPage: React.FC = () => {
                 setLiveTranslationApiKeyDraft('');
                 setClearLiveTranslationApiKeyRequested(false);
                 setRestoredEdits(null);
+                // The refetch never returns passwords, so a saved one would
+                // otherwise look unsaved forever. Keep anything typed since.
+                setSettings(prev => ({
+                    ...prev,
+                    ...(prev.password === settingsToSave.password ? { password: '' } : {}),
+                    ...(prev.visitorPassword === settingsToSave.visitorPassword ? { visitorPassword: '' } : {}),
+                }));
             },
         });
     };
@@ -871,6 +897,9 @@ const SettingsPage: React.FC = () => {
     );
 
     const selectDesktopTab = (newValue: SettingsTabKey) => {
+        // Staying on the open tab keeps its fields mounted, and they still
+        // report their own validity.
+        if (newValue === currentTab) return;
         // Local invalid amount text is discarded when VideoDefaultSettings
         // unmounts. Reconcile the page-level save guard to the settings draft
         // that survives the tab switch, while preserving ordering errors.

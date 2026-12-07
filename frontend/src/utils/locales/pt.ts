@@ -369,7 +369,7 @@ export const pt = {
   settingsFailed: "Falha ao salvar configurações",
   debugMode: "Modo de Depuração",
   debugModeDescription:
-    "Aplica-se apenas a este navegador e é salvo imediatamente. Atualize a página para que tenha efeito.",
+    "Aplica-se apenas a este navegador e tem efeito imediatamente.",
   debugModeToggle: "Mostrar mensagens de depuração no console do navegador",
   telegramNotifications: "Recursos do Telegram",
   telegramNotificationsDescription:
@@ -1387,7 +1387,7 @@ export const pt = {
     "Defina a senha de login do sistema antes de ativar o acesso. Se perder o acesso, redefina-a com o script reset-password do backend.",
   instructionSection3Sub2: "Gerenciamento de Tags:",
   instructionSection3Text2:
-    'Suporta adicionar ou excluir tags de classificação de vídeo. Nota: Você deve clicar no botão "Salvar" na parte inferior da página para que as alterações entrem em vigor.',
+    'Suporta adicionar ou excluir tags de classificação de vídeo. Nota: as alterações em tags e aliases são salvas imediatamente; não é preciso usar o botão "Salvar".',
   instructionSection3Sub3: "Manutenção do Sistema:",
   instructionSection3Item1Label: "Limpar Arquivos Temporários:",
   instructionSection3Item1Text:

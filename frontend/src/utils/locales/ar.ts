@@ -361,7 +361,7 @@ export const ar = {
   settingsFailed: "فشل حفظ الإعدادات",
   debugMode: "وضع التصحيح",
   debugModeDescription:
-    "يُطبَّق على هذا المتصفح فقط ويُحفظ فورًا. حدّث الصفحة ليسري مفعوله.",
+    "يُطبَّق على هذا المتصفح فقط ويُحفظ ويسري فورًا.",
   debugModeToggle: "إظهار رسائل التصحيح في وحدة تحكم المتصفح",
   telegramNotifications: "ميزات تيليجرام",
   telegramNotificationsDescription:
@@ -1354,7 +1354,7 @@ export const ar = {
     "قم بتعيين كلمة مرور تسجيل الدخول للنظام قبل تفعيل تسجيل الدخول. إذا فقدت الوصول، فأعد تعيينها باستخدام سكربت reset-password في الخلفية.",
   instructionSection3Sub2: "إدارة العلامات:",
   instructionSection3Text2:
-    'يدعم إضافة أو حذف علامات تصنيف الفيديو. ملاحظة: يجب النقر فوق الزر "حفظ" في أسفل الصفحة لتصبح التغييرات سارية المفعول.',
+    'يدعم إضافة أو حذف علامات تصنيف الفيديو. ملاحظة: تُحفظ تغييرات العلامات والأسماء البديلة فورًا، ولا حاجة إلى زر "حفظ".',
   instructionSection3Sub3: "صيانة النظام:",
   instructionSection3Item1Label: "تنظيف الملفات المؤقتة:",
   instructionSection3Item1Text:

@@ -371,7 +371,7 @@ export const fr = {
   settingsFailed: "Échec de l'enregistrement des paramètres",
   debugMode: "Mode débogage",
   debugModeDescription:
-    "S'applique uniquement à ce navigateur et est enregistré immédiatement. Actualisez la page pour l'appliquer.",
+    "S'applique uniquement à ce navigateur et prend effet immédiatement.",
   debugModeToggle:
     "Afficher les messages de débogage dans la console du navigateur",
   telegramNotifications: "Fonctionnalités Telegram",
@@ -1403,7 +1403,7 @@ export const fr = {
     "Définissez le mot de passe de connexion du système avant d'activer l'accès. Si vous perdez l'accès, réinitialisez-le avec le script backend reset-password.",
   instructionSection3Sub2: "Gestion des Étiquettes :",
   instructionSection3Text2:
-    "Prend en charge l'ajout ou la suppression d'étiquettes de classification vidéo. Remarque : Vous devez cliquer sur le bouton \"Enregistrer\" en bas de la page pour que les modifications prennent effet.",
+    "Prend en charge l'ajout ou la suppression d'étiquettes de classification vidéo. Remarque : les modifications des étiquettes et des alias sont enregistrées immédiatement ; le bouton \"Enregistrer\" n'est pas nécessaire.",
   instructionSection3Sub3: "Maintenance du Système :",
   instructionSection3Item1Label: "Nettoyer les Fichiers Temporaires :",
   instructionSection3Item1Text:

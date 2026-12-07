@@ -350,7 +350,7 @@ export const en = {
   settingsFailed: "Failed to save settings",
   debugMode: "Debug Mode",
   debugModeDescription:
-    "Applies to this browser only and is saved right away. Refresh the page for it to take effect.",
+    "Applies to this browser only and takes effect right away.",
   debugModeToggle: "Show debug messages in the browser console",
   telegramNotifications: "Telegram Features",
   telegramNotificationsDescription:
@@ -1350,7 +1350,7 @@ export const en = {
     "Set the system login password before enabling sign-in. If you lose access, reset it with the backend reset-password script.",
   instructionSection3Sub2: "Tag Management:",
   instructionSection3Text2:
-    'Supports adding or deleting video classification tags. Note: You must click the "Save" button at the bottom of the page for changes to take effect.',
+    'Supports adding or deleting video classification tags. Note: Tag and alias changes are saved right away; the "Save" button is not needed for them.',
   instructionSection3Sub3: "System Maintenance:",
   instructionSection3Item1Label: "Clean Up Temp Files:",
   instructionSection3Item1Text:

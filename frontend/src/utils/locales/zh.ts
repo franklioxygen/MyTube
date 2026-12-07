@@ -352,7 +352,7 @@ export const zh = {
   settingsSaveBlocked: "以下页面有错误，修正后才能保存：",
   settingsFailed: "保存设置失败",
   debugMode: "调试模式",
-  debugModeDescription: "仅对当前浏览器生效，切换后立即保存。刷新页面后生效。",
+  debugModeDescription: "仅对当前浏览器生效，切换后立即生效。",
   debugModeToggle: "在浏览器控制台显示调试信息",
   telegramNotifications: "Telegram 功能",
   telegramNotificationsDescription: "使用 Telegram Bot 将链接加入下载队列，或者收取下载完成通知",
@@ -1309,7 +1309,7 @@ export const zh = {
     "启用登录前请先设置系统登录密码。如丢失访问权限，可使用后端 reset-password 脚本重置。",
   instructionSection3Sub2: "标签管理：",
   instructionSection3Text2:
-    "支持添加或删除视频分类标签。注意： 所有操作完成后，必须点击页面底端的“保存”按钮方可生效。",
+    "支持添加或删除视频分类标签。注意：标签和别名的修改会立即保存，无需点击“保存”按钮。",
   instructionSection3Sub3: "系统维护：",
   instructionSection3Item1Label: "清理临时文件：",
   instructionSection3Item1Text:

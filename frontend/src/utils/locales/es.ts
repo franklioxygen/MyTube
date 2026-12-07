@@ -369,7 +369,7 @@ export const es = {
   settingsFailed: "Error al guardar la configuración",
   debugMode: "Modo de Depuración",
   debugModeDescription:
-    "Solo se aplica a este navegador y se guarda al instante. Recarga la página para que surta efecto.",
+    "Solo se aplica a este navegador y surte efecto al instante.",
   debugModeToggle: "Mostrar mensajes de depuración en la consola del navegador",
   telegramNotifications: "Funciones de Telegram",
   telegramNotificationsDescription:
@@ -1397,7 +1397,7 @@ export const es = {
     "Establece la contraseña de inicio de sesión del sistema antes de habilitar el acceso. Si pierdes el acceso, restablécela con el script reset-password del backend.",
   instructionSection3Sub2: "Gestión de Etiquetas:",
   instructionSection3Text2:
-    'Admite agregar o eliminar etiquetas de clasificación de video. Nota: Debe hacer clic en el botón "Guardar" en la parte inferior de la página para que los cambios surtan efecto.',
+    'Admite agregar o eliminar etiquetas de clasificación de video. Nota: Los cambios en etiquetas y alias se guardan al instante; no hace falta el botón "Guardar".',
   instructionSection3Sub3: "Mantenimiento del Sistema:",
   instructionSection3Item1Label: "Limpiar Archivos Temporales:",
   instructionSection3Item1Text:

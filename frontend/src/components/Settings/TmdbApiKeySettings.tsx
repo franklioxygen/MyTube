@@ -14,7 +14,7 @@ import { api } from '../../utils/apiClient';
 import { createTranslateOrFallback } from '../../utils/translateOrFallback';
 import { SETTINGS_CONTROL_MAX_WIDTH } from './settingsLayout';
 
-const TMDB_API_KEY_URL = 'https://www.themoviedb.org/settings/api';
+const TMDB_API_SETTINGS_PAGE = 'https://www.themoviedb.org/settings/api';
 
 interface TmdbApiKeySettingsProps {
     tmdbApiKey: string;
@@ -118,19 +118,19 @@ const TmdbApiKeySettings: React.FC<TmdbApiKeySettingsProps> = ({
 
     // Every translation quotes the key page's address; show it as a link.
     const helperText = t('tmdbApiKeyHelper');
-    const urlAt = helperText.indexOf(TMDB_API_KEY_URL);
+    const urlAt = helperText.indexOf(TMDB_API_SETTINGS_PAGE);
     const helperContent = urlAt === -1 ? helperText : (
         <>
             {helperText.slice(0, urlAt)}
             <Link
-                href={TMDB_API_KEY_URL}
+                href={TMDB_API_SETTINGS_PAGE}
                 target="_blank"
                 rel="noopener noreferrer"
                 sx={{ overflowWrap: 'anywhere' }}
             >
-                {TMDB_API_KEY_URL}
+                {TMDB_API_SETTINGS_PAGE}
             </Link>
-            {helperText.slice(urlAt + TMDB_API_KEY_URL.length)}
+            {helperText.slice(urlAt + TMDB_API_SETTINGS_PAGE.length)}
         </>
     );
 

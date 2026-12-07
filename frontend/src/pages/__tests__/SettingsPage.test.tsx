@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, useNavigate } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { overlay } from '../../theme/colors';
-import { editsLeftUnsaved } from '../../utils/unsavedSettingsEdits';
+import { editsLeftUnsaved, endSettingsEditsSession } from '../../utils/unsavedSettingsEdits';
 import SettingsPage from '../SettingsPage';
 
 let mockIsDesktop = false;
@@ -217,6 +217,7 @@ vi.mock('../../components/Settings/SecuritySettings', () => ({
     <div data-testid="security-settings">
       <div id="security-access-target" />
       <button onClick={() => onChange('loginEnabled', true)}>security-change</button>
+      <button onClick={() => onChange('password', 'new-admin-pass')}>security-password-change</button>
     </div>
   ),
 }));
@@ -1016,6 +1017,32 @@ describe('SettingsPage', () => {
 
     expect(screen.queryByText('restoredUnsavedChanges')).not.toBeInTheDocument();
     expect(screen.queryByText('unsavedChanges')).not.toBeInTheDocument();
+  });
+
+  it('does not keep a saved password as an unsaved edit', () => {
+    const { unmount } = renderPage('/settings');
+    fireEvent.click(screen.getByText('security-password-change'));
+    expect(screen.getAllByText('unsavedChanges')[0]).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'save' })[0]);
+
+    expect(mockSaveMutate).toHaveBeenCalledWith(
+      expect.objectContaining({ password: 'new-admin-pass' }),
+      expect.anything()
+    );
+    expect(screen.queryByText('unsavedChanges')).not.toBeInTheDocument();
+    unmount();
+    expect(editsLeftUnsaved.current).toBeNull();
+  });
+
+  it('drops unsaved edits when the login session ends', () => {
+    const { unmount } = renderPage('/settings');
+    fireEvent.click(screen.getByText('security-password-change'));
+
+    endSettingsEditsSession();
+    unmount();
+
+    expect(editsLeftUnsaved.current).toBeNull();
   });
 
   it('shows mount directory empty message when scan is triggered with no directories', async () => {
