@@ -455,6 +455,34 @@ MyTube 现在默认并行抓取 4 个分片，可以掩盖其中大部分延迟�
 
 该设置作用于 yt-dlp 的下载，也就是分片出口真正决定成败的地方。MyTube 自身的附带请求——缩略图、频道头像、Bilibili API 元数据——直接读取容器的 `NO_PROXY`，因此若某个主机需要对**所有**流量都绕过代理，应写在上面的 `NO_PROXY` 变量里，而不是这个设置里。
 
+### 症状：MissAV 报 "blocked by Cloudflare verification"
+
+下载失败，报错为：
+
+```
+MissAV access is blocked by Cloudflare verification. This is usually the container's egress IP being challenged ...
+```
+
+下载前，MyTube 会用无头 Chromium 打开视频页面来找视频流地址。Cloudflare 按访问者 IP 决定是否先出示 "Just a moment..." 验证页：机房、VPN 和共享代理节点的 IP 比家庭宽带更容易被拦，而无头 Chromium 不一定能通过验证，所以 MyTube 等待 30 秒后就会以这个错误终止。原因既不在视频，也不在 MyTube 版本：同样的 Chromium 在其他网络下打开同一页面不会遇到验证。
+
+**Cloudflare 看到的是哪个 IP。** Chromium 的代理取自 `backend` 容器的 `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY`，而不是 yt-dlp 配置：
+
+- 只在**设置 → yt-dlp 配置**里写了 `--proxy` 的话，打开页面这一步不会走这个代理，而是从容器自己的网络出去。页面需要走代理时，请设置上面的环境变量。
+- 打开"代理仅应用于 Youtube"后，即使设置了这些变量，打开页面也会直连。
+
+要查看 MissAV 的 Cloudflare 看到的地址，请访问你下载所用 MissAV 域名的 trace 页面。在宿主机上运行下面的命令（单容器模式下容器名为 `mytube`），并把 `missav.ws` 换成你的域名。由于请求的主机名与打开页面时相同，mihomo/Clash 的域名规则会让它走同一个节点，`NO_PROXY` 里写成完整域名（例如 `missav.ws`）的条目也同样生效。但 Chromium 会把不完整的名称当作后缀匹配，`curl` 不会：像 `av.ws` 这样的条目会让打开 `missav.ws` 页面时绕过代理，trace 请求却仍然走代理。遇到这种情况，或者打开了"代理仅应用于 Youtube"时，打开页面都是直连，请加上 `--noproxy '*'` 查看直连地址。
+
+```bash
+docker exec mytube-backend curl -s https://missav.ws/cdn-cgi/trace
+```
+
+输出中的 `ip=` 和 `loc=` 两行就是 Cloudflare 判断的依据。
+
+**解决办法：**
+
+1. 换一个出口：改用其他代理节点，最好是住宅 IP；或者在 mihomo/Clash 里加一条 `DOMAIN-SUFFIX` 规则，只把你使用的 MissAV 域名（例如 `missav.ws`）分流到另一个节点。
+2. 打开**设置 → 下载与文件 → 自动重试**。同一个地址被拦截的情况时有时无，稍后重试往往就能通过。它只对之后失败的下载生效：已经失败的下载，请在下载历史里点**重试**。
+
 ### 两个会互相覆盖的设置
 
 - **yt-dlp 配置里的 `--proxy` 会完全取代环境变量代理。** 一旦设置了它，yt-dlp 就会连同 `NO_PROXY` 和"绕过代理的主机"一起忽略——所有请求都走这一个代理。

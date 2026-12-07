@@ -468,6 +468,34 @@ To take the CDN off the proxy entirely instead, put its domain in **Settings →
 
 That setting covers yt-dlp's downloads, which is where per-fragment egress decides the outcome. MyTube's own side requests — thumbnails, channel avatars, Bilibili API metadata — read the container's `NO_PROXY` directly, so a host that must be off the proxy for *everything* belongs in the `NO_PROXY` variable above rather than in the setting.
 
+### Symptom: MissAV fails with "blocked by Cloudflare verification"
+
+The download fails with:
+
+```
+MissAV access is blocked by Cloudflare verification. This is usually the container's egress IP being challenged ...
+```
+
+Before downloading, MyTube opens the video page in a headless Chromium to find the stream URL. Cloudflare decides per visitor IP whether to show its "Just a moment..." check first. Data-center, VPN and shared proxy addresses get it far more often than home connections, and headless Chromium cannot always get past it, so MyTube gives up after 30 seconds with this error. Neither the video nor the MyTube version is the cause: the same Chromium loads the same page without a check from other networks.
+
+**Which IP Cloudflare sees.** Chromium takes its proxy from the `backend` container's `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY`, not from the yt-dlp configuration:
+
+- A proxy set only as `--proxy` in **Settings → yt-dlp Configuration** never reaches the page load, which leaves from the container's own connection. Set the variables above if the page has to go through the proxy.
+- With **Proxy only apply to Youtube** on, the page load connects directly even when the variables are set.
+
+To see the address MissAV's Cloudflare gets, request the trace page of the MissAV domain you download from. Run this on the host (`mytube` in single-container mode), replacing `missav.ws` with your domain. Because it asks for the same hostname as the page load, a mihomo/Clash domain rule sends it through the same node, and so does a `NO_PROXY` entry written as a whole domain such as `missav.ws`. Chromium also matches a partial name as a suffix where `curl` does not, so an entry like `av.ws` takes the page load for `missav.ws` off the proxy but not the trace. In that case, or with **Proxy only apply to Youtube** on, the page load connects directly: add `--noproxy '*'` to see the direct address instead.
+
+```bash
+docker exec mytube-backend curl -s https://missav.ws/cdn-cgi/trace
+```
+
+The `ip=` and `loc=` lines are what Cloudflare judges.
+
+**What to do:**
+
+1. Change that egress: pick another proxy node, preferably a residential one, or in mihomo/Clash add a `DOMAIN-SUFFIX` rule that sends only the MissAV domain you use (for example `missav.ws`) to a different node.
+2. Turn on **Settings → Downloads & Files → Auto Retry**. Challenges come and go for the same address, so a later attempt often gets through. It only covers downloads that fail from then on: retry one that already failed with **Retry** in the download history.
+
 ### Two things that quietly override each other
 
 - **`--proxy` in the yt-dlp configuration replaces the environment proxy completely.** When it is set, yt-dlp ignores `NO_PROXY` and the *Bypass proxy for hosts* setting along with it — every request goes through that one proxy.
