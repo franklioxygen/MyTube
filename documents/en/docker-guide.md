@@ -483,10 +483,10 @@ Before downloading, MyTube opens the video page in a headless Chromium to find t
 - A proxy set only as `--proxy` in **Settings → yt-dlp Configuration** never reaches the page load, which leaves from the container's own connection. Set the variables above if the page has to go through the proxy.
 - With **Proxy only apply to Youtube** on, the page load connects directly even when the variables are set.
 
-To see the address the container presents, run this on the host (`mytube` in single-container mode). The image's `curl` reads the same variables; with **Proxy only apply to Youtube** on, add `--noproxy '*'` to see the direct address instead.
+To see the address MissAV's Cloudflare gets, request the trace page of the MissAV domain you download from. Run this on the host (`mytube` in single-container mode), replacing `missav.ws` with your domain. Because it asks for the same hostname as the page load, the image's `curl` matches the same `NO_PROXY` entries, and a mihomo/Clash domain rule sends it through the same node. With **Proxy only apply to Youtube** on, add `--noproxy '*'` to see the direct address instead.
 
 ```bash
-docker exec mytube-backend curl -s https://www.cloudflare.com/cdn-cgi/trace
+docker exec mytube-backend curl -s https://missav.ws/cdn-cgi/trace
 ```
 
 The `ip=` and `loc=` lines are what Cloudflare judges.

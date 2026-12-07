@@ -470,10 +470,10 @@ MissAV access is blocked by Cloudflare verification. This is usually the contain
 - 只在**设置 → yt-dlp 配置**里写了 `--proxy` 的话，打开页面这一步不会走这个代理，而是从容器自己的网络出去。页面需要走代理时，请设置上面的环境变量。
 - 打开"代理仅应用于 Youtube"后，即使设置了这些变量，打开页面也会直连。
 
-在宿主机上运行下面的命令，可以看到容器的出口地址（单容器模式下容器名为 `mytube`）。镜像里的 `curl` 读取同样的变量；如果打开了"代理仅应用于 Youtube"，请加上 `--noproxy '*'` 查看直连地址。
+要查看 MissAV 的 Cloudflare 看到的地址，请访问你下载所用 MissAV 域名的 trace 页面。在宿主机上运行下面的命令（单容器模式下容器名为 `mytube`），并把 `missav.ws` 换成你的域名。由于请求的主机名与打开页面时相同，镜像里的 `curl` 会匹配同样的 `NO_PROXY` 条目，mihomo/Clash 的域名规则也会让它走同一个节点。如果打开了"代理仅应用于 Youtube"，请加上 `--noproxy '*'` 查看直连地址。
 
 ```bash
-docker exec mytube-backend curl -s https://www.cloudflare.com/cdn-cgi/trace
+docker exec mytube-backend curl -s https://missav.ws/cdn-cgi/trace
 ```
 
 输出中的 `ip=` 和 `loc=` 两行就是 Cloudflare 判断的依据。
