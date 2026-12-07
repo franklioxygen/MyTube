@@ -467,18 +467,19 @@ const SettingsPage: React.FC = () => {
     const handleChange = (field: keyof Settings, value: string | boolean | number) => {
         setSettings(prev => ({ ...prev, [field]: value }));
         if (field === 'language' || field === 'theme') {
-            // Both save straight away without touching the cached settings;
-            // update them so a later visit or refetch does not bring back
-            // the old value for Save to write.
-            queryClient.setQueryData<Settings>(settingsQueryOptions.queryKey, (cached) =>
-                cached ? { ...cached, [field]: value } : cached
-            );
-        }
-        if (field === 'language') {
-            setLanguage(value as Language);
-        }
-        if (field === 'theme') {
-            setPreference(value as any);
+            // Both save straight away without touching the cached settings.
+            // Once the server has the value, update the cache so a later
+            // visit or refetch does not bring back the old one for Save to
+            // write. If the save failed, leave it so Save can retry.
+            const persisted = field === 'language'
+                ? setLanguage(value as Language)
+                : setPreference(value as any);
+            void Promise.resolve(persisted).then((saved) => {
+                if (!saved) return;
+                queryClient.setQueryData<Settings>(settingsQueryOptions.queryKey, (cached) =>
+                    cached ? { ...cached, [field]: value } : cached
+                );
+            });
         }
         triggerGlow();
     };

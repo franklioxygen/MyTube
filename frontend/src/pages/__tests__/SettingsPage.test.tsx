@@ -1037,14 +1037,17 @@ describe('SettingsPage', () => {
     expect(editsLeftUnsaved.current).toBeNull();
   });
 
-  it('does not count language or theme, which save on change, as unsaved', () => {
+  it('does not count language or theme, which save on change, as unsaved', async () => {
+    mockSetPreference.mockResolvedValueOnce(true);
     renderPage('/settings');
     fireEvent.click(screen.getByText('basic-change-language'));
     fireEvent.click(screen.getByText('basic-change-theme'));
 
     expect(screen.queryByText('unsavedChanges')).not.toBeInTheDocument();
-    const updateCache = mockSetQueryData.mock.calls.at(-1)?.[1];
+    await waitFor(() => expect(mockSetQueryData).toHaveBeenCalledTimes(1));
+    const updateCache = mockSetQueryData.mock.calls[0][1];
     expect(mockSetQueryData).toHaveBeenCalledWith(['settings'], expect.any(Function));
+    // Only the theme save succeeded; the language stays out of the cache.
     expect(updateCache({ language: 'en', theme: 'light' })).toEqual({ language: 'en', theme: 'dark' });
   });
 

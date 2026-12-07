@@ -14,7 +14,8 @@ export type ThemePreference = 'light' | 'dark' | 'system';
 interface ThemeContextType {
     mode: PaletteMode;
     preference: ThemePreference;
-    setPreference: (preference: ThemePreference) => Promise<void>;
+    // Resolves true once the server has the new preference.
+    setPreference: (preference: ThemePreference) => Promise<boolean>;
     toggleTheme: () => void;
 }
 
@@ -107,7 +108,7 @@ export const ThemeContextProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
         const authSettings = queryClient.getQueryData<AuthSettingsResponse | null>(authSettingsQueryOptions.queryKey);
         if (!canPersistThemePreference(authSettings)) {
-            return;
+            return false;
         }
 
         // Sync with backend
@@ -115,10 +116,12 @@ export const ThemeContextProvider: React.FC<{ children: React.ReactNode }> = ({ 
             await api.patch('/settings', {
                 theme: normalizedPreference
             });
+            return true;
         } catch (error: unknown) {
             if (!hasAnyAxiosStatus(error, [401, 403])) {
                 console.error('Error saving theme setting:', error);
             }
+            return false;
         }
     }, [queryClient]);
 
