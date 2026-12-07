@@ -229,8 +229,13 @@ export interface Settings {
   liveTranslationApiKeyConfigured?: boolean; // response-only, not persisted
 }
 
+/**
+ * The admin password older versions stored when login was enabled without one
+ * (GHSA-8g5g-544w-xhgv). It is public, so it is refused at login even where it
+ * is still stored, and can never be set again.
+ */
 // nosemgrep: codacy.javascript.security.hard-coded-password
-export const DEFAULT_ADMIN_PASSWORD = "123";
+export const RETIRED_DEFAULT_ADMIN_PASSWORD = "123";
 
 export const defaultSettings: Settings = {
   loginEnabled: false,

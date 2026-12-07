@@ -189,9 +189,8 @@ npm run test:coverage # Run tests with coverage report
 2. **Set Up Login Protection** (Optional):
 
    - Go to Settings → Security
-   - Enable login protection
-   - If you do not set an admin password, the initial default admin password will be `123`
-   - Change the default password after first sign-in, or set a custom admin password before saving
+   - Enable login protection and set an admin password in the same save (there is no default password, so login cannot be enabled without one)
+   - Upgrading: older versions set the admin password to `123` when login was enabled without one. `123` no longer works; sign in with a passkey and change the password in Settings, or run `npm run reset-password -- <new-password>` in `backend/`
    - Optionally register a passkey (WebAuthn)
 
 3. **Configure Download Settings**:

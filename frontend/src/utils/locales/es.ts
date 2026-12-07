@@ -212,6 +212,9 @@ export const es = {
   passwordHelper:
     "Dejar vacío para mantener la contraseña actual, o escribir para cambiar",
   passwordSetHelper: "Establecer una contraseña para acceder a la aplicación",
+  adminPasswordRequiredForLogin: "Establece una contraseña de administrador antes de activar el inicio de sesión.",
+  adminPasswordRetiredDefault: "La antigua contraseña de administrador predeterminada 123 ya no funciona. Establece una nueva contraseña de administrador en Ajustes o, si no puedes iniciar sesión, con el script reset-password.",
+  adminPasswordRetiredDefaultNotAllowed: "123 era la antigua contraseña de administrador predeterminada y no se puede usar.",
   autoPlay: "Reproducir videos automáticamente al cargar",
   autoLoop: "Repetición Automática",
   maxConcurrent: "Descargas Simultáneas Máximas",

@@ -8,8 +8,15 @@ import {
   renameTag,
   updateSettings,
 } from "../../controllers/settingsController";
+import {
+  generateToken,
+  getAuthCookieName,
+  getUserPayloadFromSession,
+  setAuthCookie,
+} from "../../services/authService";
 import { cloudflaredService } from "../../services/cloudflaredService";
 import downloadManager from "../../services/downloadManager";
+import * as passwordService from "../../services/passwordService";
 import * as settingsValidationService from "../../services/settingsValidationService";
 import * as storageService from "../../services/storageService";
 import { logger } from "../../utils/logger";
@@ -45,10 +52,13 @@ vi.mock("../../services/settingsValidationService", () => ({
   validatePlayerSeekIntervalsFinalSettings: vi.fn(),
   validateAutoDeleteFinalSettings: vi.fn(),
   prepareSettingsForSave: vi.fn(),
+  isAdminPasswordMissingForLogin: vi.fn(async () => false),
 }));
 
 vi.mock("../../services/passwordService", () => ({
   hashPassword: vi.fn(async (password: string) => `hashed-${password}`),
+  isRetiredDefaultAdminPassword: vi.fn(async () => false),
+  isRetiredDefaultAdminPasswordStored: vi.fn(async () => false),
 }));
 
 vi.mock("../../services/cloudflaredService", () => ({
@@ -242,6 +252,18 @@ describe("settingsController extra coverage", () => {
     );
   });
 
+  it("patchSettings removes deleted tags from videos before responding", async () => {
+    const tagService = await import("../../services/tagService");
+    req.body = { tags: ["KeepTag"] };
+
+    await patchSettings(req as Request, res as Response);
+
+    expect(tagService.deleteTagsFromVideos).toHaveBeenCalledWith(["OldTag"]);
+    expect(
+      vi.mocked(tagService.deleteTagsFromVideos).mock.invocationCallOrder[0]
+    ).toBeLessThan(json.mock.invocationCallOrder[0]);
+  });
+
   it("patchSettings persists only patch fields and keeps merged output", async () => {
     req.body = { theme: "dark" };
 
@@ -264,6 +286,55 @@ describe("settingsController extra coverage", () => {
     );
   });
 
+  it("patchSettings refuses to enable login without an admin password", async () => {
+    vi.mocked(
+      settingsValidationService.isAdminPasswordMissingForLogin
+    ).mockResolvedValueOnce(true);
+    req.body = { loginEnabled: true };
+
+    await patchSettings(req as Request, res as Response);
+
+    expect(
+      settingsValidationService.isAdminPasswordMissingForLogin
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({ loginEnabled: true }),
+      { loginEnabled: true },
+      passwordService.isRetiredDefaultAdminPasswordStored
+    );
+    expect(status).toHaveBeenCalledWith(400);
+    expect(json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        success: false,
+        errorKey: "adminPasswordRequiredForLogin",
+      })
+    );
+    expect(settingsValidationService.prepareSettingsForSave).not.toHaveBeenCalled();
+    expect(storageService.saveSettings).not.toHaveBeenCalled();
+  });
+
+  it("patchSettings refuses a new admin password that bcrypt treats as 123", async () => {
+    vi.mocked(passwordService.isRetiredDefaultAdminPassword).mockResolvedValueOnce(
+      true
+    );
+    req.body = { password: "123\u0000123", tags: ["KeepTag"] };
+
+    await patchSettings(req as Request, res as Response);
+
+    expect(passwordService.isRetiredDefaultAdminPassword).toHaveBeenCalledWith(
+      "123\u0000123"
+    );
+    expect(status).toHaveBeenCalledWith(400);
+    expect(json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        success: false,
+        errorKey: "adminPasswordRetiredDefaultNotAllowed",
+      })
+    );
+    // Rejected before preparation, which would already remove tags from videos.
+    expect(settingsValidationService.prepareSettingsForSave).not.toHaveBeenCalled();
+    expect(storageService.saveSettings).not.toHaveBeenCalled();
+  });
+
   it("patchSettings saves uploadFilenameMode without moving any files", async () => {
     const subtitleService = await import("../../services/subtitleService");
     const thumbnailService = await import("../../services/thumbnailService");
@@ -277,6 +348,59 @@ describe("settingsController extra coverage", () => {
     );
     expect(thumbnailService.moveAllThumbnails).not.toHaveBeenCalled();
     expect(subtitleService.moveAllSubtitles).not.toHaveBeenCalled();
+  });
+
+  describe("admin sessions when the admin password changes", () => {
+    const openSession = (role: "admin" | "visitor", userId?: string): string =>
+      setAuthCookie(
+        { cookie: vi.fn() } as any,
+        generateToken({ role, userId }),
+        role
+      );
+
+    beforeEach(() => {
+      vi.mocked(storageService.getSettings).mockReturnValue({
+        ...existingSettings,
+        password: "old-hash",
+      });
+    });
+
+    it("signs out other admin sessions and keeps the one that saved", async () => {
+      vi.mocked(settingsValidationService.prepareSettingsForSave).mockResolvedValue({
+        password: "hashed-new",
+      });
+      const current = openSession("admin");
+      const otherAdmin = openSession("admin");
+      const visitor = openSession("visitor", "visitor-1");
+      req.cookies = { [getAuthCookieName()]: current };
+      req.body = { password: "new-password" };
+
+      await patchSettings(req as Request, res as Response);
+
+      expect(storageService.saveSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ password: "hashed-new" })
+      );
+      expect(getUserPayloadFromSession(otherAdmin)).toBeNull();
+      expect(getUserPayloadFromSession(current)?.role).toBe("admin");
+      expect(getUserPayloadFromSession(visitor)?.role).toBe("visitor");
+    });
+
+    it("leaves admin sessions alone when the password is unchanged", async () => {
+      const otherAdmin = openSession("admin");
+
+      req.body = { theme: "dark" };
+      await patchSettings(req as Request, res as Response);
+
+      // A full save with an empty password field re-sends the stored hash.
+      vi.mocked(settingsValidationService.prepareSettingsForSave).mockResolvedValue({
+        password: "old-hash",
+      });
+      req.body = { password: "", theme: "light" };
+      await updateSettings(req as Request, res as Response);
+
+      expect(storageService.saveSettings).toHaveBeenCalledTimes(2);
+      expect(getUserPayloadFromSession(otherAdmin)?.role).toBe("admin");
+    });
   });
 
   it("patchSettings response does not expose stored passkeys", async () => {

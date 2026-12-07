@@ -639,6 +639,38 @@ describe('SettingsController', () => {
       expect(storageService.saveSettings).not.toHaveBeenCalled();
     });
 
+    it('should leave video tags alone when a save that removes a tag is rejected', async () => {
+      const getVideos = vi
+        .spyOn(storageService, 'getVideos')
+        .mockReturnValue([{ id: 'v1', tags: ['keep', 'drop'] }] as any);
+      const updateVideo = vi
+        .spyOn(storageService, 'updateVideo')
+        .mockReturnValue(null as any);
+      req.body = {
+        tags: ['keep'],
+        playerSeekShortSeconds: 120,
+      };
+      (storageService.getSettings as any).mockReturnValue({
+        tags: ['keep', 'drop'],
+        playerSeekShortSeconds: 10,
+        playerSeekMediumSeconds: 60,
+        playerSeekLongSeconds: 600,
+      });
+
+      try {
+        await expect(
+          patchSettings(req as Request, res as Response)
+        ).rejects.toThrow(
+          'Player seek intervals must increase from short to medium to long.'
+        );
+        expect(storageService.saveSettings).not.toHaveBeenCalled();
+        expect(updateVideo).not.toHaveBeenCalled();
+      } finally {
+        getVideos.mockRestore();
+        updateVideo.mockRestore();
+      }
+    });
+
     it('should hash password and never persist plaintext password', async () => {
       req.body = { password: 'pass' };
       (storageService.getSettings as any).mockReturnValue({});

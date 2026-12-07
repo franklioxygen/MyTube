@@ -6,6 +6,7 @@ import {
   generateToken,
   getAuthCookieName,
   getUserPayloadFromSession,
+  revokeAdminSessions,
   revokeSessionsByUserId,
   setAuthCookie,
   updateSessionUsernames,
@@ -76,6 +77,29 @@ describe("authService", () => {
 
     expect(revokeSessionsByUserId("user-1")).toBe(1);
     expect(getUserPayloadFromSession(sessionId)).toBeNull();
+  });
+
+  it("revokes admin sessions except the kept one and leaves visitor sessions", () => {
+    const res = {
+      cookie: vi.fn(),
+      clearCookie: vi.fn(),
+    } as any;
+    const kept = setAuthCookie(res, generateToken({ role: "admin" }), "admin");
+    const other = setAuthCookie(res, generateToken({ role: "admin" }), "admin");
+    const visitor = setAuthCookie(
+      res,
+      generateToken({ role: "visitor", userId: "user-2" }),
+      "visitor"
+    );
+
+    expect(revokeAdminSessions(kept)).toBeGreaterThanOrEqual(1);
+    expect(getUserPayloadFromSession(other)).toBeNull();
+    expect(getUserPayloadFromSession(kept)?.role).toBe("admin");
+    expect(getUserPayloadFromSession(visitor)?.role).toBe("visitor");
+
+    revokeAdminSessions();
+    expect(getUserPayloadFromSession(kept)).toBeNull();
+    expect(getUserPayloadFromSession(visitor)?.role).toBe("visitor");
   });
 
   it("deletes an individual session", () => {

@@ -210,6 +210,9 @@ export const ja = {
     "現在のパスワードを維持する場合は空欄にし、変更する場合は入力してください",
   passwordSetHelper:
     "アプリケーションにアクセスするためのパスワードを設定します",
+  adminPasswordRequiredForLogin: "ログインを有効にする前に、管理者パスワードを設定してください。",
+  adminPasswordRetiredDefault: "以前の既定の管理者パスワード 123 は使用できなくなりました。設定で新しい管理者パスワードを設定してください。ログインできない場合は reset-password スクリプトを使用してください。",
+  adminPasswordRetiredDefaultNotAllowed: "123 は以前の既定の管理者パスワードのため使用できません。",
   autoPlay: "読み込み時に動画を自動再生",
   autoLoop: "動画の自動ループ",
   maxConcurrent: "最大同時ダウンロード数",

@@ -76,8 +76,10 @@ describe("paths that unlock a locked gesture", () => {
     expect(result).toMatchObject({ success: true, role: "admin" });
     expect(unlockAfterSuccessfulAdminPasswordLogin).toHaveBeenCalledTimes(1);
   });
+});
 
-  it("the default admin password before one has been set", async () => {
+describe("paths that must NOT unlock", () => {
+  it("the old built-in default before an admin password has been set", async () => {
     settings.current = {
       loginEnabled: true,
       passwordLoginAllowed: true,
@@ -86,12 +88,10 @@ describe("paths that unlock a locked gesture", () => {
 
     const result = await verifyAdminPassword("123");
 
-    expect(result.success).toBe(true);
-    expect(unlockAfterSuccessfulAdminPasswordLogin).toHaveBeenCalledTimes(1);
+    expect(result.success).toBe(false);
+    expect(unlockAfterSuccessfulAdminPasswordLogin).not.toHaveBeenCalled();
   });
-});
 
-describe("paths that must NOT unlock", () => {
   it("an incorrect admin password", async () => {
     const result = await verifyAdminPassword("wrong");
 

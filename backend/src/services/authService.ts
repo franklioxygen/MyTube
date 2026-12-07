@@ -146,6 +146,24 @@ export const revokeSessionsByUserId = (userId: string): number => {
   return revoked;
 };
 
+/**
+ * Sign out every admin session except `keepSessionId`. Used when the admin
+ * password changes, so sessions opened with the old password (including a
+ * leaked or default one) stop working instead of lasting out their 24 hours.
+ */
+export const revokeAdminSessions = (keepSessionId?: string): number => {
+  let revoked = 0;
+
+  for (const [sessionId, session] of authSessions.entries()) {
+    if (session.payload.role === "admin" && sessionId !== keepSessionId) {
+      authSessions.delete(sessionId);
+      revoked += 1;
+    }
+  }
+
+  return revoked;
+};
+
 export const updateSessionUsernames = (
   userId: string,
   username: string

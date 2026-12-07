@@ -879,6 +879,26 @@ describe('LoginPage', () => {
             expect(within(dialog).getByText('incorrectPassword')).toBeInTheDocument();
         });
 
+        it('explains that the old default admin password no longer works', () => {
+            setNormalState();
+            render(<LoginPage />);
+
+            act(() => {
+                mutationCallbacks['adminLogin']?.onError?.({
+                    response: {
+                        status: 401,
+                        data: {
+                            message: 'The old default admin password 123 no longer works.',
+                            errorKey: 'adminPasswordRetiredDefault',
+                        },
+                    },
+                });
+            });
+
+            const dialog = screen.getByRole('dialog');
+            expect(within(dialog).getByText('adminPasswordRetiredDefault')).toBeInTheDocument();
+        });
+
         it('shows alert with wait time when too many attempts (429)', () => {
             setNormalState();
             render(<LoginPage />);

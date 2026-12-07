@@ -26,6 +26,7 @@ import bcrypt from "bcryptjs";
 import path from "path";
 import dotenv from "dotenv";
 import { pathExistsTrustedSync } from "../src/utils/security";
+import { RETIRED_DEFAULT_ADMIN_PASSWORD } from "../src/types/settings";
 
 // Load environment variables
 dotenv.config();
@@ -83,6 +84,12 @@ async function resetPassword(newPassword: string): Promise<void> {
   console.log("Hashing password...");
   const hashedPassword = await hashPassword(password);
 
+  // Checked on the hash, so inputs bcrypt treats as 123 are refused too.
+  if (await bcrypt.compare(RETIRED_DEFAULT_ADMIN_PASSWORD, hashedPassword)) {
+    console.error("Error: 123 was the old default admin password and cannot be used.");
+    process.exit(1);
+  }
+
   // Connect to database
   console.log(`Connecting to database at ${dbPath}...`);
   const db = new Database(dbPath);
@@ -118,6 +125,8 @@ async function resetPassword(newPassword: string): Promise<void> {
     console.log("✓ Login enabled");
 
     console.log("\n✓ Password has been set to the provided value");
+    // Sessions live in the running server's memory, which this script cannot reach.
+    console.log("Restart MyTube to sign out sessions opened with the old password.");
   } catch (error) {
     console.error("Error updating database:", error);
     process.exit(1);

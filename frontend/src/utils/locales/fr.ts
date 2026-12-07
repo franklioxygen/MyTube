@@ -211,6 +211,9 @@ export const fr = {
   passwordHelper:
     "Laisser vide pour conserver le mot de passe actuel, ou taper pour changer",
   passwordSetHelper: "Définir un mot de passe pour accéder à l'application",
+  adminPasswordRequiredForLogin: "Définissez un mot de passe administrateur avant d'activer la connexion.",
+  adminPasswordRetiredDefault: "L'ancien mot de passe administrateur par défaut 123 ne fonctionne plus. Définissez un nouveau mot de passe administrateur dans les paramètres ou, si vous ne pouvez pas vous connecter, avec le script reset-password.",
+  adminPasswordRetiredDefaultNotAllowed: "123 était l'ancien mot de passe administrateur par défaut et ne peut pas être utilisé.",
   autoPlay: "Lire automatiquement les vidéos au chargement",
   autoLoop: "Boucle automatique des vidéos",
   maxConcurrent: "Téléchargements simultanés max",

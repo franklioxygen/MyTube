@@ -6,6 +6,7 @@ import {
   STATUS_DATA_PATH,
   VIDEOS_DATA_PATH,
 } from "../config/paths";
+import { getAuthCookieName, revokeAdminSessions } from "../services/authService";
 import { cloudflaredService } from "../services/cloudflaredService";
 import { normalizeFilenameNamingSettings } from "../services/filenameTemplate/config";
 import * as passwordService from "../services/passwordService";
@@ -349,6 +350,40 @@ const persistSettingsUpdate = async (
     }
   }
 
+  // Login must never come on without an admin password the operator chose.
+  // Rejected before anything is persisted, so the whole PATCH fails rather
+  // than leaving an instance nobody can sign in to.
+  if (
+    await settingsValidationService.isAdminPasswordMissingForLogin(
+      existingSettings,
+      trustedIncomingSettings,
+      passwordService.isRetiredDefaultAdminPasswordStored
+    )
+  ) {
+    res.status(400).json({
+      success: false,
+      code: "admin_password_required",
+      errorKey: "adminPasswordRequiredForLogin",
+      message: "Set an admin password before enabling login.",
+    });
+    return;
+  }
+
+  // Before preparation, which already writes tag removals to videos.
+  if (
+    await passwordService.isRetiredDefaultAdminPassword(
+      trustedIncomingSettings.password
+    )
+  ) {
+    res.status(400).json({
+      success: false,
+      code: "admin_password_retired_default",
+      errorKey: "adminPasswordRetiredDefaultNotAllowed",
+      message: "123 was the old default admin password and cannot be used.",
+    });
+    return;
+  }
+
   const normalizedIncomingSettings =
     normalizeFilenameNamingSettings(
       existingSettings,
@@ -426,6 +461,16 @@ const persistSettingsUpdate = async (
   ensureApiKeyWhenEnabled(settingsToPersist, finalSettings);
   applyStatisticsToggleSideEffects(existingSettings, finalSettings);
   storageService.saveSettings(settingsToPersist as Record<string, unknown>);
+  // A new admin password signs out every other admin session; the one making
+  // the change stays signed in.
+  if (finalSettings.password !== existingSettings.password) {
+    const revokedSessions = revokeAdminSessions(
+      req.cookies?.[getAuthCookieName()]
+    );
+    logger.info("Admin password changed; signed out other admin sessions", {
+      revokedSessions,
+    });
+  }
   if (
     Object.prototype.hasOwnProperty.call(
       normalizedIncomingSettings,
@@ -446,7 +491,7 @@ const persistSettingsUpdate = async (
     twitchApiService.invalidateCache();
   }
 
-  processTagChanges(existingSettings, settingsToPersist);
+  await processTagChanges(existingSettings, settingsToPersist);
   await processTagAliasChanges(existingSettings, settingsToPersist);
   await moveSubtitlesIfSettingChanged(existingSettings, settingsToPersist);
   await moveThumbnailsIfSettingChanged(existingSettings, settingsToPersist);

@@ -146,6 +146,25 @@ describe('passwordController', () => {
         })
       );
     });
+
+    it('passes the errorKey of a refused login to the client', async () => {
+      mockReq.body = { password: '123' };
+      (passwordService.verifyAdminPassword as any).mockResolvedValue({
+        success: false,
+        message: 'old default',
+        errorKey: 'adminPasswordRetiredDefault',
+      });
+
+      await passwordController.verifyAdminPassword(mockReq as Request, mockRes as Response);
+
+      expect(statusMock).toHaveBeenCalledWith(401);
+      expect(jsonMock).toHaveBeenCalledWith({
+        success: false,
+        message: 'old default',
+        errorKey: 'adminPasswordRetiredDefault',
+      });
+      expect(authService.setAuthCookie).not.toHaveBeenCalled();
+    });
   });
 
   describe('verifyVisitorPassword', () => {

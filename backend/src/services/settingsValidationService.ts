@@ -1,7 +1,6 @@
 import { ValidationError } from "../errors/DownloadErrors";
 import {
   isAuthorOrganizationMode,
-  DEFAULT_ADMIN_PASSWORD,
   Settings,
   defaultSettings,
   isPreferredVideoContainer,
@@ -15,7 +14,6 @@ import {
 } from "../types/settings";
 import { logger } from "../utils/logger";
 import { normalizeTagAliases } from "../utils/sourceTags";
-import * as storageService from "./storageService";
 import {
   getTwitchCredentialValidationCode,
   normalizeTwitchCredential,
@@ -539,49 +537,6 @@ export function validatePlayerSeekIntervalsFinalSettings(
 }
 
 /**
- * Process tag deletions and update videos accordingly
- */
-export function processTagDeletions(
-  oldTags: string[],
-  newTags: string[] | undefined
-): void {
-  if (newTags === undefined) {
-    // Preserve existing tags by not processing deletions
-    return;
-  }
-
-  if (Array.isArray(newTags) && newTags.length === 0 && oldTags.length > 0) {
-    // Empty array sent but existing tags exist - likely a bug where frontend sent empty array
-    // Preserve existing tags to prevent accidental deletion
-    logger.warn(
-      "Received empty tags array but existing tags exist. Preserving existing tags to prevent data loss."
-    );
-    return;
-  }
-
-  // Tags are explicitly provided (non-empty or intentionally clearing), process deletions
-  const newTagsList: string[] = Array.isArray(newTags) ? newTags : [];
-  const deletedTags = oldTags.filter((tag) => !newTagsList.includes(tag));
-
-  if (deletedTags.length > 0) {
-    logger.info("Tags deleted:", deletedTags);
-    const allVideos = storageService.getVideos();
-    let videosUpdatedCount = 0;
-
-    for (const video of allVideos) {
-      if (video.tags && video.tags.some((tag) => deletedTags.includes(tag))) {
-        const updatedTags = video.tags.filter(
-          (tag) => !deletedTags.includes(tag)
-        );
-        storageService.updateVideo(video.id, { tags: updatedTags });
-        videosUpdatedCount++;
-      }
-    }
-    logger.info(`Removed deleted tags from ${videosUpdatedCount} videos`);
-  }
-}
-
-/**
  * Merge settings with defaults and existing settings
  */
 export function mergeSettings(
@@ -589,6 +544,46 @@ export function mergeSettings(
   newSettings: Partial<Settings>
 ): Settings {
   return { ...defaultSettings, ...existingSettings, ...newSettings };
+}
+
+/**
+ * True when this update would switch password login on with no usable admin
+ * password. There is deliberately no built-in default to fall back to: a shared,
+ * documented default let anyone sign in as admin on every install that enabled
+ * login without typing one (GHSA-8g5g-544w-xhgv).
+ *
+ * A stored copy of that retired default counts as no password, since logins
+ * refuse it and enabling login on it would lock the admin out. Checking it costs
+ * a bcrypt comparison, so `isRetiredDefaultStored` only runs when the update
+ * would switch password login on without a new password.
+ */
+export async function isAdminPasswordMissingForLogin(
+  existingSettings: Settings,
+  newSettings: Partial<Settings>,
+  isRetiredDefaultStored: (storedPassword: string) => Promise<boolean>
+): Promise<boolean> {
+  const hasField = <K extends keyof Settings>(field: K): boolean =>
+    Object.prototype.hasOwnProperty.call(newSettings, field);
+  const wasOn =
+    existingSettings.loginEnabled === true &&
+    existingSettings.passwordLoginAllowed !== false;
+  const willBeOn =
+    (hasField("loginEnabled")
+      ? newSettings.loginEnabled === true
+      : existingSettings.loginEnabled === true) &&
+    (hasField("passwordLoginAllowed")
+      ? newSettings.passwordLoginAllowed !== false
+      : existingSettings.passwordLoginAllowed !== false);
+  const passwordProvided = hasField("password") && !!newSettings.password;
+
+  if (!willBeOn || wasOn || passwordProvided) {
+    return false;
+  }
+
+  return (
+    !existingSettings.password ||
+    (await isRetiredDefaultStored(existingSettings.password))
+  );
 }
 
 interface PrepareSettingsOptions {
@@ -617,15 +612,6 @@ export async function prepareSettingsForSave(
     hasField("passwordLoginAllowed")
       ? newSettings.passwordLoginAllowed !== false
       : existingSettings.passwordLoginAllowed !== false;
-  const loginEnabled =
-    hasField("loginEnabled")
-      ? newSettings.loginEnabled === true
-      : existingSettings.loginEnabled === true;
-  const shouldSeedDefaultAdminPassword =
-    loginEnabled &&
-    passwordLoginAllowed &&
-    !existingSettings.password &&
-    (!hasField("password") || !newSettings.password);
 
   if (hasField("password")) {
     if (newSettings.password) {
@@ -635,16 +621,12 @@ export async function prepareSettingsForSave(
       } else {
         prepared.password = await hashPassword(newSettings.password);
       }
-    } else if (shouldSeedDefaultAdminPassword) {
-      prepared.password = await hashPassword(DEFAULT_ADMIN_PASSWORD);
     } else {
       // Empty password means "unchanged" for current UI flows.
       if (preserveUnsetFields) {
         prepared.password = existingSettings.password;
       }
     }
-  } else if (shouldSeedDefaultAdminPassword) {
-    prepared.password = await hashPassword(DEFAULT_ADMIN_PASSWORD);
   } else if (preserveUnsetFields) {
     prepared.password = existingSettings.password;
   }
@@ -666,8 +648,8 @@ export async function prepareSettingsForSave(
       prepared.tags = existingSettings.tags;
     }
   } else {
-    // Process tag deletions
-    processTagDeletions(oldTags, newSettings.tags);
+    // Videos are updated by processTagChanges once the save has succeeded,
+    // so a save rejected after this point leaves their tags untouched.
     prepared.tags = newSettings.tags;
   }
 

@@ -31,36 +31,6 @@ describe("settingsValidationService extra coverage", () => {
     expect(settings.defaultSort).toBe("dateDesc");
   });
 
-  it("processTagDeletions returns early when new tags are undefined", () => {
-    settingsValidationService.processTagDeletions(["a", "b"], undefined);
-
-    expect(storageService.getVideos).not.toHaveBeenCalled();
-    expect(storageService.updateVideo).not.toHaveBeenCalled();
-  });
-
-  it("processTagDeletions preserves tags when empty list is sent while old tags exist", () => {
-    settingsValidationService.processTagDeletions(["a"], []);
-
-    expect(logger.warn).toHaveBeenCalledTimes(1);
-    expect(storageService.getVideos).not.toHaveBeenCalled();
-  });
-
-  it("processTagDeletions removes deleted tags from matching videos", () => {
-    vi.mocked(storageService.getVideos).mockReturnValue([
-      { id: "v1", tags: ["a", "b"] },
-      { id: "v2", tags: ["a"] },
-      { id: "v3", tags: [] },
-    ] as any);
-
-    settingsValidationService.processTagDeletions(["a", "b"], ["a"]);
-
-    expect(logger.info).toHaveBeenCalledWith("Tags deleted:", ["b"]);
-    expect(storageService.updateVideo).toHaveBeenCalledWith("v1", {
-      tags: ["a"],
-    });
-    expect(storageService.updateVideo).toHaveBeenCalledTimes(1);
-  });
-
   it("prepareSettingsForSave rejects password updates when password login is disabled", async () => {
     const existing = {
       password: "old-hash",
@@ -111,7 +81,8 @@ describe("settingsValidationService extra coverage", () => {
     expect(hashPassword).not.toHaveBeenCalled();
   });
 
-  it("prepareSettingsForSave seeds a default admin password when login is enabled without one", async () => {
+  // GHSA-8g5g-544w-xhgv: enabling login used to store a hash of "123".
+  it("prepareSettingsForSave never invents an admin password when login is enabled without one", async () => {
     const existing = {
       loginEnabled: false,
       password: "",
@@ -131,8 +102,110 @@ describe("settingsValidationService extra coverage", () => {
       { preserveUnsetFields: false }
     );
 
-    expect(hashPassword).toHaveBeenCalledWith("123");
-    expect(prepared.password).toBe("hash:123");
+    expect(hashPassword).not.toHaveBeenCalled();
+    expect(prepared.password).toBeUndefined();
+  });
+
+  describe("isAdminPasswordMissingForLogin", () => {
+    const noPassword = {
+      loginEnabled: false,
+      password: "",
+      passwordLoginAllowed: true,
+    } as any;
+    const notRetired = async () => false;
+
+    it("flags enabling login without a password", async () => {
+      expect(
+        await settingsValidationService.isAdminPasswordMissingForLogin(noPassword, {
+          loginEnabled: true,
+        }, notRetired)
+      ).toBe(true);
+      expect(
+        await settingsValidationService.isAdminPasswordMissingForLogin(noPassword, {
+          loginEnabled: true,
+          password: "",
+        }, notRetired)
+      ).toBe(true);
+    });
+
+    it("flags turning password login back on without a password", async () => {
+      expect(
+        await settingsValidationService.isAdminPasswordMissingForLogin(
+          { ...noPassword, loginEnabled: true, passwordLoginAllowed: false },
+          { passwordLoginAllowed: true },
+          notRetired
+        )
+      ).toBe(true);
+    });
+
+    it("does not block unrelated saves once login is already on", async () => {
+      expect(
+        await settingsValidationService.isAdminPasswordMissingForLogin(
+          { ...noPassword, loginEnabled: true },
+          { maxConcurrentDownloads: 2 },
+          notRetired
+        )
+      ).toBe(false);
+    });
+
+    it("allows enabling login together with a new password", async () => {
+      expect(
+        await settingsValidationService.isAdminPasswordMissingForLogin(noPassword, {
+          loginEnabled: true,
+          password: "chosen-by-operator",
+        }, notRetired)
+      ).toBe(false);
+    });
+
+    it("allows saves once a password is stored", async () => {
+      expect(
+        await settingsValidationService.isAdminPasswordMissingForLogin(
+          { ...noPassword, loginEnabled: true, password: "stored-hash" },
+          { loginEnabled: true, password: "" },
+          notRetired
+        )
+      ).toBe(false);
+    });
+
+    it("ignores login being off or password login being disallowed", async () => {
+      expect(
+        await settingsValidationService.isAdminPasswordMissingForLogin(noPassword, {
+          maxConcurrentDownloads: 2,
+        }, notRetired)
+      ).toBe(false);
+      expect(
+        await settingsValidationService.isAdminPasswordMissingForLogin(noPassword, {
+          loginEnabled: true,
+          passwordLoginAllowed: false,
+        }, notRetired)
+      ).toBe(false);
+    });
+
+    it("treats a stored copy of the old default as no password", async () => {
+      const isRetiredDefaultStored = vi.fn(async () => true);
+
+      expect(
+        await settingsValidationService.isAdminPasswordMissingForLogin(
+          { ...noPassword, password: "hash-of-123" },
+          { loginEnabled: true },
+          isRetiredDefaultStored
+        )
+      ).toBe(true);
+      expect(isRetiredDefaultStored).toHaveBeenCalledWith("hash-of-123");
+    });
+
+    it("skips the bcrypt check unless password login is being switched on", async () => {
+      const isRetiredDefaultStored = vi.fn(async () => true);
+
+      expect(
+        await settingsValidationService.isAdminPasswordMissingForLogin(
+          { ...noPassword, loginEnabled: true, password: "hash-of-123" },
+          { maxConcurrentDownloads: 2 },
+          isRetiredDefaultStored
+        )
+      ).toBe(false);
+      expect(isRetiredDefaultStored).not.toHaveBeenCalled();
+    });
   });
 
   it("prepareSettingsForSave ignores deprecated visitor password updates", async () => {
@@ -182,7 +255,7 @@ describe("settingsValidationService extra coverage", () => {
     expect(prepared.tags).toEqual(["x", "y"]);
   });
 
-  it("prepareSettingsForSave applies explicit tag changes and processes deletions", async () => {
+  it("prepareSettingsForSave applies explicit tag changes without touching videos", async () => {
     const existing = {
       password: "p",
       visitorPassword: "vp",
@@ -203,7 +276,8 @@ describe("settingsValidationService extra coverage", () => {
       { preserveUnsetFields: false }
     );
 
-    expect(storageService.updateVideo).toHaveBeenCalledWith("v1", { tags: ["a"] });
+    // Removing "b" from videos waits until the save has succeeded.
+    expect(storageService.updateVideo).not.toHaveBeenCalled();
     expect(prepared.tags).toEqual(["a"]);
     expect(prepared.password).toBeUndefined();
     expect(prepared.visitorPassword).toBeUndefined();
