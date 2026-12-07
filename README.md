@@ -39,7 +39,7 @@ Built using the [franklioxygen/agent-workflows](https://github.com/franklioxygen
 <p align="center">
  🌐 Try the live demo (read only): <a href="https://mytube-demo.vercel.app">https://mytube-demo.vercel.app</a>
  <br />
- <img width="512" height="320" alt="app-screenshot" src="https://github.com/user-attachments/assets/6889495e-c035-4bbd-9899-977f0f3aa4fb" />
+ <img width="512" height="320" alt="app-screenshot" src="documents/assets/demo-screenshot.jpg" />
 </p>
 
 ## Features
