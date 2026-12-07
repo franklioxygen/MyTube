@@ -1,5 +1,13 @@
 <p align="center">
-<img width="256" height="256" alt="logo" src="https://github.com/user-attachments/assets/cf900a36-8ed0-41f0-97b1-d330977eaa15" />
+<img width="256" height="256" alt="logo" src="frontend/public/favicon.png" />
+</p>
+
+<p align="center">
+<sub>图标更换（2026 年 12 月）：网页端、主屏幕应用和浏览器扩展</sub>
+<br />
+<img width="48" height="48" align="middle" alt="旧版 MyTube 图标" src="https://github.com/user-attachments/assets/cf900a36-8ed0-41f0-97b1-d330977eaa15" />
+&nbsp;&nbsp;→&nbsp;&nbsp;
+<img width="48" height="48" align="middle" alt="新版 MyTube 图标" src="frontend/public/favicon.png" />
 </p>
 
 

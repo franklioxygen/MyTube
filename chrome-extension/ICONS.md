@@ -1,6 +1,8 @@
 # Creating Icons for MyTube Downloader Extension
 
-The extension requires icons in PNG format. You can create simple icons using any image editor or online tool.
+The checked-in icons are the MyTube brand icon, the same artwork as `frontend/public/favicon.svg`: a mint play triangle and a white loop on a teal badge. `icon16.png` and `icon32.png` are drawn on the pixel grid for those sizes, and `icon128.png` keeps the 96px artwork inside a 128px canvas, as the Chrome Web Store asks. `mytube-logo.png` is the white mark alone, shown in the popup and options headers.
+
+The rest of this page is for a fork that wants its own icons. The extension requires them in PNG format; any image editor or online tool will do.
 
 ## Icon Sizes Required
 
@@ -39,9 +41,9 @@ For testing purposes, you can create simple colored squares with text:
 
 ### Option 4: Copy from MyTube Frontend
 
-You can use the MyTube favicon as a base:
-- Copy `frontend/public/favicon.png` or `frontend/public/favicon.svg`
-- Convert/Resize to the required PNG sizes
+The MyTube web icon comes in the sizes the extension needs:
+- Copy `frontend/public/favicon-16.png`, `favicon-32.png` and `favicon-48.png` as they are
+- Resize `frontend/public/favicon.png` (512px) for the 128px icon
 - Save in the `icons/` directory
 
 ## Icon File Structure
@@ -52,7 +54,8 @@ chrome-extension/
     ├── icon16.png   (16x16)
     ├── icon32.png   (32x32)
     ├── icon48.png   (48x48)
-    └── icon128.png  (128x128)
+    ├── icon128.png  (128x128)
+    └── mytube-logo.png  (512x512, popup and options header)
 ```
 
 ## Testing Without Icons

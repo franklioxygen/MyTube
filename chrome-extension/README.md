@@ -72,14 +72,15 @@ Popular sites include but are not limited to: Vimeo, Dailymotion, Twitch, TikTok
 
 ## Icons
 
-The extension requires icons in the `icons/` directory:
+The extension ships the MyTube brand icon in the `icons/` directory:
 
 - `icon16.png` (16x16 pixels)
 - `icon32.png` (32x32 pixels)
 - `icon48.png` (48x48 pixels)
 - `icon128.png` (128x128 pixels)
+- `mytube-logo.png` (the white mark in the popup and options headers)
 
-You can create simple icons or use placeholder images. The icons should represent the MyTube downloader concept (e.g., a download arrow with a video icon).
+It is the same artwork as the web app's icon. See [ICONS.md](ICONS.md) to replace it in a fork.
 
 ## Development
 
