@@ -470,7 +470,7 @@ MissAV access is blocked by Cloudflare verification. This is usually the contain
 - 只在**设置 → yt-dlp 配置**里写了 `--proxy` 的话，打开页面这一步不会走这个代理，而是从容器自己的网络出去。页面需要走代理时，请设置上面的环境变量。
 - 打开"代理仅应用于 Youtube"后，即使设置了这些变量，打开页面也会直连。
 
-要查看 MissAV 的 Cloudflare 看到的地址，请访问你下载所用 MissAV 域名的 trace 页面。在宿主机上运行下面的命令（单容器模式下容器名为 `mytube`），并把 `missav.ws` 换成你的域名。由于请求的主机名与打开页面时相同，mihomo/Clash 的域名规则会让它走同一个节点，`NO_PROXY` 里写成完整域名（例如 `missav.ws`）的条目也同样生效。但 Chromium 会把不完整的名称当作后缀匹配（`av.ws` 也会让 `missav.ws` 绕过代理），`curl` 不会；如果 `NO_PROXY` 里有这类条目，请改看代理的连接日志里打开页面的那条请求。如果打开了"代理仅应用于 Youtube"，请加上 `--noproxy '*'` 查看直连地址。
+要查看 MissAV 的 Cloudflare 看到的地址，请访问你下载所用 MissAV 域名的 trace 页面。在宿主机上运行下面的命令（单容器模式下容器名为 `mytube`），并把 `missav.ws` 换成你的域名。由于请求的主机名与打开页面时相同，mihomo/Clash 的域名规则会让它走同一个节点，`NO_PROXY` 里写成完整域名（例如 `missav.ws`）的条目也同样生效。但 Chromium 会把不完整的名称当作后缀匹配，`curl` 不会：像 `av.ws` 这样的条目会让打开 `missav.ws` 页面时绕过代理，trace 请求却仍然走代理。遇到这种情况，或者打开了"代理仅应用于 Youtube"时，打开页面都是直连，请加上 `--noproxy '*'` 查看直连地址。
 
 ```bash
 docker exec mytube-backend curl -s https://missav.ws/cdn-cgi/trace
