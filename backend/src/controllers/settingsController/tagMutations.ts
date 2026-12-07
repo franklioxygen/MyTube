@@ -23,28 +23,34 @@ const getRenamedTagPairs = (
   return renamedPairs;
 };
 
-const applyTagMutations = (
+const applyTagMutations = async (
   renamedPairs: [string, string][],
   deletedTags: string[]
-): void => {
-  import("../../services/tagService")
-    .then(({ deleteTagsFromVideos, renameTag: renameTagFn }) => {
-      for (const [oldTag, newTag] of renamedPairs) {
-        renameTagFn(oldTag, newTag);
-      }
-      if (deletedTags.length > 0) {
-        deleteTagsFromVideos(deletedTags);
-      }
-    })
-    .catch((err) => {
-      logger.error("Error processing tag deletions/renames:", err);
-    });
+): Promise<void> => {
+  try {
+    const { deleteTagsFromVideos, renameTag: renameTagFn } = await import(
+      "../../services/tagService"
+    );
+    for (const [oldTag, newTag] of renamedPairs) {
+      renameTagFn(oldTag, newTag);
+    }
+    if (deletedTags.length > 0) {
+      deleteTagsFromVideos(deletedTags);
+    }
+  } catch (err) {
+    logger.error("Error processing tag deletions/renames:", err);
+  }
 };
 
-export const processTagChanges = (
+/**
+ * Rename and remove tags on videos after the settings save has succeeded.
+ * Awaited by the save, so a client that refetches videos after the response
+ * no longer sees deleted tags.
+ */
+export const processTagChanges = async (
   existingSettings: Settings,
   settingsToPersist: Partial<Settings>
-): void => {
+): Promise<void> => {
   if (
     !hasOwnSetting(settingsToPersist, "tags") ||
     !Array.isArray(settingsToPersist.tags)
@@ -63,7 +69,7 @@ export const processTagChanges = (
     return;
   }
 
-  applyTagMutations(renamedPairs, deletedTags);
+  await applyTagMutations(renamedPairs, deletedTags);
 };
 
 /**

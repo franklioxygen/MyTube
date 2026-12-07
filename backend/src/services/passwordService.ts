@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { DEFAULT_ADMIN_PASSWORD, defaultSettings } from "../types/settings";
+import { defaultSettings, RETIRED_DEFAULT_ADMIN_PASSWORD } from "../types/settings";
 import { logger } from "../utils/logger";
 import * as storageService from "./storageService";
 import { generateToken } from "./authService";
@@ -11,21 +11,7 @@ const BCRYPT_HASH_PATTERN = /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/;
 type PasswordMatchResult =
   | "match"
   | "legacy_plaintext_match"
-  | "default_admin_password_match"
   | "mismatch";
-
-function compareDefaultAdminPassword(
-  inputPassword: string,
-  loginEnabled: boolean
-): PasswordMatchResult {
-  if (!loginEnabled || typeof inputPassword !== "string") {
-    return "mismatch";
-  }
-
-  return inputPassword === DEFAULT_ADMIN_PASSWORD
-    ? "default_admin_password_match"
-    : "mismatch";
-}
 
 async function compareStoredPassword(
   inputPassword: string,
@@ -60,50 +46,51 @@ async function compareStoredPassword(
 
 function isHashPersistenceMatch(
   matchResult: PasswordMatchResult
-): matchResult is "legacy_plaintext_match" | "default_admin_password_match" {
-  return (
-    matchResult === "legacy_plaintext_match" ||
-    matchResult === "default_admin_password_match"
-  );
+): matchResult is "legacy_plaintext_match" {
+  return matchResult === "legacy_plaintext_match";
 }
 
 function getHashPersistenceMessages(
   key: "password" | "visitorPassword",
-  matchResult: "legacy_plaintext_match" | "default_admin_password_match"
+  matchResult: "legacy_plaintext_match"
 ): { success: string; failure: string } {
-  if (matchResult === "default_admin_password_match") {
-    return {
-      success: `Accepted default admin password fallback. Persisted bcrypt hash for ${key}.`,
-      failure: `Failed to persist bcrypt hash for default admin password fallback ${key}.`,
-    };
-  }
-
   return {
     success: `Detected legacy plaintext ${key}. Automatically migrated to bcrypt hash.`,
     failure: `Failed to migrate legacy plaintext ${key}.`,
   };
 }
 
+/**
+ * Re-save a legacy plaintext match as a bcrypt hash and return the value
+ * stored afterwards. The save is skipped if the stored value changed while
+ * hashing, so a concurrent password change is never overwritten.
+ */
 async function persistHashForCompatibleMatch(
   key: "password" | "visitorPassword",
   rawPassword: string,
   matchResult: PasswordMatchResult,
-): Promise<void> {
+  storedPassword: string,
+): Promise<string> {
   if (!isHashPersistenceMatch(matchResult)) {
-    return;
+    return storedPassword;
   }
 
   const messages = getHashPersistenceMessages(key, matchResult);
 
   try {
     const hashedPassword = await hashPassword(rawPassword);
+    if (storageService.getSettings()[key] !== storedPassword) {
+      return storedPassword;
+    }
     storageService.saveSettings({ [key]: hashedPassword });
     logger.warn(messages.success);
+    return hashedPassword;
   } catch (error) {
     logger.error(
       messages.failure,
       error instanceof Error ? error : new Error(String(error)),
     );
+    return storedPassword;
   }
 }
 
@@ -125,6 +112,101 @@ function adminLoginSuccess(): {
 } {
   unlockAfterSuccessfulAdminPasswordLogin();
   return { success: true, role: "admin", token: generateToken({ role: "admin" }) };
+}
+
+/**
+ * The retired default admin password still matches where older versions
+ * stored it, but it must not sign anyone in: anyone can guess it
+ * (GHSA-8g5g-544w-xhgv). The operator has to set a new one.
+ */
+function refuseRetiredDefaultAdminPassword(): {
+  success: false;
+  errorKey: string;
+  message: string;
+} {
+  logger.warn(
+    "Refused the old default admin password. Set a new admin password in Settings or with the reset-password script."
+  );
+  return {
+    success: false,
+    errorKey: "adminPasswordRetiredDefault",
+    message:
+      "The old default admin password 123 no longer works. Set a new admin password in Settings, or with the reset-password script if you cannot sign in.",
+  };
+}
+
+/**
+ * True when the stored admin password accepts the retired default. bcrypt
+ * treats some other inputs (such as "123\u0000123") as the same password,
+ * so the stored credential is checked rather than the typed input. Legacy
+ * plaintext is compared with bcrypt too, so an equivalent is caught before it
+ * is migrated to a hash.
+ */
+export async function isRetiredDefaultAdminPasswordStored(
+  storedPassword: unknown
+): Promise<boolean> {
+  if (
+    typeof storedPassword === "string" &&
+    !BCRYPT_HASH_PATTERN.test(storedPassword)
+  ) {
+    return isRetiredDefaultAdminPassword(storedPassword);
+  }
+  return (
+    (await compareStoredPassword(RETIRED_DEFAULT_ADMIN_PASSWORD, storedPassword)) !==
+    "mismatch"
+  );
+}
+
+let retiredDefaultHash: Promise<string> | undefined;
+
+/**
+ * True when `candidate` is the retired default or an input bcrypt treats as
+ * the same password. Compared against a hash of the default, so a new
+ * password can be refused before anything is hashed or written.
+ */
+export async function isRetiredDefaultAdminPassword(
+  candidate: unknown
+): Promise<boolean> {
+  if (typeof candidate !== "string" || candidate.length === 0) {
+    return false;
+  }
+  retiredDefaultHash ??= bcrypt.hash(RETIRED_DEFAULT_ADMIN_PASSWORD, 4);
+  return bcrypt.compare(candidate, await retiredDefaultHash);
+}
+
+/**
+ * Finish an admin password login whose check matched `storedPassword`.
+ */
+async function finishAdminPasswordLogin(
+  password: string,
+  storedPassword: string,
+  matchResult: PasswordMatchResult,
+  failureMessage: string,
+): Promise<
+  | { success: true; role: "admin"; token: string }
+  | { success: false; message: string; errorKey?: string }
+> {
+  if (await isRetiredDefaultAdminPasswordStored(storedPassword)) {
+    return refuseRetiredDefaultAdminPassword();
+  }
+
+  const checkedPassword = await persistHashForCompatibleMatch(
+    "password",
+    password,
+    matchResult,
+    storedPassword,
+  );
+
+  // Saving a new password and signing out admin sessions happen in one
+  // synchronous step. A login whose checks straddled that step must not open
+  // a session afterwards, so the token is only minted while the stored
+  // password is still the one checked. Callers create the session without
+  // awaiting anything in between.
+  if (storageService.getSettings().password !== checkedPassword) {
+    return { success: false, message: failureMessage };
+  }
+
+  return adminLoginSuccess();
 }
 
 export function isLoginRequired(): boolean {
@@ -178,6 +260,7 @@ export async function verifyPassword(
   role?: "admin" | "visitor";
   token?: string;
   message?: string;
+  errorKey?: string;
 }> {
   const settings = storageService.getSettings();
   const mergedSettings = { ...defaultSettings, ...settings };
@@ -204,25 +287,12 @@ export async function verifyPassword(
       mergedSettings.password,
     );
     if (adminMatchResult !== "mismatch") {
-      await persistHashForCompatibleMatch(
-        "password",
+      return finishAdminPasswordLogin(
         password,
+        mergedSettings.password,
         adminMatchResult,
+        "Incorrect password",
       );
-      return adminLoginSuccess();
-    }
-  } else {
-    const defaultAdminMatchResult = compareDefaultAdminPassword(
-      password,
-      mergedSettings.loginEnabled === true
-    );
-    if (defaultAdminMatchResult !== "mismatch") {
-      await persistHashForCompatibleMatch(
-        "password",
-        DEFAULT_ADMIN_PASSWORD,
-        defaultAdminMatchResult,
-      );
-      return adminLoginSuccess();
     }
   }
 
@@ -258,6 +328,7 @@ export async function verifyAdminPassword(
   role?: "admin";
   token?: string;
   message?: string;
+  errorKey?: string;
 }> {
   const settings = storageService.getSettings();
   const mergedSettings = { ...defaultSettings, ...settings };
@@ -279,27 +350,14 @@ export async function verifyAdminPassword(
       mergedSettings.password,
     );
     if (adminMatchResult !== "mismatch") {
-      await persistHashForCompatibleMatch(
-        "password",
+      return finishAdminPasswordLogin(
         password,
+        mergedSettings.password,
         adminMatchResult,
+        "Incorrect admin password",
       );
-      return adminLoginSuccess();
     }
   } else {
-    const defaultAdminMatchResult = compareDefaultAdminPassword(
-      password,
-      mergedSettings.loginEnabled === true
-    );
-    if (defaultAdminMatchResult !== "mismatch") {
-      await persistHashForCompatibleMatch(
-        "password",
-        DEFAULT_ADMIN_PASSWORD,
-        defaultAdminMatchResult,
-      );
-      return adminLoginSuccess();
-    }
-
     return {
       success: false,
       message:
@@ -436,24 +494,12 @@ export async function confirmAdminPassword(
 ): Promise<{
   success: boolean;
   message?: string;
+  errorKey?: string;
 }> {
   const settings = storageService.getSettings();
   const mergedSettings = { ...defaultSettings, ...settings };
 
   if (!mergedSettings.password) {
-    const defaultAdminMatchResult = compareDefaultAdminPassword(
-      password,
-      mergedSettings.loginEnabled === true
-    );
-    if (defaultAdminMatchResult !== "mismatch") {
-      await persistHashForCompatibleMatch(
-        "password",
-        DEFAULT_ADMIN_PASSWORD,
-        defaultAdminMatchResult
-      );
-      return { success: true };
-    }
-
     return {
       success: false,
       message:
@@ -475,7 +521,23 @@ export async function confirmAdminPassword(
     };
   }
 
-  await persistHashForCompatibleMatch("password", password, adminMatchResult);
+  if (await isRetiredDefaultAdminPasswordStored(mergedSettings.password)) {
+    return refuseRetiredDefaultAdminPassword();
+  }
+
+  const checkedPassword = await persistHashForCompatibleMatch(
+    "password",
+    password,
+    adminMatchResult,
+    mergedSettings.password,
+  );
+
+  // As with logins: a password changed during this check must not confirm
+  // the old one.
+  if (storageService.getSettings().password !== checkedPassword) {
+    return { success: false, message: "Incorrect admin password" };
+  }
+
   return { success: true };
 }
 

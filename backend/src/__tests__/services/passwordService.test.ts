@@ -43,9 +43,25 @@ const buildSettings = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
+// bcrypt accepts only `password`. A blanket `true` would also make the stored
+// password look like the retired default, which logins refuse.
+const acceptOnly = (password: string) =>
+  vi
+    .mocked(bcrypt.compare as any)
+    .mockImplementation(async (input: string) => input === password);
+
+// Later reads see what was saved, as with the real settings cache.
+const persistSavesTo = (settings: Record<string, unknown>) => {
+  vi.mocked(storageService.getSettings).mockImplementation(() => settings as any);
+  vi.mocked(storageService.saveSettings).mockImplementation((patch: any) => {
+    Object.assign(settings, patch);
+  });
+};
+
 describe("passwordService", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(storageService.saveSettings).mockReset();
 
     vi.mocked(storageService.getSettings).mockReturnValue(buildSettings() as any);
     vi.mocked(userService.hasEnabledLegacySharedUser).mockReturnValue(false);
@@ -128,7 +144,7 @@ describe("passwordService", () => {
     });
 
     it("logs in as admin for bcrypt match", async () => {
-      vi.mocked(bcrypt.compare as any).mockResolvedValue(true);
+      acceptOnly("admin-pass");
 
       const result = await passwordService.verifyPassword("admin-pass");
 
@@ -140,7 +156,8 @@ describe("passwordService", () => {
       expect(generateToken).toHaveBeenCalledWith({ role: "admin" });
     });
 
-    it("logs in as admin with the default password when admin password is missing", async () => {
+    // GHSA-8g5g-544w-xhgv: "123" used to be accepted as a built-in default.
+    it("rejects the old built-in default when admin password is missing", async () => {
       vi.mocked(storageService.getSettings).mockReturnValue(
         buildSettings({ password: "" }) as any
       );
@@ -148,17 +165,11 @@ describe("passwordService", () => {
       const result = await passwordService.verifyPassword("123");
 
       expect(result).toEqual({
-        success: true,
-        role: "admin",
-        token: "token-admin",
+        success: false,
+        message: "Incorrect password",
       });
-      expect(generateToken).toHaveBeenCalledWith({ role: "admin" });
-      expect(storageService.saveSettings).toHaveBeenCalledWith({
-        password: "hashed-password",
-      });
-      expect(logger.warn).toHaveBeenCalledWith(
-        "Accepted default admin password fallback. Persisted bcrypt hash for password."
-      );
+      expect(generateToken).not.toHaveBeenCalled();
+      expect(storageService.saveSettings).not.toHaveBeenCalled();
     });
 
     it("rejects non-default admin passwords when admin password is missing", async () => {
@@ -172,6 +183,21 @@ describe("passwordService", () => {
         success: false,
         message: "Incorrect password",
       });
+    });
+
+    it("refuses the old default even where it is the stored admin password", async () => {
+      vi.mocked(bcrypt.compare as any).mockResolvedValue(true);
+
+      const result = await passwordService.verifyPassword("123");
+
+      expect(result).toEqual(
+        expect.objectContaining({
+          success: false,
+          errorKey: "adminPasswordRetiredDefault",
+        })
+      );
+      expect(generateToken).not.toHaveBeenCalled();
+      expect(storageService.saveSettings).not.toHaveBeenCalled();
     });
 
     it("logs in as visitor through the migrated legacy account when admin mismatches", async () => {
@@ -210,9 +236,7 @@ describe("passwordService", () => {
     });
 
     it("supports legacy plaintext admin password and migrates hash", async () => {
-      vi.mocked(storageService.getSettings).mockReturnValue(
-        buildSettings({ password: "legacy-admin" }) as any
-      );
+      persistSavesTo(buildSettings({ password: "legacy-admin" }));
 
       const result = await passwordService.verifyPassword("legacy-admin");
 
@@ -245,9 +269,7 @@ describe("passwordService", () => {
     });
 
     it("falls back to plaintext comparison when bcrypt compare throws", async () => {
-      vi.mocked(storageService.getSettings).mockReturnValue(
-        buildSettings({ password: BCRYPT_HASH }) as any
-      );
+      persistSavesTo(buildSettings({ password: BCRYPT_HASH }));
       vi.mocked(bcrypt.compare as any).mockRejectedValueOnce(new Error("bad hash"));
 
       const result = await passwordService.verifyPassword(BCRYPT_HASH);
@@ -299,7 +321,7 @@ describe("passwordService", () => {
     });
 
     it("logs in admin on successful password check", async () => {
-      vi.mocked(bcrypt.compare as any).mockResolvedValue(true);
+      acceptOnly("admin");
 
       const result = await passwordService.verifyAdminPassword("admin");
 
@@ -310,7 +332,7 @@ describe("passwordService", () => {
       });
     });
 
-    it("logs in admin with the default password when no admin password is set", async () => {
+    it("rejects the old built-in default when no admin password is set", async () => {
       vi.mocked(storageService.getSettings).mockReturnValue(
         buildSettings({ password: "" }) as any
       );
@@ -318,14 +340,44 @@ describe("passwordService", () => {
       const result = await passwordService.verifyAdminPassword("123");
 
       expect(result).toEqual({
-        success: true,
-        role: "admin",
-        token: "token-admin",
+        success: false,
+        message: "Incorrect admin password",
       });
-      expect(generateToken).toHaveBeenCalledWith({ role: "admin" });
-      expect(storageService.saveSettings).toHaveBeenCalledWith({
-        password: "hashed-password",
-      });
+      expect(generateToken).not.toHaveBeenCalled();
+      expect(storageService.saveSettings).not.toHaveBeenCalled();
+    });
+
+    it("refuses the old default even where it is the stored admin password", async () => {
+      vi.mocked(bcrypt.compare as any).mockResolvedValue(true);
+
+      const result = await passwordService.verifyAdminPassword("123");
+
+      expect(result).toEqual(
+        expect.objectContaining({
+          success: false,
+          errorKey: "adminPasswordRetiredDefault",
+        })
+      );
+      expect(generateToken).not.toHaveBeenCalled();
+    });
+
+    it("refuses the old default stored as legacy plaintext without migrating it", async () => {
+      vi.mocked(storageService.getSettings).mockReturnValue(
+        buildSettings({ password: "123" }) as any
+      );
+      // Stored plaintext is also checked with bcrypt.
+      acceptOnly("123");
+
+      const result = await passwordService.verifyAdminPassword("123");
+
+      expect(result).toEqual(
+        expect.objectContaining({
+          success: false,
+          errorKey: "adminPasswordRetiredDefault",
+        })
+      );
+      expect(generateToken).not.toHaveBeenCalled();
+      expect(storageService.saveSettings).not.toHaveBeenCalled();
     });
 
     it("rejects non-default passwords when no admin password is set", async () => {
@@ -354,17 +406,18 @@ describe("passwordService", () => {
   });
 
   describe("confirmAdminPassword", () => {
-    it("confirms the default password when no admin password is configured", async () => {
+    it("rejects the old built-in default when no admin password is configured", async () => {
       vi.mocked(storageService.getSettings).mockReturnValue(
         buildSettings({ password: "" }) as any
       );
 
       const result = await passwordService.confirmAdminPassword("123");
 
-      expect(result).toEqual({ success: true });
-      expect(storageService.saveSettings).toHaveBeenCalledWith({
-        password: "hashed-password",
+      expect(result).toEqual({
+        success: false,
+        message: "Incorrect admin password",
       });
+      expect(storageService.saveSettings).not.toHaveBeenCalled();
     });
 
     it("rejects non-default passwords when no admin password is configured", async () => {
@@ -380,11 +433,25 @@ describe("passwordService", () => {
       });
     });
 
+    it("refuses the old default even where it is the stored admin password", async () => {
+      vi.mocked(bcrypt.compare as any).mockResolvedValue(true);
+
+      const result = await passwordService.confirmAdminPassword("123");
+
+      expect(result).toEqual(
+        expect.objectContaining({
+          success: false,
+          errorKey: "adminPasswordRetiredDefault",
+        })
+      );
+      expect(storageService.saveSettings).not.toHaveBeenCalled();
+    });
+
     it("confirms admin password even when password login is disabled", async () => {
       vi.mocked(storageService.getSettings).mockReturnValue(
         buildSettings({ passwordLoginAllowed: false }) as any
       );
-      vi.mocked(bcrypt.compare as any).mockResolvedValue(true);
+      acceptOnly("admin");
 
       const result = await passwordService.confirmAdminPassword("admin");
 

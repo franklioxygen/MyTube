@@ -211,6 +211,9 @@ export const pt = {
   passwordHelper:
     "Deixe em branco para manter a senha atual, ou digite para alterar",
   passwordSetHelper: "Definir uma senha para acessar o aplicativo",
+  adminPasswordRequiredForLogin: "Defina uma senha de administrador antes de ativar o login.",
+  adminPasswordRetiredDefault: "A antiga senha de administrador padrão 123 não funciona mais. Defina uma nova senha de administrador nas Configurações ou, se não conseguir entrar, com o script reset-password.",
+  adminPasswordRetiredDefaultNotAllowed: "123 era a antiga senha de administrador padrão e não pode ser usada.",
   autoPlay: "Reproduzir vídeos automaticamente ao carregar",
   autoLoop: "Repetição Automática de Vídeos",
   maxConcurrent: "Máximo de Downloads Simultâneos",

@@ -5,6 +5,7 @@ import * as passwordService from "../services/passwordService";
 
 type FailedAuthResult = {
   message?: string;
+  errorKey?: string;
 };
 
 const sendAuthFailure = (
@@ -15,6 +16,7 @@ const sendAuthFailure = (
   res.status(statusCode).json({
     success: false,
     message: result.message,
+    ...(result.errorKey ? { errorKey: result.errorKey } : {}),
   });
 };
 

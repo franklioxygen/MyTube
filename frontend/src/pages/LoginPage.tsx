@@ -242,6 +242,11 @@ const LoginPage: React.FC = () => {
     };
 
     const getPasswordErrorMessage = (error: unknown, fallbackMessage: string) => {
+        const errorKey = (error as { response?: { data?: { errorKey?: unknown } } })
+            ?.response?.data?.errorKey;
+        if (errorKey === 'adminPasswordRetiredDefault') {
+            return t('adminPasswordRetiredDefault');
+        }
         const message = getErrorMessage(error);
         if (
             message === 'Incorrect password' ||

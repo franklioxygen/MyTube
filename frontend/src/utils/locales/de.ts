@@ -214,6 +214,9 @@ export const de = {
     "Leer lassen, um das aktuelle Passwort beizubehalten, oder eingeben, um es zu ändern",
   passwordSetHelper:
     "Legen Sie ein Passwort für den Zugriff auf die Anwendung fest",
+  adminPasswordRequiredForLogin: "Lege ein Administratorpasswort fest, bevor du die Anmeldung aktivierst.",
+  adminPasswordRetiredDefault: "Das alte Standard-Administratorpasswort 123 funktioniert nicht mehr. Lege in den Einstellungen ein neues Administratorpasswort fest oder, falls du dich nicht anmelden kannst, mit dem Skript reset-password.",
+  adminPasswordRetiredDefaultNotAllowed: "123 war das alte Standard-Administratorpasswort und kann nicht verwendet werden.",
   autoPlay: "Videos beim Laden automatisch abspielen",
   autoLoop: "Automatische Schleife",
   maxConcurrent: "Max. gleichzeitige Downloads",

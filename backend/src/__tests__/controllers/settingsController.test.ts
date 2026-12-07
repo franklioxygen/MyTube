@@ -6,6 +6,7 @@ import { cleanupAuthorCollections, deleteLegacyData, getSettings, migrateData, p
 import { verifyPassword } from '../../controllers/passwordController';
 import downloadManager from '../../services/downloadManager';
 import * as storageService from '../../services/storageService';
+import * as tagService from '../../services/tagService';
 import * as gestureLoginService from '../../services/gestureLoginService';
 
 vi.mock('../../services/storageService', async (importOriginal) => {
@@ -637,6 +638,41 @@ describe('SettingsController', () => {
         'Player seek intervals must increase from short to medium to long.'
       );
       expect(storageService.saveSettings).not.toHaveBeenCalled();
+    });
+
+    it('should leave video tags alone when a save that removes a tag is rejected', async () => {
+      // Tag changes reach videos through tagService, which writes to the
+      // database directly.
+      const deleteTagsFromVideos = vi
+        .spyOn(tagService, 'deleteTagsFromVideos')
+        .mockImplementation(() => 0 as any);
+      const renameTag = vi
+        .spyOn(tagService, 'renameTag')
+        .mockImplementation(() => ({}) as any);
+      req.body = {
+        tags: ['keep'],
+        playerSeekShortSeconds: 120,
+      };
+      (storageService.getSettings as any).mockReturnValue({
+        tags: ['keep', 'drop'],
+        playerSeekShortSeconds: 10,
+        playerSeekMediumSeconds: 60,
+        playerSeekLongSeconds: 600,
+      });
+
+      try {
+        await expect(
+          patchSettings(req as Request, res as Response)
+        ).rejects.toThrow(
+          'Player seek intervals must increase from short to medium to long.'
+        );
+        expect(storageService.saveSettings).not.toHaveBeenCalled();
+        expect(deleteTagsFromVideos).not.toHaveBeenCalled();
+        expect(renameTag).not.toHaveBeenCalled();
+      } finally {
+        deleteTagsFromVideos.mockRestore();
+        renameTag.mockRestore();
+      }
     });
 
     it('should hash password and never persist plaintext password', async () => {
