@@ -1,5 +1,5 @@
 <p align="center">
-<img width="256" height="256" alt="logo" src="frontend/public/favicon.png" />
+<img width="160" height="160" alt="logo" src="frontend/public/favicon.png" />
 </p>
 
 <p align="center">
