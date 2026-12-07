@@ -19,7 +19,7 @@ const Logo: React.FC<LogoProps> = ({ websiteName, onResetSearch }) => {
     return (
         <Link to="/" onClick={onResetSearch} style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', color: 'inherit' }}>
             <Box sx={{ position: 'relative' }}>
-                <img src={logo} alt="MyTube Logo" height={40} />
+                <img src={logo} alt="MyTube Logo" height={40} style={{ display: 'block' }} />
                 {cloudflaredStatus?.isRunning && (
                     <Box
                         sx={{
