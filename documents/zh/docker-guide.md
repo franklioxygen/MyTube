@@ -470,7 +470,7 @@ MissAV access is blocked by Cloudflare verification. This is usually the contain
 - 只在**设置 → yt-dlp 配置**里写了 `--proxy` 的话，打开页面这一步不会走这个代理，而是从容器自己的网络出去。页面需要走代理时，请设置上面的环境变量。
 - 打开"代理仅应用于 Youtube"后，即使设置了这些变量，打开页面也会直连。
 
-要查看 MissAV 的 Cloudflare 看到的地址，请访问你下载所用 MissAV 域名的 trace 页面。在宿主机上运行下面的命令（单容器模式下容器名为 `mytube`），并把 `missav.ws` 换成你的域名。由于请求的主机名与打开页面时相同，镜像里的 `curl` 会匹配同样的 `NO_PROXY` 条目，mihomo/Clash 的域名规则也会让它走同一个节点。如果打开了"代理仅应用于 Youtube"，请加上 `--noproxy '*'` 查看直连地址。
+要查看 MissAV 的 Cloudflare 看到的地址，请访问你下载所用 MissAV 域名的 trace 页面。在宿主机上运行下面的命令（单容器模式下容器名为 `mytube`），并把 `missav.ws` 换成你的域名。由于请求的主机名与打开页面时相同，mihomo/Clash 的域名规则会让它走同一个节点，`NO_PROXY` 里写成完整域名（例如 `missav.ws`）的条目也同样生效。但 Chromium 会把不完整的名称当作后缀匹配（`av.ws` 也会让 `missav.ws` 绕过代理），`curl` 不会；如果 `NO_PROXY` 里有这类条目，请改看代理的连接日志里打开页面的那条请求。如果打开了"代理仅应用于 Youtube"，请加上 `--noproxy '*'` 查看直连地址。
 
 ```bash
 docker exec mytube-backend curl -s https://missav.ws/cdn-cgi/trace
@@ -481,7 +481,7 @@ docker exec mytube-backend curl -s https://missav.ws/cdn-cgi/trace
 **解决办法：**
 
 1. 换一个出口：改用其他代理节点，最好是住宅 IP；或者在 mihomo/Clash 里加一条 `DOMAIN-SUFFIX` 规则，只把你使用的 MissAV 域名（例如 `missav.ws`）分流到另一个节点。
-2. 打开**设置 → 下载设置 → 自动重试**。同一个地址被拦截的情况时有时无，稍后重试往往就能通过。
+2. 打开**设置 → 下载与文件 → 自动重试**。同一个地址被拦截的情况时有时无，稍后重试往往就能通过。它只对之后失败的下载生效：已经失败的下载，请在下载历史里点**重试**。
 
 ### 两个会互相覆盖的设置
 

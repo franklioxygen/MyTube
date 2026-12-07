@@ -483,7 +483,7 @@ Before downloading, MyTube opens the video page in a headless Chromium to find t
 - A proxy set only as `--proxy` in **Settings → yt-dlp Configuration** never reaches the page load, which leaves from the container's own connection. Set the variables above if the page has to go through the proxy.
 - With **Proxy only apply to Youtube** on, the page load connects directly even when the variables are set.
 
-To see the address MissAV's Cloudflare gets, request the trace page of the MissAV domain you download from. Run this on the host (`mytube` in single-container mode), replacing `missav.ws` with your domain. Because it asks for the same hostname as the page load, the image's `curl` matches the same `NO_PROXY` entries, and a mihomo/Clash domain rule sends it through the same node. With **Proxy only apply to Youtube** on, add `--noproxy '*'` to see the direct address instead.
+To see the address MissAV's Cloudflare gets, request the trace page of the MissAV domain you download from. Run this on the host (`mytube` in single-container mode), replacing `missav.ws` with your domain. Because it asks for the same hostname as the page load, a mihomo/Clash domain rule sends it through the same node, and so does a `NO_PROXY` entry written as a whole domain such as `missav.ws`. Chromium also matches a partial name as a suffix (`av.ws` takes `missav.ws` off the proxy) where `curl` does not, so if `NO_PROXY` holds entries like that, check your proxy's connection log for the page load instead. With **Proxy only apply to Youtube** on, add `--noproxy '*'` to see the direct address instead.
 
 ```bash
 docker exec mytube-backend curl -s https://missav.ws/cdn-cgi/trace
@@ -494,7 +494,7 @@ The `ip=` and `loc=` lines are what Cloudflare judges.
 **What to do:**
 
 1. Change that egress: pick another proxy node, preferably a residential one, or in mihomo/Clash add a `DOMAIN-SUFFIX` rule that sends only the MissAV domain you use (for example `missav.ws`) to a different node.
-2. Turn on **Settings → Download Settings → Auto Retry**. Challenges come and go for the same address, so a later attempt often gets through.
+2. Turn on **Settings → Downloads & Files → Auto Retry**. Challenges come and go for the same address, so a later attempt often gets through. It only covers downloads that fail from then on: retry one that already failed with **Retry** in the download history.
 
 ### Two things that quietly override each other
 
