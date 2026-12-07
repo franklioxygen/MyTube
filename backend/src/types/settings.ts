@@ -52,8 +52,7 @@ export const DEFAULT_AUTO_DELETE_INTERVAL_DAYS = 30;
 
 // SponsorBlock categories a viewer can choose to skip during playback
 // (issue #555). poi_highlight and exclusive_access are not skips, so they are
-// fetched but not configurable yet. "hook" exists on YouTube's SponsorBlock
-// only; BilibiliSponsorBlock has the rest. Keep in sync with
+// fetched but not configurable yet. Keep in sync with
 // frontend/src/utils/sponsorBlock.ts.
 export const SPONSORBLOCK_CATEGORIES = [
   "sponsor",
@@ -190,10 +189,7 @@ export interface Settings {
   // Skip SponsorBlock segments of YouTube videos during playback (issue #555).
   // Off by default; while off the server never contacts sponsor.ajay.app.
   sponsorBlockEnabled?: boolean;
-  // The same for Bilibili videos, from BilibiliSponsorBlock (bsbsb.top). Off
-  // by default; while off the server never contacts bsbsb.top.
-  bilibiliSponsorBlockEnabled?: boolean;
-  // Per-category mode, shared by both; a category that is missing is "off".
+  // Per-category mode; a category that is missing is "off".
   sponsorBlockCategories?: SponsorBlockCategorySettings;
   playFromBeginning?: boolean;
   theme?: 'light' | 'dark' | 'system';
@@ -286,7 +282,6 @@ export const defaultSettings: Settings = {
   autoTagsFromSource: false,
   searchAutoTags: false,
   sponsorBlockEnabled: false,
-  bilibiliSponsorBlockEnabled: false,
   sponsorBlockCategories: { sponsor: "auto" },
   playFromBeginning: false,
   showThemeButton: true,

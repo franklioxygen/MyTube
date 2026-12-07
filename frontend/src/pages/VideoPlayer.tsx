@@ -31,7 +31,7 @@ import { useVideo } from '../contexts/VideoContext';
 import { useCloudStorageUrl } from '../hooks/useCloudStorageUrl';
 import { useSettings } from '../hooks/useSettings';
 import { useSponsorBlockSegments } from '../hooks/useSponsorBlockSegments';
-import { resolveSponsorBlockCategories, sponsorBlockProviderFor } from '../utils/sponsorBlock';
+import { resolveSponsorBlockCategories } from '../utils/sponsorBlock';
 import { useStatisticsIngestion } from '../hooks/useStatisticsIngestion';
 import { useVideoCollections } from '../hooks/useVideoCollections';
 import { useVideoMutations } from '../hooks/useVideoMutations';
@@ -538,14 +538,17 @@ const VideoPlayer: React.FC = () => {
         window.scrollTo(0, 0);
     }, [id]);
 
-    // SponsorBlock knows YouTube IDs and BilibiliSponsorBlock BV IDs, and only
-    // native items have one we can look up. Waiting for the full detail, not
-    // the list row, lets a late resume position land before anything could
-    // skip an intro at 0 (issue #555); a cached one already carries it.
-    const sponsorBlockProvider =
-        video && !isRemoteVideo(video) ? sponsorBlockProviderFor(video, settings) : undefined;
+    // SponsorBlock only knows YouTube IDs, and only native items have one we
+    // can look up. Waiting for the full detail, not the list row, lets a late
+    // resume position land before anything could skip an intro at 0 (issue
+    // #555); a cached one already carries it.
     const sponsorBlockVideoId =
-        sponsorBlockProvider && hasSettledDetail ? video?.id : undefined;
+        settings?.sponsorBlockEnabled === true &&
+        video?.source === 'youtube' &&
+        !isRemoteVideo(video) &&
+        hasSettledDetail
+            ? video.id
+            : undefined;
     const { data: sponsorBlock } = useSponsorBlockSegments(sponsorBlockVideoId);
     const sponsorSegments = sponsorBlockVideoId ? sponsorBlock?.segments : undefined;
     const sponsorBlockCategories = resolveSponsorBlockCategories(settings);
@@ -816,7 +819,6 @@ const VideoPlayer: React.FC = () => {
                         statisticsAutoplayFromVideoId={autoplayFromVideoId}
                         sponsorSegments={sponsorSegments}
                         sponsorBlockCategories={sponsorBlockCategories}
-                        sponsorBlockProvider={sponsorBlockProvider}
                     /> : isAudio ? <AudioModePlayer
                         src={playerSrc}
                         mediaPath={video.videoPath}
@@ -851,7 +853,6 @@ const VideoPlayer: React.FC = () => {
                         onPreviousVideo={previousVideoId ? handlePreviousVideo : undefined}
                         sponsorSegments={sponsorSegments}
                         sponsorBlockCategories={sponsorBlockCategories}
-                        sponsorBlockProvider={sponsorBlockProvider}
                     /> : <VideoControls
                         danmakuVideoId={danmakuVideoId}
                         danmakuCanRefresh={!!video.sourceUrl?.includes('bilibili.com/video/')}
@@ -898,7 +899,6 @@ const VideoPlayer: React.FC = () => {
                         onPreviousVideo={previousVideoId ? handlePreviousVideo : undefined}
                         sponsorSegments={sponsorSegments}
                         sponsorBlockCategories={sponsorBlockCategories}
-                        sponsorBlockProvider={sponsorBlockProvider}
                     />}
 
                     <LiveTranslationStatusAlert isCinemaMode={effectiveCinemaMode} />
