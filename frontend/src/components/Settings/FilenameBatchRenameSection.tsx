@@ -110,7 +110,7 @@ const FilenameBatchRenameSection: React.FC<FilenameBatchRenameSectionProps> = ({
 
     return (
         <Box sx={{ mt: 3 }}>
-            <Typography variant="h6" gutterBottom>
+            <Typography variant="subtitle1" fontWeight={600} gutterBottom>
                 {t('filenameBatchRenameButton')}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -164,7 +164,6 @@ const FilenameBatchRenameSection: React.FC<FilenameBatchRenameSectionProps> = ({
                 <span>
                     <Button
                         variant="outlined"
-                        color="warning"
                         onClick={() => setConfirmOpen(true)}
                         disabled={isRenameRunning || currentTemplateInvalid}
                     >
@@ -197,7 +196,6 @@ const FilenameBatchRenameSection: React.FC<FilenameBatchRenameSectionProps> = ({
                     <Button onClick={() => setConfirmOpen(false)} disabled={startingRename}>{t('cancel')}</Button>
                     <Button
                         onClick={() => { void handleStartRename(); }}
-                        color="warning"
                         variant="contained"
                         loading={startingRename}
                         loadingPosition="start"

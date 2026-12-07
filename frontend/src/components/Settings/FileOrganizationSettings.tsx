@@ -51,7 +51,7 @@ const FileOrganizationSettings: React.FC<FileOrganizationSettingsProps> = ({
     return (
         <Box>
             <Box id="moveSubtitlesToVideoFolder-setting">
-                <Typography variant="h6" gutterBottom>{t('moveSubtitlesToVideoFolder')}</Typography>
+                <Typography variant="subtitle1" fontWeight={600} gutterBottom>{t('moveSubtitlesToVideoFolder')}</Typography>
                 <FormControlLabel
                     control={
                         <Switch
@@ -60,7 +60,7 @@ const FileOrganizationSettings: React.FC<FileOrganizationSettingsProps> = ({
                             disabled={isSaving}
                         />
                     }
-                    label={moveSubtitlesToVideoFolder ? t('moveSubtitlesToVideoFolderOn') : t('moveSubtitlesToVideoFolderOff')}
+                    label={t('moveSubtitlesToVideoFolderOn')}
                 />
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
                     {t('moveSubtitlesToVideoFolderDescription')}
@@ -68,7 +68,7 @@ const FileOrganizationSettings: React.FC<FileOrganizationSettingsProps> = ({
             </Box>
 
             <Box sx={{ mt: 3 }} id="moveThumbnailsToVideoFolder-setting">
-                <Typography variant="h6" gutterBottom>{t('moveThumbnailsToVideoFolder')}</Typography>
+                <Typography variant="subtitle1" fontWeight={600} gutterBottom>{t('moveThumbnailsToVideoFolder')}</Typography>
                 <FormControlLabel
                     control={
                         <Switch
@@ -77,7 +77,7 @@ const FileOrganizationSettings: React.FC<FileOrganizationSettingsProps> = ({
                             disabled={isSaving}
                         />
                     }
-                    label={moveThumbnailsToVideoFolder ? t('moveThumbnailsToVideoFolderOn') : t('moveThumbnailsToVideoFolderOff')}
+                    label={t('moveThumbnailsToVideoFolderOn')}
                 />
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
                     {t('moveThumbnailsToVideoFolderDescription')}
@@ -85,7 +85,7 @@ const FileOrganizationSettings: React.FC<FileOrganizationSettingsProps> = ({
             </Box>
 
             <Box sx={{ mt: 3 }} id="uploadFilenameMode-setting">
-                <Typography variant="h6" gutterBottom>{t('uploadFilenameMode')}</Typography>
+                <Typography variant="subtitle1" fontWeight={600} gutterBottom>{t('uploadFilenameMode')}</Typography>
                 <FormControlLabel
                     control={
                         <Switch
@@ -94,7 +94,7 @@ const FileOrganizationSettings: React.FC<FileOrganizationSettingsProps> = ({
                             disabled={isSaving}
                         />
                     }
-                    label={uploadFilenameMode === 'original' ? t('uploadFilenameModeOriginal') : t('uploadFilenameModeGenerated')}
+                    label={t('uploadFilenameModeOriginal')}
                 />
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
                     {t('uploadFilenameModeDescription')}
@@ -102,7 +102,7 @@ const FileOrganizationSettings: React.FC<FileOrganizationSettingsProps> = ({
             </Box>
 
             <Box sx={{ mt: 3 }} id="authorOrganizationMode-setting">
-                <Typography variant="h6" gutterBottom>{t('authorOrganizationMode')}</Typography>
+                <Typography variant="subtitle1" fontWeight={600} gutterBottom>{t('authorOrganizationMode')}</Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 1, mb: 2 }}>
                     {t('authorOrganizationModeDescription')}
                 </Typography>
@@ -110,6 +110,7 @@ const FileOrganizationSettings: React.FC<FileOrganizationSettingsProps> = ({
                     natural width, so the three rows end on different edges. */}
                 <FormControl fullWidth sx={{ '& .MuiFormControlLabel-label': { flex: 1 } }}>
                     <RadioGroup
+                        sx={{ gap: 1 }}
                         value={authorOrganizationMode}
                         onChange={(e) => onAuthorOrganizationModeChange(e.target.value as AuthorOrganizationMode)}
                     >
@@ -164,7 +165,7 @@ const FileOrganizationSettings: React.FC<FileOrganizationSettingsProps> = ({
                 )}
                 {authorOrganizationMode === 'author_folder_only' && (
                     <Box sx={{ mt: 2 }}>
-                        <Typography variant="subtitle1" gutterBottom>
+                        <Typography variant="subtitle1" fontWeight={600} gutterBottom>
                             {t('cleanupAuthorCollections')}
                         </Typography>
                         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -172,7 +173,7 @@ const FileOrganizationSettings: React.FC<FileOrganizationSettingsProps> = ({
                         </Typography>
                         <Button
                             variant="outlined"
-                            color="warning"
+                            color="error"
                             onClick={onCleanupAuthorCollections}
                             disabled={isSaving}
                         >

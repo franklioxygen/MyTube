@@ -165,16 +165,16 @@ const FederationPeers: React.FC = () => {
             <Typography variant="body2" color="text.secondary">
                 {t('federationPeersDescription')}
             </Typography>
-            <Box>
-                <Button variant="outlined" startIcon={<AddIcon />} onClick={() => openForm({ mode: 'add' })}>
-                    {t('federationAddPeer')}
-                </Button>
-            </Box>
             {data.length === 0 && (
                 <Typography variant="body2" color="text.secondary">
                     {t('federationNoPeers')}
                 </Typography>
             )}
+            <Box>
+                <Button variant="outlined" startIcon={<AddIcon />} onClick={() => openForm({ mode: 'add' })}>
+                    {t('federationAddPeer')}
+                </Button>
+            </Box>
             {data.map((peer) => {
                 const busy = busyPeers.has(peer.id);
                 return (
@@ -193,7 +193,7 @@ const FederationPeers: React.FC = () => {
                             )}
                             {peer.lanException && <Chip size="small" variant="outlined" label={t('federationPeerLan')} />}
                             {peer.audience === 'owner' && (
-                                <Chip size="small" variant="outlined" color="warning" label={t('federationVisibilityOwner')} />
+                                <Chip size="small" color="warning" label={t('federationVisibilityOwner')} />
                             )}
                         </Box>
                         <Typography variant="body2" color="text.secondary" sx={{ wordBreak: 'break-all' }}>

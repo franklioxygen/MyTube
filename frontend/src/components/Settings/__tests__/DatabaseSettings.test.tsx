@@ -48,10 +48,25 @@ describe('DatabaseSettings', () => {
         expect(screen.getByText('cleanupBackupDatabases')).toBeInTheDocument();
     });
 
+    it('keeps the legacy JSON tools collapsed until asked for', async () => {
+        const user = userEvent.setup();
+        render(<DatabaseSettings {...defaultProps} />);
+
+        const toggle = screen.getByRole('button', { name: 'legacyDataTools' });
+        expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.queryByRole('button', { name: 'migrateDataButton' })).not.toBeInTheDocument();
+
+        await user.click(toggle);
+
+        expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByRole('button', { name: 'migrateDataButton' })).toBeVisible();
+    });
+
     it('should call onMigrate when clicked', async () => {
         const user = userEvent.setup();
         render(<DatabaseSettings {...defaultProps} />);
 
+        await user.click(screen.getByRole('button', { name: 'legacyDataTools' }));
         await user.click(screen.getByText('migrateDataButton'));
         expect(defaultProps.onMigrate).toHaveBeenCalled();
     });

@@ -108,7 +108,7 @@ export const ko = {
   downloadSuccess: "다운로드가 성공적으로 시작되었습니다",
   downloadAudioOnly: "오디오만 다운로드",
   downloadAudioOnlyHint: "오디오 트랙만 저장합니다(영상 제외).",
-  audioFormat: "오디오 형식",
+  audioFormat: "오디오 전용 다운로드 형식",
   audioFormatM4a: "M4A",
   audioFormatMp3: "MP3",
   audioFormatOpus: "Opus",
@@ -134,6 +134,7 @@ export const ko = {
 
   // Settings
   general: "일반",
+  videoListAndSearch: "동영상 목록 및 검색",
   security: "보안",
   videoDefaults: "동영상 플레이어 기본값",
   downloadSettings: "다운로드 설정",
@@ -181,6 +182,7 @@ export const ko = {
   videoColumns: "비디오 열 (홈페이지)",
   columnsCount: "{count} 열",
   enableLogin: "로그인 보호 활성화",
+  loginSection: "로그인",
   allowPasswordLogin: "비밀번호 로그인 허용",
   allowPasswordLoginHelper:
     "비활성화되면 비밀번호 로그인을 사용할 수 없습니다. 비밀번호 로그인을 비활성화하려면 최소한 하나의 패스키가 있어야 합니다.",
@@ -353,9 +355,16 @@ export const ko = {
   saving: "저장 중...",
   backToManage: "관리로 돌아가기",
   settingsSaved: "설정이 성공적으로 저장되었습니다",
+  settingsLoadFailed: "설정을 불러오지 못했습니다. 서버 연결을 확인한 후 다시 시도하세요.",
+  unsavedChanges: "저장되지 않은 변경 사항",
+  restoredUnsavedChanges:
+    "이전 변경 사항이 저장되지 않아 여기에 다시 표시됩니다. 저장하거나, 취소하여 저장된 설정으로 되돌리세요.",
+  discardChanges: "변경 사항 취소",
+  settingsSaveBlocked: "다음 탭의 오류를 수정해야 저장할 수 있습니다:",
   settingsFailed: "설정 저장 실패",
   debugMode: "디버그 모드",
-  debugModeDescription: "콘솔 메시지 표시 또는 숨기기 (새로 고침 필요)",
+  debugModeDescription: "이 브라우저에만 적용되며 즉시 반영됩니다.",
+  debugModeToggle: "브라우저 콘솔에 디버그 메시지 표시",
   telegramNotifications: "Telegram 기능",
   telegramNotificationsDescription:
     "Telegram Bot으로 링크를 다운로드 대기열에 추가하거나 다운로드 완료 알림을 받습니다.",
@@ -368,6 +377,8 @@ export const ko = {
   telegramNotifyOnSuccess: "성공 시 알림",
   telegramNotifyOnFail: "실패 시 알림",
   twitchSubscriptions: "Twitch 구독",
+  twitchSettingsDescription:
+    "MyTube는 구독한 Twitch 채널에 새 VOD가 있는지 확인하고, Twitch에 게시되면 다운로드합니다.",
   twitchClientId: "Twitch 클라이언트 ID",
   twitchClientSecret: "Twitch 클라이언트 시크릿",
   twitchSubscriptionCredentialsHelper:
@@ -459,6 +470,7 @@ export const ko = {
   seekDurationHour: "{count}시간",
   seekDurationHours: "{count}시간",
   tagsManagement: "태그 관리",
+  tagsSavedImmediately: "태그와 별칭 변경 사항은 바로 저장되며 저장 버튼을 누를 필요가 없습니다.",
   newTag: "새 태그",
   selectTags: "태그 선택",
   tags: "태그",
@@ -527,6 +539,7 @@ export const ko = {
   noDataFilesFound:
     "마이그레이션할 데이터 파일을 찾을 수 없습니다. 볼륨 매핑을 확인하세요.",
   removeLegacyData: "레거시 데이터 제거",
+  legacyDataTools: "이전 JSON 데이터 도구",
   removeLegacyDataDescription:
     "오래된 JSON 파일(videos.json, collections.json 등)을 삭제하여 디스크 공간을 확보합니다. 데이터가 성공적으로 마이그레이션되었는지 확인한 후에만 이 작업을 수행하세요.",
   removeLegacyDataConfirmTitle: "레거시 데이터를 삭제하시겠습니까?",
@@ -693,7 +706,8 @@ export const ko = {
   // Cloud Drive
   cloudDriveSettings: "클라우드 드라이브 (OpenList)",
   cloudDriveDescription:
-    "동영상을 클라우드 저장소(Alist)에 자동으로 업로드하고 클라우드의 새 파일을 검색합니다. 업로드 성공 후 로컬 파일은 삭제됩니다。",
+    "동영상을 클라우드 저장소(OpenList)에 자동으로 업로드하고 클라우드의 새 파일을 검색합니다. 업로드 성공 후 로컬 파일은 삭제됩니다.",
+  openListTokenHelper: "MyTube가 OpenList 서버에 연결할 때 사용하는 API 토큰",
   enableAutoSave: "클라우드 동기화 사용",
   apiUrl: "API URL",
   apiUrlHelper: "예: https://your-alist-instance.com/api/fs/put",
@@ -1342,7 +1356,7 @@ export const ko = {
     "로그인을 활성화하기 전에 시스템 로그인 비밀번호를 설정하세요. 접근 권한을 잃은 경우 백엔드 reset-password 스크립트로 재설정할 수 있습니다.",
   instructionSection3Sub2: "태그 관리:",
   instructionSection3Text2:
-    '비디오 분류 태그 추가 또는 삭제를 지원합니다. 참고: 변경 사항을 적용하려면 페이지 하단의 "저장" 버튼을 클릭해야 합니다.',
+    '비디오 분류 태그 추가 또는 삭제를 지원합니다. 참고: 태그와 별칭 변경은 즉시 저장되므로 "저장" 버튼이 필요하지 않습니다.',
   instructionSection3Sub3: "시스템 유지 관리:",
   instructionSection3Item1Label: "임시 파일 정리:",
   instructionSection3Item1Text:
@@ -1407,7 +1421,7 @@ export const ko = {
 
   // yt-dlp Configuration
   ytDlpConfiguration: "yt-dlp 설정",
-  ytDlpConfigurationDescription: "yt-dlp 다운로드 옵션을 구성합니다.",
+  ytDlpConfigurationDescription: "yt-dlp 다운로드 옵션을 구성합니다. ",
   ytDlpConfigurationDocs: "문서",
   ytDlpConfigurationDescriptionEnd: "에서 자세한 정보를 확인하세요.",
   ytDlpConfigurationPolicyNotice:
@@ -1440,18 +1454,15 @@ export const ko = {
   proxyBypassHostsHelp:
     "yt-dlp가 컨테이너의 HTTP_PROXY를 거치지 않고 직접 연결할 호스트 이름을 쉼표로 구분해 입력합니다. 하위 도메인은 자동으로 포함됩니다(surrit.com은 cdn.surrit.com도 포함). yt-dlp의 다운로드에만 적용됩니다. MyTube의 모든 요청에서 특정 호스트를 우회하려면 컨테이너 자체의 NO_PROXY를 설정하세요. 아래에서 --proxy를 지정하면 환경 변수 프록시가 완전히 대체되므로 이 항목은 적용되지 않습니다.",
   moveSubtitlesToVideoFolder: "자막 위치",
-  moveSubtitlesToVideoFolderOn: "동영상과 함께",
-  moveSubtitlesToVideoFolderOff: "격리된 자막 폴더",
+  moveSubtitlesToVideoFolderOn: "자막을 동영상 폴더에 저장",
   moveSubtitlesToVideoFolderDescription:
     "활성화하면 자막 파일이 동영상 파일과 같은 폴더로 이동합니다. 비활성화하면 분리된 자막 폴더로 이동합니다.",
   moveThumbnailsToVideoFolder: "썸네일 위치",
-  moveThumbnailsToVideoFolderOn: "동영상과 함께",
-  moveThumbnailsToVideoFolderOff: "분리된 이미지 폴더",
+  moveThumbnailsToVideoFolderOn: "썸네일을 동영상 폴더에 저장",
   moveThumbnailsToVideoFolderDescription:
     "활성화하면 전체 크기 썸네일 파일이 동영상 파일과 같은 폴더로 이동합니다. 비활성화하면 분리된 이미지 폴더로 이동합니다. MyTube는 `images-small/` 아래에 내부 미리보기용 작은 캐시도 유지하며 썸네일 폴더 구조를 그대로 반영합니다. 이 폴더는 무시하거나 미디어 서버 라이브러리에서 제외할 수 있습니다.",
   uploadFilenameMode: "업로드 파일 이름",
   uploadFilenameModeOriginal: "원래 파일 이름 유지",
-  uploadFilenameModeGenerated: "자동 생성된 파일 이름 사용",
   uploadFilenameModeDescription:
     "활성화하면 업로드한 동영상이 원래 파일 이름을 유지합니다. 같은 이름의 파일이 이미 있으면 \"My Video [3f9a2c1b].mp4\"처럼 짧은 ID가 추가됩니다. 새로 업로드하는 파일에만 적용되며 기존 파일의 이름은 바뀌지 않습니다.",
 

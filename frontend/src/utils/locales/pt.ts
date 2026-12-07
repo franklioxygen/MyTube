@@ -110,7 +110,7 @@ export const pt = {
   downloadSuccess: "Download iniciado com sucesso",
   downloadAudioOnly: "Baixar apenas o áudio",
   downloadAudioOnlyHint: "Salva somente a faixa de áudio (sem vídeo).",
-  audioFormat: "Formato de áudio",
+  audioFormat: "Formato de download somente de áudio",
   audioFormatM4a: "M4A",
   audioFormatMp3: "MP3",
   audioFormatOpus: "Opus",
@@ -136,6 +136,7 @@ export const pt = {
 
   // Settings
   general: "Geral",
+  videoListAndSearch: "Listas de vídeos e pesquisa",
   security: "Segurança",
   videoDefaults: "Padrões do Reprodutor de Vídeo",
   downloadSettings: "Configurações de Download",
@@ -184,6 +185,7 @@ export const pt = {
   videoColumns: "Colunas de vídeo (Página inicial)",
   columnsCount: "{count} Colunas",
   enableLogin: "Ativar Proteção de Login",
+  loginSection: "Login",
   allowPasswordLogin: "Permitir Login com Senha",
   allowPasswordLoginHelper:
     "Quando desabilitado, o login com senha não está disponível. Você deve ter pelo menos uma chave de acesso para desabilitar o login com senha.",
@@ -357,10 +359,18 @@ export const pt = {
   saving: "Salvando...",
   backToManage: "Voltar para Gerenciar",
   settingsSaved: "Configurações salvas com sucesso",
+  settingsLoadFailed:
+    "Não foi possível carregar as configurações. Verifique a conexão com o servidor e tente novamente.",
+  unsavedChanges: "Alterações não salvas",
+  restoredUnsavedChanges:
+    "Suas alterações anteriores não foram salvas e aparecem aqui novamente. Salve-as ou descarte-as para voltar às configurações salvas.",
+  discardChanges: "Descartar alterações",
+  settingsSaveBlocked: "Não é possível salvar até corrigir os erros em:",
   settingsFailed: "Falha ao salvar configurações",
   debugMode: "Modo de Depuração",
   debugModeDescription:
-    "Mostrar ou ocultar mensagens do console (requer atualização)",
+    "Aplica-se apenas a este navegador e tem efeito imediatamente.",
+  debugModeToggle: "Mostrar mensagens de depuração no console do navegador",
   telegramNotifications: "Recursos do Telegram",
   telegramNotificationsDescription:
     "Use um bot do Telegram para adicionar links à fila de downloads ou receber notificações de conclusão de download.",
@@ -373,6 +383,8 @@ export const pt = {
   telegramNotifyOnSuccess: "Notificar em caso de sucesso",
   telegramNotifyOnFail: "Notificar em caso de falha",
   twitchSubscriptions: "Assinaturas da Twitch",
+  twitchSettingsDescription:
+    "O MyTube verifica os canais da Twitch que você assina em busca de novos VODs e os baixa assim que a Twitch os publica.",
   twitchClientId: "ID do cliente da Twitch",
   twitchClientSecret: "Segredo do cliente da Twitch",
   twitchSubscriptionCredentialsHelper:
@@ -465,6 +477,8 @@ export const pt = {
   seekDurationHour: "{count} hora",
   seekDurationHours: "{count} horas",
   tagsManagement: "Gerenciamento de Tags",
+  tagsSavedImmediately:
+    "As alterações em tags e aliases são salvas imediatamente; não é preciso usar o botão Salvar.",
   newTag: "Nova Tag",
   selectTags: "Selecionar Tags",
   tags: "Tags",
@@ -536,6 +550,7 @@ export const pt = {
   noDataFilesFound:
     "Nenhum arquivo de dados encontrado para migrar. Verifique seus mapeamentos de volume.",
   removeLegacyData: "Remover Dados Legados",
+  legacyDataTools: "Ferramentas para dados JSON legados",
   removeLegacyDataDescription:
     "Excluir os arquivos JSON antigos (videos.json, collections.json, etc.) para liberar espaço em disco. Faça isso apenas após verificar se seus dados foram migrados com sucesso.",
   removeLegacyDataConfirmTitle: "Excluir Dados Legados?",
@@ -704,7 +719,9 @@ export const pt = {
   // Cloud Drive
   cloudDriveSettings: "Armazenamento em Nuvem (OpenList)",
   cloudDriveDescription:
-    "Faça upload automático de vídeos para o armazenamento em nuvem (Alist) e verifique se há novos arquivos na nuvem. Os arquivos locais serão excluídos após o upload bem-sucedido.",
+    "Faça upload automático de vídeos para o armazenamento em nuvem (OpenList) e verifique se há novos arquivos na nuvem. Os arquivos locais serão excluídos após o upload bem-sucedido.",
+  openListTokenHelper:
+    "Token de API que o MyTube usa para se conectar ao seu servidor OpenList",
   enableAutoSave: "Ativar Sincronização na Nuvem",
   apiUrl: "URL da API",
   apiUrlHelper: "ex. https://your-alist-instance.com/api/fs/put",
@@ -1370,7 +1387,7 @@ export const pt = {
     "Defina a senha de login do sistema antes de ativar o acesso. Se perder o acesso, redefina-a com o script reset-password do backend.",
   instructionSection3Sub2: "Gerenciamento de Tags:",
   instructionSection3Text2:
-    'Suporta adicionar ou excluir tags de classificação de vídeo. Nota: Você deve clicar no botão "Salvar" na parte inferior da página para que as alterações entrem em vigor.',
+    'Suporta adicionar ou excluir tags de classificação de vídeo. Nota: as alterações em tags e aliases são salvas imediatamente; não é preciso usar o botão "Salvar".',
   instructionSection3Sub3: "Manutenção do Sistema:",
   instructionSection3Item1Label: "Limpar Arquivos Temporários:",
   instructionSection3Item1Text:
@@ -1436,9 +1453,9 @@ export const pt = {
   // yt-dlp Configuration
   ytDlpConfiguration: "Configuração do yt-dlp",
   ytDlpConfigurationDescription:
-    "Configure as opções de download do yt-dlp. Veja",
+    "Configure as opções de download do yt-dlp. Veja ",
   ytDlpConfigurationDocs: "documentação",
-  ytDlpConfigurationDescriptionEnd: "para mais informações.",
+  ytDlpConfigurationDescriptionEnd: " para mais informações.",
   ytDlpConfigurationPolicyNotice:
     "A configuração bruta do yt-dlp é desativada pela política de segurança da implantação no modo de confiança application.",
   ytDlpVersion: "Versão do yt-dlp:",
@@ -1469,18 +1486,15 @@ export const pt = {
   proxyBypassHostsHelp:
     "Nomes de host separados por vírgulas que o yt-dlp acede diretamente em vez de passarem pelo HTTP_PROXY do contentor. Os subdomínios são incluídos automaticamente (surrit.com abrange também cdn.surrit.com). Aplica-se apenas aos downloads do yt-dlp; para que todos os pedidos do MyTube ignorem um host, defina o NO_PROXY do próprio contentor. Não tem efeito quando --proxy está definido abaixo, que substitui por completo o proxy do ambiente.",
   moveSubtitlesToVideoFolder: "Localização das legendas",
-  moveSubtitlesToVideoFolderOn: "Junto com o vídeo",
-  moveSubtitlesToVideoFolderOff: "Na pasta de legendas isolada",
+  moveSubtitlesToVideoFolderOn: "Manter as legendas na pasta do vídeo",
   moveSubtitlesToVideoFolderDescription:
     "Quando ativado, os arquivos de legenda serão movidos para a mesma pasta do arquivo de vídeo. Quando desativado, eles serão movidos para a pasta de legendas isolada.",
   moveThumbnailsToVideoFolder: "Localização da miniatura",
-  moveThumbnailsToVideoFolderOn: "Junto com o vídeo",
-  moveThumbnailsToVideoFolderOff: "Em pasta de imagens isolada",
+  moveThumbnailsToVideoFolderOn: "Manter as miniaturas na pasta do vídeo",
   moveThumbnailsToVideoFolderDescription:
     "Quando ativado, os arquivos de miniatura em tamanho completo serão movidos para a mesma pasta do arquivo de vídeo. Quando desativado, eles serão movidos para a pasta de imagens isolada. O MyTube também mantém um pequeno cache interno de pré-visualização em `images-small/` que espelha a estrutura das pastas de miniaturas; ele pode ser ignorado ou excluído das bibliotecas do servidor de mídia.",
   uploadFilenameMode: "Nomes dos arquivos enviados",
   uploadFilenameModeOriginal: "Manter o nome de arquivo original",
-  uploadFilenameModeGenerated: "Usar nome de arquivo gerado",
   uploadFilenameModeDescription:
     "Quando ativado, os vídeos enviados mantêm o nome de arquivo original. Se já existir um arquivo com esse nome, um ID curto é adicionado, por exemplo \"My Video [3f9a2c1b].mp4\". Afeta apenas novos envios; os arquivos existentes não são renomeados.",
 

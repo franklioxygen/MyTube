@@ -110,7 +110,7 @@ export const es = {
   downloadSuccess: "La descarga comenzó exitosamente",
   downloadAudioOnly: "Descargar solo el audio",
   downloadAudioOnlyHint: "Guarda únicamente la pista de audio (sin vídeo).",
-  audioFormat: "Formato de audio",
+  audioFormat: "Formato de descarga solo de audio",
   audioFormatM4a: "M4A",
   audioFormatMp3: "MP3",
   audioFormatOpus: "Opus",
@@ -136,6 +136,7 @@ export const es = {
 
   // Settings
   general: "General",
+  videoListAndSearch: "Listas de vídeos y búsqueda",
   security: "Seguridad",
   videoDefaults: "Predeterminados del Reproductor",
   downloadSettings: "Configuración de Descarga",
@@ -185,6 +186,7 @@ export const es = {
   videoColumns: "Columnas de video (Página de inicio)",
   columnsCount: "{count} Columnas",
   enableLogin: "Habilitar Protección de Inicio de Sesión",
+  loginSection: "Inicio de sesión",
   allowPasswordLogin: "Permitir Inicio de Sesión con Contraseña",
   allowPasswordLoginHelper:
     "Cuando está deshabilitado, el inicio de sesión con contraseña no está disponible. Debe tener al menos una clave de acceso para deshabilitar el inicio de sesión con contraseña.",
@@ -357,10 +359,18 @@ export const es = {
   saving: "Guardando...",
   backToManage: "Volver a Gestionar",
   settingsSaved: "Configuración guardada exitosamente",
+  settingsLoadFailed:
+    "No se pudo cargar la configuración. Comprueba la conexión con el servidor e inténtalo de nuevo.",
+  unsavedChanges: "Cambios sin guardar",
+  restoredUnsavedChanges:
+    "Tus cambios anteriores no se guardaron y se muestran de nuevo aquí. Guárdalos o descártalos para volver a la configuración guardada.",
+  discardChanges: "Descartar cambios",
+  settingsSaveBlocked: "No se puede guardar hasta corregir los errores en:",
   settingsFailed: "Error al guardar la configuración",
   debugMode: "Modo de Depuración",
   debugModeDescription:
-    "Mostrar u ocultar mensajes de consola (requiere actualización)",
+    "Solo se aplica a este navegador y surte efecto al instante.",
+  debugModeToggle: "Mostrar mensajes de depuración en la consola del navegador",
   telegramNotifications: "Funciones de Telegram",
   telegramNotificationsDescription:
     "Use un bot de Telegram para añadir enlaces a la cola de descarga o recibir notificaciones cuando las descargas se completen.",
@@ -373,6 +383,8 @@ export const es = {
   telegramNotifyOnSuccess: "Notificar en caso de éxito",
   telegramNotifyOnFail: "Notificar en caso de fallo",
   twitchSubscriptions: "Suscripciones de Twitch",
+  twitchSettingsDescription:
+    "MyTube revisa los canales de Twitch a los que te suscribes en busca de nuevos VOD y los descarga cuando Twitch los publica.",
   twitchClientId: "ID de cliente de Twitch",
   twitchClientSecret: "Secreto del cliente de Twitch",
   twitchSubscriptionCredentialsHelper:
@@ -465,6 +477,8 @@ export const es = {
   seekDurationHour: "{count} hora",
   seekDurationHours: "{count} horas",
   tagsManagement: "Gestión de Etiquetas",
+  tagsSavedImmediately:
+    "Los cambios en etiquetas y alias se guardan al instante; no hace falta el botón Guardar.",
   newTag: "Nueva Etiqueta",
   selectTags: "Seleccionar Etiquetas",
   tags: "Etiquetas",
@@ -536,6 +550,7 @@ export const es = {
   noDataFilesFound:
     "No se encontraron archivos de datos para migrar. Por favor, verifique sus asignaciones de volumen.",
   removeLegacyData: "Eliminar Datos Heredados",
+  legacyDataTools: "Herramientas para datos JSON heredados",
   removeLegacyDataDescription:
     "Eliminar los archivos JSON antiguos para liberar espacio en disco. Solo haga esto después de verificar que sus datos se hayan migrado exitosamente.",
   removeLegacyDataConfirmTitle: "¿Eliminar Datos Heredados?",
@@ -707,7 +722,9 @@ export const es = {
   // Cloud Drive
   cloudDriveSettings: "Almacenamiento en la Nube (OpenList)",
   cloudDriveDescription:
-    "Sube automáticamente videos al almacenamiento en la nube (Alist) y busca nuevos archivos en la nube. Los archivos locales se eliminarán después de una carga exitosa.",
+    "Sube automáticamente videos al almacenamiento en la nube (OpenList) y busca nuevos archivos en la nube. Los archivos locales se eliminarán después de una carga exitosa.",
+  openListTokenHelper:
+    "Token de API que MyTube usa para conectarse a tu servidor OpenList",
   enableAutoSave: "Habilitar sincronización en la nube",
   apiUrl: "URL de la API",
   apiUrlHelper: "ej. https://your-alist-instance.com/api/fs/put",
@@ -1380,7 +1397,7 @@ export const es = {
     "Establece la contraseña de inicio de sesión del sistema antes de habilitar el acceso. Si pierdes el acceso, restablécela con el script reset-password del backend.",
   instructionSection3Sub2: "Gestión de Etiquetas:",
   instructionSection3Text2:
-    'Admite agregar o eliminar etiquetas de clasificación de video. Nota: Debe hacer clic en el botón "Guardar" en la parte inferior de la página para que los cambios surtan efecto.',
+    'Admite agregar o eliminar etiquetas de clasificación de video. Nota: Los cambios en etiquetas y alias se guardan al instante; no hace falta el botón "Guardar".',
   instructionSection3Sub3: "Mantenimiento del Sistema:",
   instructionSection3Item1Label: "Limpiar Archivos Temporales:",
   instructionSection3Item1Text:
@@ -1447,9 +1464,9 @@ export const es = {
   // yt-dlp Configuration
   ytDlpConfiguration: "Configuración de yt-dlp",
   ytDlpConfigurationDescription:
-    "Configura las opciones de descarga de yt-dlp. Ver",
+    "Configura las opciones de descarga de yt-dlp. Ver ",
   ytDlpConfigurationDocs: "documentación",
-  ytDlpConfigurationDescriptionEnd: "para más información.",
+  ytDlpConfigurationDescriptionEnd: " para más información.",
   ytDlpConfigurationPolicyNotice:
     "La configuración sin procesar de yt-dlp está deshabilitada por la política de seguridad del despliegue en el modo de confianza application.",
   ytDlpVersion: "Versión de yt-dlp:",
@@ -1480,19 +1497,18 @@ export const es = {
   proxyBypassHostsHelp:
     "Nombres de host separados por comas a los que yt-dlp accede directamente en lugar de a través del HTTP_PROXY del contenedor. Los subdominios se incluyen automáticamente (surrit.com también cubre cdn.surrit.com). Solo se aplica a las descargas de yt-dlp; para que todas las peticiones de MyTube omitan un host, define el NO_PROXY del propio contenedor. No tiene efecto si se define --proxy más abajo, que sustituye por completo al proxy del entorno.",
   moveSubtitlesToVideoFolder: "Ubicación de subtítulos",
-  moveSubtitlesToVideoFolderOn: "Junto al video",
-  moveSubtitlesToVideoFolderOff: "En carpeta de subtítulos aislada",
+  moveSubtitlesToVideoFolderOn:
+    "Guardar los subtítulos en la carpeta del vídeo",
   moveSubtitlesToVideoFolderDescription:
     "Cuando está habilitado, los archivos de subtítulos se moverán a la misma carpeta que el archivo de video. Cuando está deshabilitado, se moverán a la carpeta de subtítulos aislada.",
   moveThumbnailsToVideoFolder: "Ubicación de miniaturas",
-  moveThumbnailsToVideoFolderOn: "Junto con el video",
-  moveThumbnailsToVideoFolderOff: "En carpeta de imágenes aislada",
+  moveThumbnailsToVideoFolderOn:
+    "Guardar las miniaturas en la carpeta del vídeo",
 
   moveThumbnailsToVideoFolderDescription:
     "Cuando está habilitado, los archivos de miniaturas de tamaño completo se moverán a la misma carpeta que el archivo de video. Cuando está deshabilitado, se moverán a la carpeta de imágenes aislada. MyTube también mantiene una pequeña caché interna de vista previa en `images-small/` que replica la estructura de carpetas de miniaturas; puede ignorarse o excluirse de las bibliotecas del servidor multimedia.",
   uploadFilenameMode: "Nombres de archivos subidos",
   uploadFilenameModeOriginal: "Mantener el nombre de archivo original",
-  uploadFilenameModeGenerated: "Usar nombre de archivo generado",
   uploadFilenameModeDescription:
     "Si está activado, los videos subidos conservan su nombre de archivo original. Si ya existe un archivo con ese nombre, se añade un ID corto, por ejemplo \"My Video [3f9a2c1b].mp4\". Solo afecta a las nuevas subidas; los archivos existentes no se renombran.",
   saveAuthorFilesToCollection: "Guardar archivos del autor en colección",

@@ -22,7 +22,7 @@ describe('TmdbApiKeySettings', () => {
         render(<TmdbApiKeySettings tmdbApiKey="" onChange={onChange} />);
 
         expect(screen.getByText('tmdbApiKey')).toBeInTheDocument();
-        expect(screen.getByPlaceholderText('Enter your TMDB API key')).toBeInTheDocument();
+        expect(screen.getByLabelText('tmdbApiKey')).toBeInTheDocument();
         // Test button is disabled when there is no key
         expect(screen.getByRole('button', { name: /Test Credential/ })).toBeDisabled();
     });
@@ -31,7 +31,7 @@ describe('TmdbApiKeySettings', () => {
         const user = userEvent.setup();
         render(<TmdbApiKeySettings tmdbApiKey="" onChange={onChange} />);
 
-        await user.type(screen.getByPlaceholderText('Enter your TMDB API key'), 'x');
+        await user.type(screen.getByLabelText('tmdbApiKey'), 'x');
 
         expect(onChange).toHaveBeenCalledWith('tmdbApiKey', expect.stringContaining('x'));
     });

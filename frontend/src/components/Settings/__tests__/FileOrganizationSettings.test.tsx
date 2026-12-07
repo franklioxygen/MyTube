@@ -39,7 +39,9 @@ describe('FileOrganizationSettings', () => {
         const user = userEvent.setup();
         render(<FileOrganizationSettings {...defaultProps} />);
 
-        const subtitleSwitch = screen.getByLabelText(/moveSubtitlesToVideoFolderOff/i);
+        // The label says what "on" does, whichever way the switch is set.
+        const subtitleSwitch = screen.getByLabelText(/moveSubtitlesToVideoFolderOn/i);
+        expect(subtitleSwitch).not.toBeChecked();
         await user.click(subtitleSwitch);
         expect(defaultProps.onMoveSubtitlesToVideoFolderChange).toHaveBeenCalledWith(true);
     });
@@ -48,7 +50,8 @@ describe('FileOrganizationSettings', () => {
         const user = userEvent.setup();
         render(<FileOrganizationSettings {...defaultProps} />);
 
-        const thumbnailSwitch = screen.getByLabelText(/moveThumbnailsToVideoFolderOff/i);
+        const thumbnailSwitch = screen.getByLabelText(/moveThumbnailsToVideoFolderOn/i);
+        expect(thumbnailSwitch).not.toBeChecked();
         await user.click(thumbnailSwitch);
         expect(defaultProps.onMoveThumbnailsToVideoFolderChange).toHaveBeenCalledWith(true);
 
@@ -63,7 +66,9 @@ describe('FileOrganizationSettings', () => {
         render(<FileOrganizationSettings {...defaultProps} />);
 
         expect(screen.getByText('uploadFilenameModeDescription')).toBeInTheDocument();
-        await user.click(screen.getByLabelText(/uploadFilenameModeGenerated/i));
+        const uploadSwitch = screen.getByLabelText(/uploadFilenameModeOriginal/i);
+        expect(uploadSwitch).not.toBeChecked();
+        await user.click(uploadSwitch);
         expect(defaultProps.onUploadFilenameModeChange).toHaveBeenCalledWith('original');
     });
 
@@ -106,7 +111,7 @@ describe('FileOrganizationSettings', () => {
     it('should disable every control while a save is in flight', () => {
         render(<FileOrganizationSettings {...defaultProps} isSaving />);
 
-        expect(screen.getByLabelText(/moveSubtitlesToVideoFolderOff/i)).toBeDisabled();
-        expect(screen.getByLabelText(/moveThumbnailsToVideoFolderOff/i)).toBeDisabled();
+        expect(screen.getByLabelText(/moveSubtitlesToVideoFolderOn/i)).toBeDisabled();
+        expect(screen.getByLabelText(/moveThumbnailsToVideoFolderOn/i)).toBeDisabled();
     });
 });

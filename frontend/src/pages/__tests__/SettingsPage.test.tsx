@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, useNavigate } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { overlay } from '../../theme/colors';
+import { editsLeftUnsaved, endSettingsEditsSession } from '../../utils/unsavedSettingsEdits';
 import SettingsPage from '../SettingsPage';
 
 let mockIsDesktop = false;
@@ -9,6 +10,8 @@ let mockRealCollapsibleSections = false;
 let mockIsSticky = false;
 let mockUserRole: string | undefined = 'admin';
 let mockSettingsData: any = {};
+let mockSettingsLoadFailed = false;
+const mockRefetchSettings = vi.fn();
 let saveIsPending = false;
 let saveShouldError = false;
 let scanIsPending = false;
@@ -18,6 +21,7 @@ const mockSetPreference = vi.fn();
 const mockApiPost = vi.fn();
 
 const mockSaveMutate = vi.fn();
+const mockSetQueryData = vi.fn();
 const mockMigrateMutate = vi.fn();
 const mockCleanupMutate = vi.fn();
 const mockCleanupAuthorCollectionsMutate = vi.fn();
@@ -55,6 +59,7 @@ vi.mock('@mui/material', async () => {
 });
 
 vi.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({ setQueryData: (...args: any[]) => mockSetQueryData(...args) }),
   // Scan status poll: idle unless a test says otherwise.
   useQuery: () => ({ data: { scanning: false, scanType: null, startedAt: null } }),
   useMutation: (options: any) => ({
@@ -80,7 +85,12 @@ vi.mock('../../utils/apiClient', () => ({
 }));
 
 vi.mock('../../hooks/useSettings', () => ({
-  useSettings: () => ({ data: mockSettingsData, isFetching: false }),
+  useSettings: () => ({
+    data: mockSettingsData,
+    isError: mockSettingsLoadFailed,
+    isFetching: false,
+    refetch: mockRefetchSettings,
+  }),
 }));
 
 vi.mock('../../contexts/LanguageContext', () => ({
@@ -209,6 +219,7 @@ vi.mock('../../components/Settings/SecuritySettings', () => ({
     <div data-testid="security-settings">
       <div id="security-access-target" />
       <button onClick={() => onChange('loginEnabled', true)}>security-change</button>
+      <button onClick={() => onChange('password', 'new-admin-pass')}>security-password-change</button>
     </div>
   ),
 }));
@@ -370,10 +381,17 @@ vi.mock('../../components/Settings/FileOrganizationSettings', () => ({
 }));
 
 vi.mock('../../components/Settings/AdvancedSettings', () => ({
-  default: ({ onDebugModeChange, onChange }: any) => (
+  default: ({ onChange }: any) => (
     <div data-testid="advanced-settings">
-      <button onClick={() => onDebugModeChange(true)}>debug-change</button>
       <button onClick={() => onChange('telegramEnabled', true)}>telegram-change</button>
+    </div>
+  ),
+}));
+
+vi.mock('../../components/Settings/DebugModeSettings', () => ({
+  default: ({ onDebugModeChange }: any) => (
+    <div data-testid="debug-mode-settings">
+      <button onClick={() => onDebugModeChange(true)}>debug-change</button>
     </div>
   ),
 }));
@@ -431,6 +449,9 @@ describe('SettingsPage', () => {
     mockIsSticky = false;
     mockUserRole = 'admin';
     mockSettingsData = {};
+    mockSettingsLoadFailed = false;
+    // Edits a test leaves unsaved would otherwise reappear in the next one.
+    editsLeftUnsaved.current = null;
     saveIsPending = false;
     saveShouldError = false;
     scanIsPending = false;
@@ -896,7 +917,7 @@ describe('SettingsPage', () => {
   it('renders Twitch credential fields and includes them in the save payload', async () => {
     renderPage('/settings');
 
-    expect(screen.getByText('twitchSubscriptionDescription')).toBeInTheDocument();
+    expect(screen.getByText('twitchSettingsDescription')).toBeInTheDocument();
     expect(screen.getByText('twitchClientHelpLink')).toBeInTheDocument();
 
     fireEvent.click(screen.getByText('twitchClientHelpLink'));
@@ -944,6 +965,100 @@ describe('SettingsPage', () => {
       target: { value: 'client-secret' },
     });
     expect(saveButton).toBeDisabled();
+    // The reason and the section holding the error are named next to Save.
+    expect(screen.getAllByText('settingsSaveBlocked')[0]).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'integrationsAdvanced' }).length).toBeGreaterThan(0);
+  });
+
+  it('shows an error with a retry instead of default values when settings fail to load', () => {
+    mockSettingsData = undefined;
+    mockSettingsLoadFailed = true;
+    renderPage('/settings');
+
+    expect(screen.getByText('settingsLoadFailed')).toBeInTheDocument();
+    expect(screen.queryByLabelText('twitchClientId')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'save' })[0]).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'retry' }));
+    expect(mockRefetchSettings).toHaveBeenCalled();
+  });
+
+  it('shows a spinner rather than default values while settings load', () => {
+    mockSettingsData = undefined;
+    renderPage('/settings');
+
+    expect(screen.getByRole('progressbar', { name: 'loading' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('twitchClientId')).not.toBeInTheDocument();
+  });
+
+  it('marks unsaved edits and offers them back after leaving the page', () => {
+    const { unmount } = renderPage('/settings');
+    expect(screen.queryByText('unsavedChanges')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('seek-short-change'));
+    expect(screen.getAllByText('unsavedChanges')[0]).toBeInTheDocument();
+
+    unmount();
+    renderPage('/settings');
+
+    expect(screen.getByText('restoredUnsavedChanges')).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: 'save' })[0]);
+    expect(mockSaveMutate).toHaveBeenCalledWith(
+      expect.objectContaining({ playerSeekShortSeconds: 15 }),
+      expect.anything()
+    );
+  });
+
+  it('discards restored edits back to the saved settings', () => {
+    const { unmount } = renderPage('/settings');
+    fireEvent.click(screen.getByText('seek-short-change'));
+    unmount();
+    renderPage('/settings');
+
+    fireEvent.click(screen.getByRole('button', { name: 'discardChanges' }));
+
+    expect(screen.queryByText('restoredUnsavedChanges')).not.toBeInTheDocument();
+    expect(screen.queryByText('unsavedChanges')).not.toBeInTheDocument();
+  });
+
+  it('does not keep a saved password as an unsaved edit', () => {
+    const { unmount } = renderPage('/settings');
+    fireEvent.click(screen.getByText('security-password-change'));
+    expect(screen.getAllByText('unsavedChanges')[0]).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'save' })[0]);
+
+    expect(mockSaveMutate).toHaveBeenCalledWith(
+      expect.objectContaining({ password: 'new-admin-pass' }),
+      expect.anything()
+    );
+    expect(screen.queryByText('unsavedChanges')).not.toBeInTheDocument();
+    unmount();
+    expect(editsLeftUnsaved.current).toBeNull();
+  });
+
+  it('does not count language or theme, which save on change, as unsaved', async () => {
+    mockSetPreference.mockResolvedValueOnce(true);
+    renderPage('/settings');
+    fireEvent.click(screen.getByText('basic-change-language'));
+    fireEvent.click(screen.getByText('basic-change-theme'));
+
+    expect(screen.queryByText('unsavedChanges')).not.toBeInTheDocument();
+    await waitFor(() => expect(mockSetQueryData).toHaveBeenCalledTimes(1));
+    const updateCache = mockSetQueryData.mock.calls[0][1];
+    expect(mockSetQueryData).toHaveBeenCalledWith(['settings'], expect.any(Function));
+    // Only the theme save succeeded; the language stays out of the cache.
+    expect(updateCache({ language: 'en', theme: 'light' })).toEqual({ language: 'en', theme: 'dark' });
+  });
+
+  it('drops unsaved edits when the login session ends', () => {
+    const { unmount } = renderPage('/settings');
+    fireEvent.click(screen.getByText('security-password-change'));
+
+    endSettingsEditsSession();
+    unmount();
+
+    expect(editsLeftUnsaved.current).toBeNull();
   });
 
   it('shows mount directory empty message when scan is triggered with no directories', async () => {

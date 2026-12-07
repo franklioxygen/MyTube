@@ -140,6 +140,12 @@ const RssTokenList: React.FC = () => {
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            {tokens.length === 0 && (
+                <Typography variant="body2" color="text.secondary">
+                    {t('rssNoFeeds')}
+                </Typography>
+            )}
+
             <Box sx={{ display: 'flex' }}>
                 <Button
                     variant="outlined"
@@ -151,12 +157,6 @@ const RssTokenList: React.FC = () => {
                     {t('rssCreateToken')}
                 </Button>
             </Box>
-
-            {tokens.length === 0 && (
-                <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>
-                    {t('rssNoFeeds')}
-                </Typography>
-            )}
 
             {tokens.map((token) => (
                 <RssTokenCard

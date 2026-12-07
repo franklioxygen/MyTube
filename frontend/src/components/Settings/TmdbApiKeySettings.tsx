@@ -3,6 +3,7 @@ import {
     Alert,
     Box,
     Button,
+    Link,
     TextField,
     Typography,
 } from '@mui/material';
@@ -12,6 +13,8 @@ import { Settings } from '../../types';
 import { api } from '../../utils/apiClient';
 import { createTranslateOrFallback } from '../../utils/translateOrFallback';
 import { SETTINGS_CONTROL_MAX_WIDTH } from './settingsLayout';
+
+const TMDB_API_SETTINGS_PAGE = 'https://www.themoviedb.org/settings/api';
 
 interface TmdbApiKeySettingsProps {
     tmdbApiKey: string;
@@ -113,9 +116,27 @@ const TmdbApiKeySettings: React.FC<TmdbApiKeySettingsProps> = ({
         }
     };
 
+    // Every translation quotes the key page's address; show it as a link.
+    const helperText = t('tmdbApiKeyHelper');
+    const urlAt = helperText.indexOf(TMDB_API_SETTINGS_PAGE);
+    const helperContent = urlAt === -1 ? helperText : (
+        <>
+            {helperText.slice(0, urlAt)}
+            <Link
+                href={TMDB_API_SETTINGS_PAGE}
+                target="_blank"
+                rel="noopener noreferrer"
+                sx={{ overflowWrap: 'anywhere' }}
+            >
+                {TMDB_API_SETTINGS_PAGE}
+            </Link>
+            {helperText.slice(urlAt + TMDB_API_SETTINGS_PAGE.length)}
+        </>
+    );
+
     return (
         <Box sx={{ maxWidth: SETTINGS_CONTROL_MAX_WIDTH }}>
-            <Typography variant="h6" sx={{ mb: 2 }}>
+            <Typography variant="h6" sx={{ mb: 2 }} id="tmdb-api-key-label">
                 {t('tmdbApiKey')}
             </Typography>
             <TextField
@@ -126,8 +147,9 @@ const TmdbApiKeySettings: React.FC<TmdbApiKeySettingsProps> = ({
                     setTmdbCredentialTestResult(null);
                 }}
                 type="password"
-                helperText={t('tmdbApiKeyHelper')}
-                placeholder="Enter your TMDB API key"
+                helperText={helperContent}
+                // The section heading names the field.
+                slotProps={{ htmlInput: { 'aria-labelledby': 'tmdb-api-key-label' } }}
             />
             <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
                 <Button

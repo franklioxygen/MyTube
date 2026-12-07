@@ -110,7 +110,7 @@ export const fr = {
   downloadSuccess: "Le téléchargement a commencé avec succès",
   downloadAudioOnly: "Télécharger uniquement l'audio",
   downloadAudioOnlyHint: "N'enregistre que la piste audio (sans vidéo).",
-  audioFormat: "Format audio",
+  audioFormat: "Format des téléchargements audio seul",
   audioFormatM4a: "M4A",
   audioFormatMp3: "MP3",
   audioFormatOpus: "Opus",
@@ -136,6 +136,7 @@ export const fr = {
 
   // Settings
   general: "Général",
+  videoListAndSearch: "Listes de vidéos et recherche",
   security: "Sécurité",
   videoDefaults: "Paramètres par défaut du lecteur",
   downloadSettings: "Paramètres de téléchargement",
@@ -184,6 +185,7 @@ export const fr = {
   videoColumns: "Colonnes vidéo (Accueil)",
   columnsCount: "{count} Colonnes",
   enableLogin: "Activer la protection par connexion",
+  loginSection: "Connexion",
   allowPasswordLogin: "Autoriser la connexion par mot de passe",
   allowPasswordLoginHelper:
     "Lorsqu'elle est désactivée, la connexion par mot de passe n'est pas disponible. Vous devez avoir au moins une clé d'accès pour désactiver la connexion par mot de passe.",
@@ -358,10 +360,20 @@ export const fr = {
   saving: "Enregistrement...",
   backToManage: "Retour à la gestion",
   settingsSaved: "Paramètres enregistrés avec succès",
+  settingsLoadFailed:
+    "Impossible de charger les paramètres. Vérifiez la connexion au serveur et réessayez.",
+  unsavedChanges: "Modifications non enregistrées",
+  restoredUnsavedChanges:
+    "Vos modifications précédentes n'ont pas été enregistrées et sont de nouveau affichées ici. Enregistrez-les, ou annulez-les pour revenir aux paramètres enregistrés.",
+  discardChanges: "Annuler les modifications",
+  settingsSaveBlocked:
+    "Enregistrement impossible tant que les erreurs ne sont pas corrigées dans :",
   settingsFailed: "Échec de l'enregistrement des paramètres",
   debugMode: "Mode débogage",
   debugModeDescription:
-    "Afficher ou masquer les messages de la console (nécessite une actualisation)",
+    "S'applique uniquement à ce navigateur et prend effet immédiatement.",
+  debugModeToggle:
+    "Afficher les messages de débogage dans la console du navigateur",
   telegramNotifications: "Fonctionnalités Telegram",
   telegramNotificationsDescription:
     "Utilisez un bot Telegram pour ajouter des liens à la file de téléchargement ou recevoir des notifications de fin de téléchargement.",
@@ -374,6 +386,8 @@ export const fr = {
   telegramNotifyOnSuccess: "Notifier en cas de succès",
   telegramNotifyOnFail: "Notifier en cas d'échec",
   twitchSubscriptions: "Abonnements Twitch",
+  twitchSettingsDescription:
+    "MyTube vérifie les nouvelles VOD des chaînes Twitch auxquelles vous êtes abonné et les télécharge dès que Twitch les publie.",
   twitchClientId: "ID client Twitch",
   twitchClientSecret: "Secret client Twitch",
   twitchSubscriptionCredentialsHelper:
@@ -466,6 +480,8 @@ export const fr = {
   seekDurationHour: "{count} heure",
   seekDurationHours: "{count} heures",
   tagsManagement: "Gestion des tags",
+  tagsSavedImmediately:
+    "Les modifications des tags et des alias sont enregistrées immédiatement, sans passer par le bouton Enregistrer.",
   newTag: "Nouveau tag",
   selectTags: "Sélectionner des tags",
   tags: "Tags",
@@ -537,6 +553,7 @@ export const fr = {
   noDataFilesFound:
     "Aucun fichier de données trouvé à migrer. Veuillez vérifier vos mappages de volume.",
   removeLegacyData: "Supprimer les données héritées",
+  legacyDataTools: "Outils pour les anciennes données JSON",
   removeLegacyDataDescription:
     "Supprimer les anciens fichiers JSON (videos.json, collections.json, etc.) pour libérer de l'espace disque. Ne le faites qu'après avoir vérifié que vos données ont été migrées avec succès.",
   removeLegacyDataConfirmTitle: "Supprimer les données héritées ?",
@@ -706,7 +723,9 @@ export const fr = {
   // Cloud Drive
   cloudDriveSettings: "Stockage Cloud (OpenList)",
   cloudDriveDescription:
-    "Télécharge automatiquement les vidéos sur le stockage cloud (Alist) et recherche les nouveaux fichiers dans le cloud. Les fichiers locaux seront supprimés après un téléchargement réussi.",
+    "Télécharge automatiquement les vidéos sur le stockage cloud (OpenList) et recherche les nouveaux fichiers dans le cloud. Les fichiers locaux seront supprimés après un téléchargement réussi.",
+  openListTokenHelper:
+    "Jeton d'API utilisé par MyTube pour se connecter à votre serveur OpenList",
   enableAutoSave: "Activer la synchronisation Cloud",
   apiUrl: "URL de l'API",
   apiUrlHelper: "ex. https://your-alist-instance.com/api/fs/put",
@@ -1384,7 +1403,7 @@ export const fr = {
     "Définissez le mot de passe de connexion du système avant d'activer l'accès. Si vous perdez l'accès, réinitialisez-le avec le script backend reset-password.",
   instructionSection3Sub2: "Gestion des Étiquettes :",
   instructionSection3Text2:
-    "Prend en charge l'ajout ou la suppression d'étiquettes de classification vidéo. Remarque : Vous devez cliquer sur le bouton \"Enregistrer\" en bas de la page pour que les modifications prennent effet.",
+    "Prend en charge l'ajout ou la suppression d'étiquettes de classification vidéo. Remarque : les modifications des étiquettes et des alias sont enregistrées immédiatement ; le bouton \"Enregistrer\" n'est pas nécessaire.",
   instructionSection3Sub3: "Maintenance du Système :",
   instructionSection3Item1Label: "Nettoyer les Fichiers Temporaires :",
   instructionSection3Item1Text:
@@ -1452,9 +1471,9 @@ export const fr = {
   // yt-dlp Configuration
   ytDlpConfiguration: "Configuration yt-dlp",
   ytDlpConfigurationDescription:
-    "Configurez les options de téléchargement yt-dlp. Voir",
+    "Configurez les options de téléchargement yt-dlp. Voir ",
   ytDlpConfigurationDocs: "documentation",
-  ytDlpConfigurationDescriptionEnd: "pour plus d'informations.",
+  ytDlpConfigurationDescriptionEnd: " pour plus d'informations.",
   ytDlpConfigurationPolicyNotice:
     "La configuration brute de yt-dlp est désactivée par la politique de sécurité du déploiement en mode de confiance application.",
   ytDlpVersion: "Version de yt-dlp :",
@@ -1485,19 +1504,18 @@ export const fr = {
   proxyBypassHostsHelp:
     "Noms d'hôtes séparés par des virgules que yt-dlp joint directement au lieu de passer par le HTTP_PROXY du conteneur. Les sous-domaines sont inclus automatiquement (surrit.com couvre aussi cdn.surrit.com). Ne s'applique qu'aux téléchargements de yt-dlp ; pour qu'un hôte soit contourné par toutes les requêtes de MyTube, définissez plutôt le NO_PROXY du conteneur. Sans effet si --proxy est défini ci-dessous, car il remplace entièrement le proxy de l'environnement.",
   moveSubtitlesToVideoFolder: "Emplacement des sous-titres",
-  moveSubtitlesToVideoFolderOn: "Avec la vidéo",
-  moveSubtitlesToVideoFolderOff: "Dans le dossier de sous-titres isolé",
+  moveSubtitlesToVideoFolderOn:
+    "Garder les sous-titres dans le dossier de la vidéo",
   moveSubtitlesToVideoFolderDescription:
     "Si activé, les fichiers de sous-titres seront déplacés dans le même dossier que le fichier vidéo. Si désactivé, ils seront déplacés vers le dossier de sous-titres isolé.",
   moveThumbnailsToVideoFolder: "Emplacement des miniatures",
-  moveThumbnailsToVideoFolderOn: "Avec la vidéo",
-  moveThumbnailsToVideoFolderOff: "Dans un dossier d'images isolé",
+  moveThumbnailsToVideoFolderOn:
+    "Garder les miniatures dans le dossier de la vidéo",
 
   moveThumbnailsToVideoFolderDescription:
     "Si activé, les fichiers de miniatures en taille complète seront déplacés dans le même dossier que le fichier vidéo. Si désactivé, ils seront déplacés dans le dossier d'images isolé. MyTube conserve aussi un petit cache interne d'aperçu sous `images-small/` qui reflète la structure des dossiers de miniatures; il peut être ignoré ou exclu des bibliothèques de serveur multimédia.",
   uploadFilenameMode: "Noms des fichiers mis en ligne",
   uploadFilenameModeOriginal: "Conserver le nom de fichier d'origine",
-  uploadFilenameModeGenerated: "Utiliser un nom de fichier généré",
   uploadFilenameModeDescription:
     "Lorsque cette option est activée, les vidéos mises en ligne conservent leur nom de fichier d'origine. Si un fichier portant ce nom existe déjà, un court identifiant est ajouté, par exemple \"My Video [3f9a2c1b].mp4\". S'applique uniquement aux nouvelles mises en ligne ; les fichiers existants ne sont pas renommés.",
   saveAuthorFilesToCollection:

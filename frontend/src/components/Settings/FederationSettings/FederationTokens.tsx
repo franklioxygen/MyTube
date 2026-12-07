@@ -169,7 +169,6 @@ const FederationTokens: React.FC = () => {
                     </Typography>
                     <Tooltip title={t('federationCopy')}>
                         <IconButton
-                            size="small"
                             aria-label={t('federationCopy')}
                             onClick={() =>
                                 void copyTextToClipboard(data.instanceId)
@@ -182,13 +181,20 @@ const FederationTokens: React.FC = () => {
                                     )
                             }
                         >
-                            <ContentCopyIcon fontSize="small" />
+                            <ContentCopyIcon />
                         </IconButton>
                     </Tooltip>
-                    <Button size="small" color="error" onClick={() => setPending({ kind: 'resetIdentity' })}>
-                        {t('federationResetIdentity')}
-                    </Button>
                 </Box>
+                {/* Kept off the ID row so it is not mistaken for, or tapped
+                    instead of, the copy button. */}
+                <Button
+                    size="small"
+                    color="error"
+                    onClick={() => setPending({ kind: 'resetIdentity' })}
+                    sx={{ mt: 1, ml: -0.5 }}
+                >
+                    {t('federationResetIdentity')}
+                </Button>
             </Box>
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
@@ -198,16 +204,16 @@ const FederationTokens: React.FC = () => {
                 <Typography variant="body2" color="text.secondary">
                     {t('federationTokensDescription')}
                 </Typography>
-                <Box>
-                    <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setCreateOpen(true)}>
-                        {t('federationCreateToken')}
-                    </Button>
-                </Box>
                 {data.tokens.length === 0 && (
                     <Typography variant="body2" color="text.secondary">
                         {t('federationNoTokens')}
                     </Typography>
                 )}
+                <Box>
+                    <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setCreateOpen(true)}>
+                        {t('federationCreateToken')}
+                    </Button>
+                </Box>
                 {data.tokens.map((token) => (
                     <Box
                         key={token.id}
@@ -251,7 +257,7 @@ const FederationTokens: React.FC = () => {
                                     <Button size="small" onClick={() => setPending({ kind: 'rotate', token })}>
                                         {t('federationRotate')}
                                     </Button>
-                                    <Button size="small" color="warning" onClick={() => setPending({ kind: 'revoke', token })}>
+                                    <Button size="small" color="error" onClick={() => setPending({ kind: 'revoke', token })}>
                                         {t('federationRevoke')}
                                     </Button>
                                 </>

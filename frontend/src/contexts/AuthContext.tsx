@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { createContext, useCallback, useContext, useEffect, useMemo } from 'react';
 import { api } from '../utils/apiClient';
 import { authSettingsQueryOptions } from '../utils/settingsQueries';
+import { endSettingsEditsSession } from '../utils/unsavedSettingsEdits';
 
 interface AuthContextType {
     isAuthenticated: boolean;
@@ -42,6 +43,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }, [authSettingsError]);
 
     const login = useCallback((role?: 'admin' | 'visitor', username?: string | null) => {
+        endSettingsEditsSession();
         queryClient.setQueryData(authSettingsQueryOptions.queryKey, (current: any) => ({
             ...(current ?? {}),
             loginRequired: current?.loginRequired ?? true,
@@ -54,6 +56,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }, [queryClient]);
 
     const logout = useCallback(async () => {
+        endSettingsEditsSession();
         queryClient.setQueryData(authSettingsQueryOptions.queryKey, (current: any) => ({
             ...(current ?? {}),
             loginRequired: current?.loginRequired ?? true,

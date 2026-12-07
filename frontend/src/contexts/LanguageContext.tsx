@@ -7,7 +7,8 @@ import { fetchReadableSettings } from '../utils/settingsQueries';
 
 interface LanguageContextType {
     language: Language;
-    setLanguage: (lang: Language) => Promise<void>;
+    // Resolves true once the server has the new language.
+    setLanguage: (lang: Language) => Promise<boolean>;
     t: (key: TranslationKey, replacements?: Record<string, string | number>) => string;
 }
 
@@ -125,12 +126,14 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
         // (backend accepts when login is disabled, or when cookies are sent; 401 is ignored)
         try {
             await api.patch('/settings', { language: normalizedLanguage });
+            return true;
         } catch (error: unknown) {
             // Silently handle 401 errors (expected when not authenticated)
             // Language is already saved to localStorage, so UI will update correctly
             if (!hasAxiosStatus(error, 401)) {
                 console.error('Error saving language setting:', error);
             }
+            return false;
         }
     }, []);
 

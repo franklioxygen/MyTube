@@ -110,7 +110,7 @@ export const de = {
   downloadSuccess: "Download erfolgreich gestartet",
   downloadAudioOnly: "Nur Audio herunterladen",
   downloadAudioOnlyHint: "Speichert nur die Tonspur (ohne Video).",
-  audioFormat: "Audioformat",
+  audioFormat: "Format für reine Audio-Downloads",
   audioFormatM4a: "M4A",
   audioFormatMp3: "MP3",
   audioFormatOpus: "Opus",
@@ -136,6 +136,7 @@ export const de = {
 
   // Settings
   general: "Allgemein",
+  videoListAndSearch: "Videolisten und Suche",
   security: "Sicherheit",
   videoDefaults: "Player-Standardeinstellungen",
   downloadSettings: "Download-Einstellungen",
@@ -185,6 +186,7 @@ export const de = {
   videoColumns: "Videospalten (Startseite)",
   columnsCount: "{count} Spalten",
   enableLogin: "Anmeldeschutz aktivieren",
+  loginSection: "Anmeldung",
   allowPasswordLogin: "Passwort-Anmeldung zulassen",
   allowPasswordLoginHelper:
     "Wenn deaktiviert, ist die Passwort-Anmeldung nicht verfügbar. Sie müssen mindestens einen Passkey haben, um die Passwort-Anmeldung zu deaktivieren.",
@@ -360,10 +362,19 @@ export const de = {
   saving: "Speichern...",
   backToManage: "Zurück zu Verwalten",
   settingsSaved: "Einstellungen erfolgreich gespeichert",
+  settingsLoadFailed:
+    "Einstellungen konnten nicht geladen werden. Prüfen Sie die Verbindung zum Server und versuchen Sie es erneut.",
+  unsavedChanges: "Ungespeicherte Änderungen",
+  restoredUnsavedChanges:
+    "Ihre vorherigen Änderungen wurden nicht gespeichert und werden hier erneut angezeigt. Speichern Sie sie oder verwerfen Sie sie, um zu den gespeicherten Einstellungen zurückzukehren.",
+  discardChanges: "Änderungen verwerfen",
+  settingsSaveBlocked:
+    "Speichern ist erst möglich, wenn die Fehler behoben sind in:",
   settingsFailed: "Fehler beim Speichern der Einstellungen",
   debugMode: "Debug-Modus",
   debugModeDescription:
-    "Konsolenmeldungen anzeigen oder ausblenden (erfordert Aktualisierung)",
+    "Gilt nur für diesen Browser und wird sofort gespeichert und angewendet.",
+  debugModeToggle: "Debug-Meldungen in der Browserkonsole anzeigen",
   telegramNotifications: "Telegram-Funktionen",
   telegramNotificationsDescription:
     "Verwenden Sie einen Telegram-Bot, um Links zur Download-Warteschlange hinzuzufügen oder Benachrichtigungen über abgeschlossene Downloads zu erhalten.",
@@ -376,6 +387,8 @@ export const de = {
   telegramNotifyOnSuccess: "Bei Erfolg benachrichtigen",
   telegramNotifyOnFail: "Bei Fehler benachrichtigen",
   twitchSubscriptions: "Twitch-Abonnements",
+  twitchSettingsDescription:
+    "MyTube prüft die abonnierten Twitch-Kanäle auf neue VODs und lädt sie herunter, sobald Twitch sie veröffentlicht.",
   twitchClientId: "Twitch-Client-ID",
   twitchClientSecret: "Twitch-Client-Geheimnis",
   twitchSubscriptionCredentialsHelper:
@@ -468,6 +481,8 @@ export const de = {
   seekDurationHour: "{count} Stunde",
   seekDurationHours: "{count} Stunden",
   tagsManagement: "Tag-Verwaltung",
+  tagsSavedImmediately:
+    "Änderungen an Tags und Aliasen werden sofort gespeichert; dafür ist „Speichern“ nicht nötig.",
   newTag: "Neues Tag",
   selectTags: "Tags auswählen",
   tags: "Tags",
@@ -539,6 +554,7 @@ export const de = {
   noDataFilesFound:
     "Keine Datendateien zum Migrieren gefunden. Bitte überprüfen Sie Ihre Volume-Zuordnungen.",
   removeLegacyData: "Legacy-Daten Entfernen",
+  legacyDataTools: "Werkzeuge für alte JSON-Daten",
   removeLegacyDataDescription:
     "Löschen Sie die alten JSON-Dateien, um Speicherplatz freizugeben. Tun Sie dies nur, nachdem Sie überprüft haben, dass Ihre Daten erfolgreich migriert wurden.",
   removeLegacyDataConfirmTitle: "Legacy-Daten löschen?",
@@ -707,7 +723,9 @@ export const de = {
   // Cloud Drive
   cloudDriveSettings: "Cloud-Speicher (OpenList)",
   cloudDriveDescription:
-    "Videos automatisch in den Cloud-Speicher (Alist) hochladen und nach neuen Dateien in der Cloud suchen. Lokale Dateien werden nach erfolgreichem Upload gelöscht.",
+    "Videos automatisch in den Cloud-Speicher (OpenList) hochladen und nach neuen Dateien in der Cloud suchen. Lokale Dateien werden nach erfolgreichem Upload gelöscht.",
+  openListTokenHelper:
+    "API-Token, mit dem sich MyTube bei Ihrem OpenList-Server anmeldet",
   enableAutoSave: "Cloud-Synchronisierung aktivieren",
   apiUrl: "API-URL",
   apiUrlHelper: "z.B. https://your-alist-instance.com/api/fs/put",
@@ -1383,7 +1401,7 @@ export const de = {
     "Legen Sie das System-Login-Passwort fest, bevor Sie die Anmeldung aktivieren. Wenn Sie den Zugriff verlieren, setzen Sie es mit dem Backend-Skript reset-password zurück.",
   instructionSection3Sub2: "Tag-Verwaltung:",
   instructionSection3Text2:
-    'Unterstützt das Hinzufügen oder Löschen von Videoklassifizierungs-Tags. Hinweis: Sie müssen auf die Schaltfläche "Speichern" unten auf der Seite klicken, damit Änderungen wirksam werden.',
+    'Unterstützt das Hinzufügen oder Löschen von Videoklassifizierungs-Tags. Hinweis: Änderungen an Tags und Aliasen werden sofort gespeichert; die Schaltfläche "Speichern" ist dafür nicht nötig.',
   instructionSection3Sub3: "Systemwartung:",
   instructionSection3Item1Label: "Temporäre Dateien bereinigen:",
   instructionSection3Item1Text:
@@ -1449,9 +1467,9 @@ export const de = {
   // yt-dlp Configuration
   ytDlpConfiguration: "yt-dlp Konfiguration",
   ytDlpConfigurationDescription:
-    "Konfigurieren Sie yt-dlp Download-Optionen. Siehe",
+    "Konfigurieren Sie yt-dlp Download-Optionen. Siehe ",
   ytDlpConfigurationDocs: "Dokumentation",
-  ytDlpConfigurationDescriptionEnd: "für weitere Informationen.",
+  ytDlpConfigurationDescriptionEnd: " für weitere Informationen.",
   ytDlpConfigurationPolicyNotice:
     "Die rohe yt-dlp-Konfiguration ist im Vertrauensmodus application durch die Sicherheitsrichtlinie der Bereitstellung deaktiviert.",
   ytDlpVersion: "yt-dlp-Version:",
@@ -1482,18 +1500,16 @@ export const de = {
   proxyBypassHostsHelp:
     "Durch Kommas getrennte Hostnamen, die yt-dlp direkt statt über den HTTP_PROXY des Containers erreicht. Subdomains sind automatisch enthalten (surrit.com deckt auch cdn.surrit.com ab). Gilt nur für die Downloads von yt-dlp; damit alle Anfragen von MyTube einen Host umgehen, setzen Sie stattdessen das NO_PROXY des Containers. Ohne Wirkung, wenn unten --proxy gesetzt ist, da dies den Proxy aus der Umgebung vollständig ersetzt.",
   moveSubtitlesToVideoFolder: "Untertitel-Speicherort",
-  moveSubtitlesToVideoFolderOn: "Zusammen mit Video",
-  moveSubtitlesToVideoFolderOff: "Im isolierten Untertitel-Ordner",
+  moveSubtitlesToVideoFolderOn: "Untertitel im Ordner des Videos speichern",
   moveSubtitlesToVideoFolderDescription:
     "Wenn aktiviert, werden Untertiteldateien in denselben Ordner wie die Videodatei verschoben. Wenn deaktiviert, werden sie in den isolierten Untertitelordner verschoben.",
   moveThumbnailsToVideoFolder: "Thumbnail-Speicherort",
-  moveThumbnailsToVideoFolderOn: "Zusammen mit Video",
-  moveThumbnailsToVideoFolderOff: "In isoliertem Bilderordner",
+  moveThumbnailsToVideoFolderOn:
+    "Vorschaubilder im Ordner des Videos speichern",
   moveThumbnailsToVideoFolderDescription:
     "Wenn aktiviert, werden Thumbnail-Dateien in voller Größe in denselben Ordner wie die Videodatei verschoben. Wenn deaktiviert, werden sie in den isolierten Bilderordner verschoben. MyTube behält außerdem einen kleinen internen Vorschau-Cache unter `images-small/`, der die Thumbnail-Ordnerstruktur spiegelt; er kann ignoriert oder aus Medienserver-Bibliotheken ausgeschlossen werden.",
   uploadFilenameMode: "Dateinamen hochgeladener Videos",
   uploadFilenameModeOriginal: "Ursprünglichen Dateinamen beibehalten",
-  uploadFilenameModeGenerated: "Generierten Dateinamen verwenden",
   uploadFilenameModeDescription:
     "Wenn aktiviert, behalten hochgeladene Videos ihren ursprünglichen Dateinamen. Existiert bereits eine Datei mit diesem Namen, wird eine kurze ID angehängt, z. B. \"My Video [3f9a2c1b].mp4\". Gilt nur für neue Uploads; vorhandene Dateien werden nicht umbenannt.",
   saveAuthorFilesToCollection: "Autorendateien in Sammlung speichern",

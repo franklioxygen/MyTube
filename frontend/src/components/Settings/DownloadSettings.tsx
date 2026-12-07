@@ -7,6 +7,7 @@ import {
     FormControl,
     FormControlLabel,
     InputAdornment,
+    InputLabel,
     MenuItem,
     Select,
     Slider,
@@ -72,7 +73,7 @@ const DownloadSettings: React.FC<DownloadSettingsProps> = ({
                     label={t('downloadBilibiliDanmaku')} />
                 <Typography variant="body2" color="text.secondary">{t('downloadBilibiliDanmakuDescription')}</Typography>
             </Box>
-            <Typography gutterBottom>
+            <Typography id="max-concurrent-downloads-label" gutterBottom>
                 {t('maxConcurrent')}: {settings.maxConcurrentDownloads}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -80,6 +81,7 @@ const DownloadSettings: React.FC<DownloadSettingsProps> = ({
             </Typography>
             <Box sx={{ maxWidth: SETTINGS_CONTROL_MAX_WIDTH }}>
                 <Slider
+                    aria-labelledby="max-concurrent-downloads-label"
                     value={settings.maxConcurrentDownloads}
                     onChange={(_, value) => onChange('maxConcurrentDownloads', value)}
                     min={1}
@@ -118,11 +120,12 @@ const DownloadSettings: React.FC<DownloadSettingsProps> = ({
                         }}
                     >
                         <Box>
-                            <Typography variant="subtitle2" gutterBottom>
-                                {t('retryTimes') || 'Retry Times'}
-                            </Typography>
                             <FormControl fullWidth>
+                                <InputLabel id="retry-times-label">{t('retryTimes')}</InputLabel>
                                 <Select
+                                    labelId="retry-times-label"
+                                    id="retry-times"
+                                    label={t('retryTimes')}
                                     value={settings.autoRetryTimes ?? 3}
                                     onChange={(e) => onChange('autoRetryTimes', Number(e.target.value))}
                                 >
@@ -139,11 +142,12 @@ const DownloadSettings: React.FC<DownloadSettingsProps> = ({
                         </Box>
 
                         <Box>
-                            <Typography variant="subtitle2" gutterBottom>
-                                {t('retryInterval') || 'Retry Interval'}
-                            </Typography>
                             <FormControl fullWidth>
+                                <InputLabel id="retry-interval-label">{t('retryInterval')}</InputLabel>
                                 <Select
+                                    labelId="retry-interval-label"
+                                    id="retry-interval"
+                                    label={t('retryInterval')}
                                     value={settings.autoRetryIntervalMinutes ?? 5}
                                     onChange={(e) => onChange('autoRetryIntervalMinutes', Number(e.target.value))}
                                 >
@@ -163,11 +167,12 @@ const DownloadSettings: React.FC<DownloadSettingsProps> = ({
             </Box>
 
             <Box sx={{ mt: 3 }} id="downloadHistoryRetention-setting">
-                <Typography variant="subtitle2" gutterBottom>
-                    {t('downloadHistoryRetention') || 'Download History Retention'}
-                </Typography>
                 <FormControl fullWidth sx={{ maxWidth: SETTINGS_CONTROL_MAX_WIDTH }}>
+                    <InputLabel id="download-history-retention-label">{t('downloadHistoryRetention')}</InputLabel>
                     <Select
+                        labelId="download-history-retention-label"
+                        id="download-history-retention"
+                        label={t('downloadHistoryRetention')}
                         value={settings.downloadHistoryRetentionDays ?? 0}
                         onChange={(e) => onChange('downloadHistoryRetentionDays', Number(e.target.value))}
                     >
@@ -203,11 +208,9 @@ const DownloadSettings: React.FC<DownloadSettingsProps> = ({
 
                 {settings.autoDeleteEnabled && (
                     <Box sx={{ maxWidth: SETTINGS_CONTROL_MAX_WIDTH }}>
-                        <Typography variant="subtitle2" gutterBottom>
-                            {t('autoDeleteInterval')}
-                        </Typography>
                         <TextField
                             type="number"
+                            label={t('autoDeleteInterval')}
                             required
                             value={settings.autoDeleteIntervalDays ?? ''}
                             onChange={(e) => onChange('autoDeleteIntervalDays', Number(e.target.value))}
@@ -221,7 +224,6 @@ const DownloadSettings: React.FC<DownloadSettingsProps> = ({
                                 min: MIN_AUTO_DELETE_INTERVAL_DAYS,
                                 max: MAX_AUTO_DELETE_INTERVAL_DAYS,
                                 step: 1,
-                                'aria-label': t('autoDeleteInterval'),
                             }}
                             InputProps={{
                                 endAdornment: (
@@ -264,11 +266,13 @@ const DownloadSettings: React.FC<DownloadSettingsProps> = ({
             </Box>
 
             <Box sx={{ mt: 3 }} id="preferredAudioLanguage-setting">
-                <Typography variant="h6" gutterBottom>{t('preferredAudioLanguage')}</Typography>
                 <FormControl fullWidth sx={{ maxWidth: SETTINGS_CONTROL_MAX_WIDTH }}>
+                    <InputLabel id="preferred-audio-language-label" shrink>{t('preferredAudioLanguage')}</InputLabel>
                     <Select
                         labelId="preferred-audio-language-label"
                         id="preferred-audio-language"
+                        label={t('preferredAudioLanguage')}
+                        notched
                         value={settings.preferredAudioLanguage ?? ''}
                         onChange={(e) => onChange('preferredAudioLanguage', e.target.value)}
                         displayEmpty
@@ -297,12 +301,14 @@ const DownloadSettings: React.FC<DownloadSettingsProps> = ({
             </Box>
 
             <Box sx={{ mt: 3 }} id="audioFormat-setting">
-                <Typography variant="h6" gutterBottom>{t('audioFormat')}</Typography>
                 <FormControl fullWidth sx={{ maxWidth: SETTINGS_CONTROL_MAX_WIDTH }}>
+                    <InputLabel id="audio-format-label">{t('audioFormat')}</InputLabel>
                     <Select
+                        labelId="audio-format-label"
+                        id="audio-format"
+                        label={t('audioFormat')}
                         value={settings.audioFormat ?? 'm4a'}
                         onChange={(e) => onChange('audioFormat', e.target.value)}
-                        inputProps={{ 'aria-label': t('audioFormat') }}
                     >
                         <MenuItem value="m4a">{t('audioFormatM4a')}</MenuItem>
                         <MenuItem value="mp3">{t('audioFormatMp3')}</MenuItem>
@@ -315,15 +321,16 @@ const DownloadSettings: React.FC<DownloadSettingsProps> = ({
             </Box>
 
             <Box sx={{ mt: 3 }} id="defaultVideoCodec-setting">
-                <Typography variant="h6" gutterBottom>{t('defaultVideoCodec')}</Typography>
                 <FormControl fullWidth sx={{ maxWidth: SETTINGS_CONTROL_MAX_WIDTH }}>
+                    <InputLabel id="default-video-codec-label" shrink>{t('defaultVideoCodec')}</InputLabel>
                     <Select
                         labelId="default-video-codec-label"
                         id="default-video-codec"
+                        label={t('defaultVideoCodec')}
+                        notched
                         value={settings.defaultVideoCodec ?? ''}
                         onChange={(e) => onChange('defaultVideoCodec', e.target.value)}
                         displayEmpty
-                        inputProps={{ 'aria-label': t('defaultVideoCodec') }}
                         renderValue={(v) =>
                             v === ''
                                 ? t('defaultVideoCodecDefault')
@@ -349,14 +356,14 @@ const DownloadSettings: React.FC<DownloadSettingsProps> = ({
             </Box>
 
             <Box sx={{ mt: 3 }} id="preferredVideoContainer-setting">
-                <Typography variant="h6" gutterBottom>{t('preferredVideoContainer')}</Typography>
                 <FormControl fullWidth sx={{ maxWidth: SETTINGS_CONTROL_MAX_WIDTH }}>
+                    <InputLabel id="preferred-video-container-label">{t('preferredVideoContainer')}</InputLabel>
                     <Select
                         labelId="preferred-video-container-label"
                         id="preferred-video-container"
+                        label={t('preferredVideoContainer')}
                         value={settings.preferredVideoContainer ?? 'auto'}
                         onChange={(e) => onChange('preferredVideoContainer', e.target.value)}
-                        inputProps={{ 'aria-label': t('preferredVideoContainer') }}
                         renderValue={(v) => {
                             const opt = VIDEO_CONTAINER_OPTIONS.find((o) => o.value === v);
                             return opt ? t(opt.labelKey) : v;
@@ -375,11 +382,12 @@ const DownloadSettings: React.FC<DownloadSettingsProps> = ({
             </Box>
 
             <Box sx={{ mt: 3 }} id="preferredVideoResolution-setting">
-                <Typography variant="h6" gutterBottom>{t('preferredVideoResolution')}</Typography>
                 <FormControl fullWidth sx={{ maxWidth: SETTINGS_CONTROL_MAX_WIDTH }}>
+                    <InputLabel id="preferred-video-resolution-label">{t('preferredVideoResolution')}</InputLabel>
                     <Select
                         labelId="preferred-video-resolution-label"
                         id="preferred-video-resolution"
+                        label={t('preferredVideoResolution')}
                         value={settings.preferredVideoResolution ?? 'auto'}
                         onChange={(e) => onChange('preferredVideoResolution', e.target.value)}
                     >
@@ -410,15 +418,8 @@ const DownloadSettings: React.FC<DownloadSettingsProps> = ({
                 </Typography>
             </Box>
 
-            <Divider sx={{ my: 3 }} />
-
-            <FilenameTemplateSettings
-                settings={settings}
-                onChange={onChange}
-            />
-
             <Box sx={{ mt: 3 }}>
-                <Typography variant="h6" gutterBottom>{t('cleanupTempFiles')}</Typography>
+                <Typography variant="subtitle1" fontWeight={600} gutterBottom>{t('cleanupTempFiles')}</Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
                     {t('cleanupTempFilesDescription')}
                 </Typography>
@@ -429,13 +430,21 @@ const DownloadSettings: React.FC<DownloadSettingsProps> = ({
                 )}
                 <Button
                     variant="outlined"
-                    color="warning"
+                    color="error"
                     onClick={onCleanup}
                     disabled={isSaving || activeDownloadsCount > 0}
                 >
                     {t('cleanupTempFiles')}
                 </Button>
             </Box>
+
+            <Divider sx={{ my: 3 }} />
+
+            <FilenameTemplateSettings
+                settings={settings}
+                onChange={onChange}
+            />
+
         </Box>
     );
 };

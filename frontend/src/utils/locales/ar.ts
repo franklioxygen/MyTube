@@ -107,7 +107,7 @@ export const ar = {
   downloadSuccess: "بدأ التنزيل بنجاح",
   downloadAudioOnly: "تنزيل الصوت فقط",
   downloadAudioOnlyHint: "يحفظ المسار الصوتي فقط (بدون فيديو).",
-  audioFormat: "صيغة الصوت",
+  audioFormat: "صيغة تنزيل الصوت فقط",
   audioFormatM4a: "M4A",
   audioFormatMp3: "MP3",
   audioFormatOpus: "Opus",
@@ -132,6 +132,7 @@ export const ar = {
 
   // Settings
   general: "عام",
+  videoListAndSearch: "قوائم الفيديو والبحث",
   security: "الأمان",
   videoDefaults: "إعدادات مشغل الفيديو الافتراضية",
   downloadSettings: "إعدادات التحميل",
@@ -177,6 +178,7 @@ export const ar = {
   videoColumns: "أعمدة الفيديو (الصفحة الرئيسية)",
   columnsCount: "{count} أعمدة",
   enableLogin: "تفعيل حماية تسجيل الدخول",
+  loginSection: "تسجيل الدخول",
   allowPasswordLogin: "السماح بتسجيل الدخول بكلمة المرور",
   allowPasswordLoginHelper:
     "عند التعطيل، لن يكون تسجيل الدخول بكلمة المرور متاحًا. يجب أن يكون لديك مفتاح وصول واحد على الأقل لتعطيل تسجيل الدخول بكلمة المرور.",
@@ -349,9 +351,18 @@ export const ar = {
   saving: "جاري الحفظ...",
   backToManage: "العودة للإدارة",
   settingsSaved: "تم حفظ الإعدادات بنجاح",
+  settingsLoadFailed:
+    "تعذّر تحميل الإعدادات. تحقّق من الاتصال بالخادم ثم أعد المحاولة.",
+  unsavedChanges: "تغييرات غير محفوظة",
+  restoredUnsavedChanges:
+    "لم تُحفظ تغييراتك السابقة، لذا تظهر هنا مجددًا. احفظها، أو تجاهلها للعودة إلى الإعدادات المحفوظة.",
+  discardChanges: "تجاهل التغييرات",
+  settingsSaveBlocked: "لا يمكن الحفظ حتى تُصحَّح الأخطاء في:",
   settingsFailed: "فشل حفظ الإعدادات",
   debugMode: "وضع التصحيح",
-  debugModeDescription: "إظهار أو إخفاء رسائل وحدة التحكم (يتطلب التحديث)",
+  debugModeDescription:
+    "يُطبَّق على هذا المتصفح فقط ويُحفظ ويسري فورًا.",
+  debugModeToggle: "إظهار رسائل التصحيح في وحدة تحكم المتصفح",
   telegramNotifications: "ميزات تيليجرام",
   telegramNotificationsDescription:
     "استخدم بوت تيليجرام لإضافة الروابط إلى قائمة انتظار التنزيل أو لتلقي إشعارات اكتمال التنزيل.",
@@ -364,6 +375,8 @@ export const ar = {
   telegramNotifyOnSuccess: "إشعار عند النجاح",
   telegramNotifyOnFail: "إشعار عند الفشل",
   twitchSubscriptions: "اشتراكات Twitch",
+  twitchSettingsDescription:
+    "يتحقق MyTube من قنوات Twitch التي تشترك فيها بحثًا عن ملفات VOD جديدة ويُنزّلها بمجرد نشرها على Twitch.",
   twitchClientId: "معرّف عميل Twitch",
   twitchClientSecret: "سرّ عميل Twitch",
   twitchSubscriptionCredentialsHelper:
@@ -456,6 +469,8 @@ export const ar = {
   seekDurationHour: "{count} ساعة",
   seekDurationHours: "{count} ساعات",
   tagsManagement: "إدارة العلامات",
+  tagsSavedImmediately:
+    "تُحفظ تغييرات الوسوم والأسماء المستعارة فورًا دون الحاجة إلى زر الحفظ.",
   newTag: "علامة جديدة",
   selectTags: "تحديد العلامات",
   tags: "العلامات",
@@ -526,6 +541,7 @@ export const ar = {
   noDataFilesFound:
     "لم يتم العثور على ملفات بيانات للنقل. يرجى التحقق من تعيينات وحدة التخزين الخاصة بك.",
   removeLegacyData: "إزالة البيانات القديمة",
+  legacyDataTools: "أدوات بيانات JSON القديمة",
   removeLegacyDataDescription:
     "حذف ملفات JSON القديمة (videos.json، collections.json، إلخ) لتحرير مساحة القرص. قم بذلك فقط بعد التحقق من نقل بياناتك بنجاح.",
   removeLegacyDataConfirmTitle: "حذف البيانات القديمة؟",
@@ -688,7 +704,9 @@ export const ar = {
   // Cloud Drive
   cloudDriveSettings: "التخزين السحابي (OpenList)",
   cloudDriveDescription:
-    "رفع مقاطع الفيديو تلقائيًا إلى التخزين السحابي (Alist) والبحث عن ملفات جديدة في السحابة. سيتم حذف الملفات المحلية بعد الرفع الناجح.",
+    "رفع مقاطع الفيديو تلقائيًا إلى التخزين السحابي (OpenList) والبحث عن ملفات جديدة في السحابة. سيتم حذف الملفات المحلية بعد الرفع الناجح.",
+  openListTokenHelper:
+    "رمز API الذي يستخدمه MyTube للاتصال بخادم OpenList الخاص بك",
   enableAutoSave: "تمكين المزامنة السحابية",
   apiUrl: "رابط API",
   apiUrlHelper: "مثال: https://your-alist-instance.com/api/fs/put",
@@ -1336,7 +1354,7 @@ export const ar = {
     "قم بتعيين كلمة مرور تسجيل الدخول للنظام قبل تفعيل تسجيل الدخول. إذا فقدت الوصول، فأعد تعيينها باستخدام سكربت reset-password في الخلفية.",
   instructionSection3Sub2: "إدارة العلامات:",
   instructionSection3Text2:
-    'يدعم إضافة أو حذف علامات تصنيف الفيديو. ملاحظة: يجب النقر فوق الزر "حفظ" في أسفل الصفحة لتصبح التغييرات سارية المفعول.',
+    'يدعم إضافة أو حذف علامات تصنيف الفيديو. ملاحظة: تُحفظ تغييرات العلامات والأسماء البديلة فورًا، ولا حاجة إلى زر "حفظ".',
   instructionSection3Sub3: "صيانة النظام:",
   instructionSection3Item1Label: "تنظيف الملفات المؤقتة:",
   instructionSection3Item1Text:
@@ -1401,9 +1419,9 @@ export const ar = {
 
   // yt-dlp Configuration
   ytDlpConfiguration: "إعدادات yt-dlp",
-  ytDlpConfigurationDescription: "تكوين خيارات تنزيل yt-dlp. راجع",
+  ytDlpConfigurationDescription: "تكوين خيارات تنزيل yt-dlp. راجع ",
   ytDlpConfigurationDocs: "الوثائق",
-  ytDlpConfigurationDescriptionEnd: "لمزيد من المعلومات.",
+  ytDlpConfigurationDescriptionEnd: " لمزيد من المعلومات.",
   ytDlpConfigurationPolicyNotice:
     "يتم تعطيل إعدادات yt-dlp الخام بواسطة سياسة أمان النشر في وضع الثقة application.",
   ytDlpVersion: "إصدار yt-dlp:",
@@ -1434,18 +1452,15 @@ export const ar = {
   proxyBypassHostsHelp:
     "أسماء مضيفات مفصولة بفواصل يصل إليها yt-dlp مباشرة بدلاً من المرور عبر HTTP_PROXY الخاص بالحاوية. تُضمَّن النطاقات الفرعية تلقائيًا (surrit.com يشمل أيضًا cdn.surrit.com). ينطبق هذا على تنزيلات yt-dlp فقط؛ ولتجاوز مضيف في كل طلبات MyTube اضبط NO_PROXY الخاص بالحاوية نفسها. لا يسري هذا الإعداد عند ضبط --proxy أدناه، لأنه يستبدل وكيل البيئة بالكامل.",
   moveSubtitlesToVideoFolder: "موقع الترجمة",
-  moveSubtitlesToVideoFolderOn: "مع الفيديو",
-  moveSubtitlesToVideoFolderOff: "في مجلد الترجمات المعزول",
+  moveSubtitlesToVideoFolderOn: "حفظ الترجمات في مجلد الفيديو",
   moveSubtitlesToVideoFolderDescription:
     "عند التمكن، سيتم نقل ملفات الترجمة إلى نفس المجلد الموجود به ملف الفيديو. عند التعطيل، سيتم نقلها إلى مجلد الترجمات المعزول.",
   moveThumbnailsToVideoFolder: "موقع الصور المصغرة",
-  moveThumbnailsToVideoFolderOn: "مع الفيديو",
-  moveThumbnailsToVideoFolderOff: "في مجلد صور معزول",
+  moveThumbnailsToVideoFolderOn: "حفظ الصور المصغّرة في مجلد الفيديو",
   moveThumbnailsToVideoFolderDescription:
     "عند التفعيل، سيتم نقل ملفات الصور المصغرة بالحجم الكامل إلى نفس المجلد الموجود به ملف الفيديو. عند التعطيل، سيتم نقلها إلى مجلد الصور المعزول. يحتفظ MyTube أيضًا بذاكرة تخزين مؤقت داخلية صغيرة للمعاينة تحت `images-small/` تعكس بنية مجلد الصور المصغرة؛ يمكن تجاهلها أو استبعادها من مكتبات خادم الوسائط.",
   uploadFilenameMode: "أسماء الملفات المرفوعة",
   uploadFilenameModeOriginal: "الاحتفاظ باسم الملف الأصلي",
-  uploadFilenameModeGenerated: "استخدام اسم ملف مُنشأ تلقائيًا",
   uploadFilenameModeDescription:
     "عند التفعيل، تحتفظ مقاطع الفيديو المرفوعة باسم ملفها الأصلي. إذا كان هناك ملف بالاسم نفسه، يُضاف معرّف قصير، مثل \"My Video [3f9a2c1b].mp4\". ينطبق ذلك على عمليات الرفع الجديدة فقط، ولا تتم إعادة تسمية الملفات الموجودة.",
   saveAuthorFilesToCollection: "حفظ ملفات المؤلف في مجموعة",

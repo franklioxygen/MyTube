@@ -86,7 +86,7 @@ export const en = {
   downloadSuccess: "Download started successfully",
   downloadAudioOnly: "Download audio only",
   downloadAudioOnlyHint: "Stores only the audio track (no video).",
-  audioFormat: "Audio format",
+  audioFormat: "Audio-only download format",
   audioFormatM4a: "M4A",
   audioFormatMp3: "MP3",
   audioFormatOpus: "Opus",
@@ -110,6 +110,7 @@ export const en = {
 
   // Settings
   general: "General",
+  videoListAndSearch: "Video lists and search",
   security: "Security",
   videoDefaults: "Video Player Defaults",
   downloadSettings: "Download Settings",
@@ -154,6 +155,7 @@ export const en = {
   videoColumns: "Video Columns (Homepage)",
   columnsCount: "{count} Columns",
   enableLogin: "Enable Login Protection",
+  loginSection: "Login",
   allowPasswordLogin: "Allow Password Login",
   allowPasswordLoginHelper:
     "When disabled, password login is not available. You must have at least one passkey to disable password login.",
@@ -338,9 +340,18 @@ export const en = {
   saving: "Saving...",
   backToManage: "Back to Manage",
   settingsSaved: "Settings saved successfully",
+  settingsLoadFailed:
+    "Couldn't load settings. Check the connection to the server and try again.",
+  unsavedChanges: "Unsaved changes",
+  restoredUnsavedChanges:
+    "Your earlier changes weren't saved, so they're shown here again. Save them, or discard them to go back to the saved settings.",
+  discardChanges: "Discard changes",
+  settingsSaveBlocked: "Can't save until the errors are fixed in:",
   settingsFailed: "Failed to save settings",
   debugMode: "Debug Mode",
-  debugModeDescription: "Show or hide console messages (requires refresh)",
+  debugModeDescription:
+    "Applies to this browser only and takes effect right away.",
+  debugModeToggle: "Show debug messages in the browser console",
   telegramNotifications: "Telegram Features",
   telegramNotificationsDescription:
     "Use a Telegram Bot to add links to the download queue or receive download completion notifications.",
@@ -353,6 +364,8 @@ export const en = {
   telegramNotifyOnSuccess: "Notify on Success",
   telegramNotifyOnFail: "Notify on Failure",
   twitchSubscriptions: "Twitch Subscriptions",
+  twitchSettingsDescription:
+    "MyTube checks the Twitch channels you subscribe to for new VODs and downloads them once Twitch publishes them.",
   twitchClientId: "Twitch Client ID",
   twitchClientSecret: "Twitch Client Secret",
   twitchSubscriptionCredentialsHelper:
@@ -445,6 +458,8 @@ export const en = {
   seekDurationHour: "{count} hour",
   seekDurationHours: "{count} hours",
   tagsManagement: "Tags Management",
+  tagsSavedImmediately:
+    "Tag and alias changes are saved right away; they don't need the Save button.",
   newTag: "New Tag",
   selectTags: "Select Tags",
   tags: "Tags",
@@ -514,6 +529,7 @@ export const en = {
   noDataFilesFound:
     "No data files were found to migrate. Please check your volume mappings.",
   removeLegacyData: "Remove Legacy Data",
+  legacyDataTools: "Legacy JSON data tools",
   removeLegacyDataDescription:
     "Delete the old JSON files (videos.json, collections.json, etc.) to clean up disk space. Only do this after verifying your data has been successfully migrated.",
   removeLegacyDataConfirmTitle: "Delete Legacy Data?",
@@ -676,7 +692,9 @@ export const en = {
   // Cloud Drive
   cloudDriveSettings: "Cloud Drive (OpenList)",
   cloudDriveDescription:
-    "Automatically upload videos to cloud storage (Alist) and scan for new files in the cloud. Local files will be deleted after successful upload.",
+    "Automatically upload videos to cloud storage (OpenList) and scan for new files in the cloud. Local files will be deleted after successful upload.",
+  openListTokenHelper:
+    "API token MyTube uses to sign in to your OpenList server",
   enableAutoSave: "Enable Cloud Sync",
   apiUrl: "API URL",
   apiUrlHelper: "e.g. https://your-alist-instance.com/api/fs/put",
@@ -1332,7 +1350,7 @@ export const en = {
     "Set the system login password before enabling sign-in. If you lose access, reset it with the backend reset-password script.",
   instructionSection3Sub2: "Tag Management:",
   instructionSection3Text2:
-    'Supports adding or deleting video classification tags. Note: You must click the "Save" button at the bottom of the page for changes to take effect.',
+    'Supports adding or deleting video classification tags. Note: Tag and alias changes are saved right away; the "Save" button is not needed for them.',
   instructionSection3Sub3: "System Maintenance:",
   instructionSection3Item1Label: "Clean Up Temp Files:",
   instructionSection3Item1Text:
@@ -1393,9 +1411,9 @@ export const en = {
 
   // yt-dlp Configuration
   ytDlpConfiguration: "yt-dlp Configuration",
-  ytDlpConfigurationDescription: "Configure yt-dlp download options. See",
+  ytDlpConfigurationDescription: "Configure yt-dlp download options. See ",
   ytDlpConfigurationDocs: "documentation",
-  ytDlpConfigurationDescriptionEnd: "for more information.",
+  ytDlpConfigurationDescriptionEnd: " for more information.",
   ytDlpConfigurationPolicyNotice:
     "Raw yt-dlp configuration is disabled by deployment security policy in application trust mode.",
   ytDlpVersion: "yt-dlp version:",
@@ -1426,18 +1444,15 @@ export const en = {
   proxyBypassHostsHelp:
     "Comma-separated host names yt-dlp reaches directly instead of through the container's HTTP_PROXY. Subdomains are included automatically (surrit.com also covers cdn.surrit.com). Applies to yt-dlp's downloads only — to take a host off the proxy for every request MyTube makes, set the container's own NO_PROXY instead. No effect when --proxy is set below, which replaces the environment proxy entirely.",
   moveSubtitlesToVideoFolder: "Subtitles Location",
-  moveSubtitlesToVideoFolderOn: "With video together",
-  moveSubtitlesToVideoFolderOff: "In isolated subtitle folder",
+  moveSubtitlesToVideoFolderOn: "Keep subtitles in the video's folder",
   moveSubtitlesToVideoFolderDescription:
     "When enabled, subtitle files will be moved to the same folder as the video file. When disabled, they will be moved to the isolated subtitle folder.",
   moveThumbnailsToVideoFolder: "Thumbnail Location",
-  moveThumbnailsToVideoFolderOn: "With video together",
-  moveThumbnailsToVideoFolderOff: "In isolated images folder",
+  moveThumbnailsToVideoFolderOn: "Keep thumbnails in the video's folder",
   moveThumbnailsToVideoFolderDescription:
     "When enabled, full-size thumbnail files will be moved to the same folder as the video file. When disabled, they will be moved to the isolated images folder. MyTube also keeps a small internal preview cache under `images-small/` that mirrors the thumbnail folder layout; it can be ignored or excluded from media-server libraries.",
   uploadFilenameMode: "Uploaded File Names",
   uploadFilenameModeOriginal: "Keep original filename",
-  uploadFilenameModeGenerated: "Use generated filename",
   uploadFilenameModeDescription:
     "When enabled, uploaded videos keep their original filename. If a file with that name already exists, a short ID is added, e.g. \"My Video [3f9a2c1b].mp4\". Only affects new uploads; existing files are not renamed.",
   saveAuthorFilesToCollection: "Save Author's Files in Collection",

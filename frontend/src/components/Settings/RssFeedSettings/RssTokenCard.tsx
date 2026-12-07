@@ -168,7 +168,7 @@ const RssTokenCard: React.FC<RssTokenCardProps> = ({
                         setShowResetConfirm(true);
                     }}
                     variant="outlined"
-                    color="warning"
+                    color="error"
                 >
                     {t('rssResetLink')}
                 </Button>

@@ -326,7 +326,7 @@ const CloudDriveSettings: React.FC<CloudDriveSettingsProps> = ({ settings, onCha
                         value={settings.openListToken || ''}
                         onChange={(e) => onChange('openListToken', e.target.value)}
                         type="password"
-                        helperText="Alist API token for authentication"
+                        helperText={t('openListTokenHelper')}
                         required
                         fullWidth
                     />
@@ -402,7 +402,6 @@ const CloudDriveSettings: React.FC<CloudDriveSettingsProps> = ({ settings, onCha
 
                         <Button
                             variant="outlined"
-                            color="warning"
                             onClick={() => setShowClearCacheModal(true)}
                             disabled={testing || syncing}
                             loading={clearingCache}

@@ -13,7 +13,7 @@ import { useScanStatus } from '../../hooks/useScanStatus';
 import { Settings } from '../../types';
 import { api, getApiErrorMessage } from '../../utils/apiClient';
 import { createTranslateOrFallback } from '../../utils/translateOrFallback';
-import { SETTINGS_CONTROL_MAX_WIDTH } from './settingsLayout';
+import { SETTINGS_CONTROL_MAX_WIDTH, SETTINGS_INLINE_TEXT_BUTTON_SX } from './settingsLayout';
 
 type MessageType = { text: string; type: 'success' | 'error' | 'warning' | 'info' };
 
@@ -139,7 +139,7 @@ const MountDirectoriesSettings: React.FC<MountDirectoriesSettingsProps> = ({
             size="small"
             onClick={onShowDetails}
             aria-label={detailsButtonAriaLabel}
-            sx={{ minWidth: 0, p: 0, ml: 0.5, verticalAlign: 'baseline', textTransform: 'none' }}
+            sx={SETTINGS_INLINE_TEXT_BUTTON_SX}
         >
             {translateOrFallback('deploymentSecurityDetails', 'Details')}
         </Button>

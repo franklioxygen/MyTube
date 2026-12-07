@@ -1,9 +1,10 @@
-import { Delete, Download, History, Upload } from '@mui/icons-material';
+import { Delete, Download, ExpandMore, History, Upload } from '@mui/icons-material';
 import {
     Alert,
     Box,
     Button,
     CircularProgress,
+    Collapse,
     Dialog,
     DialogActions,
     DialogContent,
@@ -55,6 +56,7 @@ const DatabaseSettings: React.FC<DatabaseSettingsProps> = ({
     const [isScanningMergePreview, setIsScanningMergePreview] = useState(false);
     const [cleanupModalOpen, setCleanupModalOpen] = useState(false);
     const [restoreModalOpen, setRestoreModalOpen] = useState(false);
+    const [legacyToolsOpen, setLegacyToolsOpen] = useState(false);
 
     const handleOpenImportModal = () => {
         setImportModalOpen(true);
@@ -219,89 +221,109 @@ const DatabaseSettings: React.FC<DatabaseSettingsProps> = ({
 
     return (
         <Box>
-            <Typography variant="h6" sx={{ mb: 2 }}>{t('database') || 'Database'}</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                {t('migrateDataDescription')}
-            </Typography>
-            <Button
-                variant="outlined"
-                color="warning"
-                onClick={onMigrate}
-                disabled={isSaving}
-            >
-                {t('migrateDataButton')}
-            </Button>
+            <Typography variant="h6" gutterBottom>{t('database') || 'Database'}</Typography>
 
-            <Box sx={{ mt: 3 }}>
-                <Typography variant="h6" gutterBottom>{t('removeLegacyData')}</Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                    {t('removeLegacyDataDescription')}
-                </Typography>
+            <Typography variant="subtitle1" fontWeight={600} gutterBottom>{t('exportImportDatabase')}</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                {t('exportImportDatabaseDescription')}
+            </Typography>
+            <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                <Button
+                    variant="outlined"
+                    startIcon={<Download />}
+                    onClick={onExportDatabase}
+                    disabled={isSaving}
+                >
+                    {t('exportDatabase')}
+                </Button>
+                <Button
+                    variant="outlined"
+                    startIcon={<Upload />}
+                    onClick={handleOpenImportModal}
+                    disabled={isSaving}
+                >
+                    {t('importDatabase')}
+                </Button>
+                <Button
+                    variant="outlined"
+                    startIcon={<Upload />}
+                    onClick={handleOpenMergeModal}
+                    disabled={isSaving}
+                >
+                    {t('mergeDatabase')}
+                </Button>
+            </Box>
+            {/* Both replace or delete data, so they sit apart from the
+                export/import row and use the danger color. */}
+            <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mt: 2 }}>
+                {lastBackupInfo?.exists && (
+                    <Button
+                        variant="outlined"
+                        color="error"
+                        startIcon={<History />}
+                        onClick={handleOpenRestoreModal}
+                        disabled={isSaving}
+                    >
+                        {t('restoreFromLastBackup')}
+                    </Button>
+                )}
                 <Button
                     variant="outlined"
                     color="error"
-                    onClick={onDeleteLegacy}
+                    startIcon={<Delete />}
+                    onClick={handleOpenCleanupModal}
                     disabled={isSaving}
                 >
-                    {t('deleteLegacyDataButton')}
+                    {t('cleanupBackupDatabases')}
                 </Button>
             </Box>
 
-            <Box sx={{ mt: 3 }}>
-                <Typography variant="h6" gutterBottom>{t('exportImportDatabase')}</Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                    {t('exportImportDatabaseDescription')}
-                </Typography>
-                <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+            {/* Only installs upgraded from the JSON-file era need these. */}
+            <Button
+                onClick={() => setLegacyToolsOpen((open) => !open)}
+                aria-expanded={legacyToolsOpen}
+                aria-controls="legacy-data-tools"
+                endIcon={
+                    <ExpandMore
+                        sx={{
+                            transform: legacyToolsOpen ? 'rotate(180deg)' : 'none',
+                            transition: 'transform 0.2s',
+                        }}
+                    />
+                }
+                sx={{ mt: 3, ml: -1 }}
+            >
+                {t('legacyDataTools')}
+            </Button>
+            <Collapse in={legacyToolsOpen} id="legacy-data-tools">
+                <Box sx={{ pt: 1 }}>
+                    <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                        {t('migrateDataDescription')}
+                    </Typography>
                     <Button
                         variant="outlined"
-                        color="primary"
-                        startIcon={<Download />}
-                        onClick={onExportDatabase}
+                        onClick={onMigrate}
                         disabled={isSaving}
                     >
-                        {t('exportDatabase')}
+                        {t('migrateDataButton')}
                     </Button>
+
+                    <Typography variant="subtitle1" fontWeight={600} gutterBottom sx={{ mt: 3 }}>
+                        {t('removeLegacyData')}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                        {t('removeLegacyDataDescription')}
+                    </Typography>
                     <Button
                         variant="outlined"
-                        color="primary"
-                        startIcon={<Upload />}
-                        onClick={handleOpenImportModal}
+                        color="error"
+                        onClick={onDeleteLegacy}
                         disabled={isSaving}
                     >
-                        {t('importDatabase')}
-                    </Button>
-                    <Button
-                        variant="outlined"
-                        color="primary"
-                        startIcon={<Upload />}
-                        onClick={handleOpenMergeModal}
-                        disabled={isSaving}
-                    >
-                        {t('mergeDatabase')}
-                    </Button>
-                    {lastBackupInfo?.exists && (
-                        <Button
-                            variant="outlined"
-                            color="warning"
-                            startIcon={<History />}
-                            onClick={handleOpenRestoreModal}
-                            disabled={isSaving}
-                        >
-                            {t('restoreFromLastBackup')}
-                        </Button>
-                    )}
-                    <Button
-                        variant="outlined"
-                        color="warning"
-                        startIcon={<Delete />}
-                        onClick={handleOpenCleanupModal}
-                        disabled={isSaving}
-                    >
-                        {t('cleanupBackupDatabases')}
+                        {t('deleteLegacyDataButton')}
                     </Button>
                 </Box>
-            </Box>
+            </Collapse>
 
             <Dialog
                 open={importModalOpen}
@@ -483,7 +505,7 @@ const DatabaseSettings: React.FC<DatabaseSettingsProps> = ({
                     <Button
                         onClick={handleConfirmCleanup}
                         variant="contained"
-                        color="warning"
+                        color="error"
                         disabled={isSaving}
                     >
                         {t('cleanupBackupDatabases')}
@@ -520,7 +542,7 @@ const DatabaseSettings: React.FC<DatabaseSettingsProps> = ({
                     <Button
                         onClick={handleConfirmRestore}
                         variant="contained"
-                        color="secondary"
+                        color="error"
                         disabled={isSaving}
                     >
                         {t('restoreFromLastBackup')}

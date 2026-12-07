@@ -1,7 +1,8 @@
-import { CheckCircle, CloudUpload, Delete, ErrorOutline } from '@mui/icons-material';
-import { Alert, Box, Button, CircularProgress, Grid, Paper, Typography } from '@mui/material';
+import { CheckCircle, CloudUpload, Delete } from '@mui/icons-material';
+import { Alert, Box, Button, Chip, CircularProgress, Grid, Paper, Typography } from '@mui/material';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import React, { useState } from 'react';
+import { visuallyHidden } from '@mui/utils';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { Settings } from '../../types';
 import { api, getApiErrorMessage, getWaitTime, isRateLimitError } from '../../utils/apiClient';
@@ -158,7 +159,7 @@ const HookSettings: React.FC<HookSettingsProps> = () => {
                     {t('taskHooksDescription')}
                 </Typography>
 
-                <Alert severity="info" sx={{ mb: 3 }}>
+                <Alert severity="warning" sx={{ mb: 3 }}>
                     {t('taskHooksWarning')}
                 </Alert>
 
@@ -181,15 +182,26 @@ const HookSettings: React.FC<HookSettingsProps> = () => {
                                             <Typography variant="subtitle1" fontWeight="bold">
                                                 {hook.label}
                                             </Typography>
+                                            {/* An unset hook is the normal state, not a problem.
+                                                Announce changes after an upload or delete. */}
+                                            <Box role="status" aria-atomic="true">
+                                            <Box component="span" sx={visuallyHidden}>{hook.label}: </Box>
                                             {exists ? (
-                                                <Alert icon={<CheckCircle fontSize="inherit" />} severity="success" sx={{ py: 0, px: 1 }}>
-                                                    {t('found') || 'Found'}
-                                                </Alert>
+                                                <Chip
+                                                    size="small"
+                                                    color="success"
+                                                    variant="outlined"
+                                                    icon={<CheckCircle />}
+                                                    label={t('found') || 'Found'}
+                                                />
                                             ) : (
-                                                <Alert icon={<ErrorOutline fontSize="inherit" />} severity="warning" sx={{ py: 0, px: 1 }}>
-                                                    {t('notFound') || 'Not Set'}
-                                                </Alert>
+                                                <Chip
+                                                    size="small"
+                                                    variant="outlined"
+                                                    label={t('notFound') || 'Not Set'}
+                                                />
                                             )}
+                                            </Box>
                                         </Box>
 
                                         <Typography variant="body2" color="text.secondary" sx={{ mb: 2, minHeight: 40 }}>

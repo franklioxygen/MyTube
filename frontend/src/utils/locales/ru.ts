@@ -110,7 +110,7 @@ export const ru = {
   downloadSuccess: "Загрузка успешно началась",
   downloadAudioOnly: "Скачивать только звук",
   downloadAudioOnlyHint: "Сохраняет только звуковую дорожку (без видео).",
-  audioFormat: "Формат звука",
+  audioFormat: "Формат загрузки только аудио",
   audioFormatM4a: "M4A",
   audioFormatMp3: "MP3",
   audioFormatOpus: "Opus",
@@ -135,6 +135,7 @@ export const ru = {
 
   // Settings
   general: "Общие",
+  videoListAndSearch: "Списки видео и поиск",
   security: "Безопасность",
   videoDefaults: "Настройки плеера по умолчанию",
   downloadSettings: "Настройки загрузки",
@@ -183,6 +184,7 @@ export const ru = {
   videoColumns: "Колонки видео (Главная страница)",
   columnsCount: "{count} колонок",
   enableLogin: "Включить защиту входа",
+  loginSection: "Вход",
   allowPasswordLogin: "Разрешить вход по паролю",
   allowPasswordLoginHelper:
     "При отключении вход по паролю недоступен. Для отключения входа по паролю необходимо иметь хотя бы один ключ доступа.",
@@ -357,10 +359,19 @@ export const ru = {
   saving: "Сохранение...",
   backToManage: "Назад к управлению",
   settingsSaved: "Настройки успешно сохранены",
+  settingsLoadFailed:
+    "Не удалось загрузить настройки. Проверьте подключение к серверу и повторите попытку.",
+  unsavedChanges: "Есть несохранённые изменения",
+  restoredUnsavedChanges:
+    "Ваши предыдущие изменения не были сохранены и снова показаны здесь. Сохраните их или отмените, чтобы вернуться к сохранённым настройкам.",
+  discardChanges: "Отменить изменения",
+  settingsSaveBlocked:
+    "Сохранение невозможно, пока не исправлены ошибки в разделе:",
   settingsFailed: "Не удалось сохранить настройки",
   debugMode: "Режим отладки",
   debugModeDescription:
-    "Показать или скрыть сообщения консоли (требуется обновление)",
+    "Действует только в этом браузере и применяется сразу.",
+  debugModeToggle: "Показывать отладочные сообщения в консоли браузера",
   telegramNotifications: "Функции Telegram",
   telegramNotificationsDescription:
     "Используйте Telegram Bot, чтобы добавлять ссылки в очередь загрузки или получать уведомления о завершении загрузок.",
@@ -373,6 +384,8 @@ export const ru = {
   telegramNotifyOnSuccess: "Уведомлять при успехе",
   telegramNotifyOnFail: "Уведомлять при ошибке",
   twitchSubscriptions: "Подписки Twitch",
+  twitchSettingsDescription:
+    "MyTube проверяет каналы Twitch, на которые вы подписаны, на наличие новых VOD и скачивает их после публикации в Twitch.",
   twitchClientId: "Идентификатор клиента Twitch",
   twitchClientSecret: "Секрет клиента Twitch",
   twitchSubscriptionCredentialsHelper:
@@ -465,6 +478,8 @@ export const ru = {
   seekDurationHour: "{count} час",
   seekDurationHours: "{count} часов",
   tagsManagement: "Управление тегами",
+  tagsSavedImmediately:
+    "Изменения тегов и псевдонимов сохраняются сразу, кнопка «Сохранить» для них не нужна.",
   newTag: "Новый тег",
   selectTags: "Выбрать теги",
   tags: "Теги",
@@ -535,6 +550,7 @@ export const ru = {
   noDataFilesFound:
     "Файлы данных для миграции не найдены. Пожалуйста, проверьте сопоставления томов.",
   removeLegacyData: "Удалить устаревшие данные",
+  legacyDataTools: "Инструменты для старых данных JSON",
   removeLegacyDataDescription:
     "Удалите старые файлы JSON (videos.json, collections.json и т.д.), чтобы освободить место на диске. Делайте это только после проверки успешной миграции ваших данных.",
   removeLegacyDataConfirmTitle: "Удалить устаревшие данные?",
@@ -702,7 +718,9 @@ export const ru = {
   // Cloud Drive
   cloudDriveSettings: "Облачное хранилище (OpenList)",
   cloudDriveDescription:
-    "Автоматически загружать видео в облачное хранилище (Alist) и сканировать новые файлы в облаке. Локальные файлы будут удалены после успешной загрузки.",
+    "Автоматически загружать видео в облачное хранилище (OpenList) и сканировать новые файлы в облаке. Локальные файлы будут удалены после успешной загрузки.",
+  openListTokenHelper:
+    "API-токен, с помощью которого MyTube подключается к вашему серверу OpenList",
   enableAutoSave: "Включить облачную синхронизацию",
   apiUrl: "URL API",
   apiUrlHelper: "напр. https://your-alist-instance.com/api/fs/put",
@@ -1364,7 +1382,7 @@ export const ru = {
     "Задайте пароль входа в систему до включения авторизации. Если доступ потерян, сбросьте его через backend-скрипт reset-password.",
   instructionSection3Sub2: "Управление тегами:",
   instructionSection3Text2:
-    "Поддерживает добавление или удаление тегов классификации видео. Примечание: Вы должны нажать кнопку «Сохранить» внизу страницы, чтобы изменения вступили в силу.",
+    "Поддерживает добавление или удаление тегов классификации видео. Примечание: изменения тегов и псевдонимов сохраняются сразу; кнопка «Сохранить» для них не нужна.",
   instructionSection3Sub3: "Обслуживание системы:",
   instructionSection3Item1Label: "Очистить временные файлы:",
   instructionSection3Item1Text:
@@ -1429,9 +1447,9 @@ export const ru = {
 
   // yt-dlp Configuration
   ytDlpConfiguration: "Конфигурация yt-dlp",
-  ytDlpConfigurationDescription: "Настройте параметры загрузки yt-dlp. См.",
+  ytDlpConfigurationDescription: "Настройте параметры загрузки yt-dlp. См. ",
   ytDlpConfigurationDocs: "документацию",
-  ytDlpConfigurationDescriptionEnd: "для получения дополнительной информации.",
+  ytDlpConfigurationDescriptionEnd: " для получения дополнительной информации.",
   ytDlpConfigurationPolicyNotice:
     "Сырая конфигурация yt-dlp отключена политикой безопасности развертывания в режиме доверия application.",
   ytDlpVersion: "Версия yt-dlp:",
@@ -1462,18 +1480,15 @@ export const ru = {
   proxyBypassHostsHelp:
     "Имена хостов через запятую, к которым yt-dlp подключается напрямую, минуя HTTP_PROXY контейнера. Поддомены включаются автоматически (surrit.com покрывает и cdn.surrit.com). Действует только на загрузки yt-dlp; чтобы хост обходили все запросы MyTube, задайте NO_PROXY самого контейнера. Не действует, если ниже задан --proxy: он полностью заменяет прокси из переменных окружения.",
   moveSubtitlesToVideoFolder: "Расположение субтитров",
-  moveSubtitlesToVideoFolderOn: "Вместе с видео",
-  moveSubtitlesToVideoFolderOff: "В изолированной папке субтитров",
+  moveSubtitlesToVideoFolderOn: "Хранить субтитры в папке видео",
   moveSubtitlesToVideoFolderDescription:
     "Если включено, файлы субтитров будут перемещены в ту же папку, что и видеофайл. Если отключено, они будут перемещены в изолированную папку субтитров.",
   moveThumbnailsToVideoFolder: "Расположение миниатюр",
-  moveThumbnailsToVideoFolderOn: "Вместе с видео",
-  moveThumbnailsToVideoFolderOff: "В отдельной папке изображений",
+  moveThumbnailsToVideoFolderOn: "Хранить миниатюры в папке видео",
   moveThumbnailsToVideoFolderDescription:
     "Если включено, полноразмерные файлы миниатюр будут перемещены в ту же папку, что и видеофайл. Если выключено, они будут перемещены в отдельную папку изображений. MyTube также хранит небольшой внутренний кэш предпросмотра в `images-small/`, который повторяет структуру папок миниатюр; его можно игнорировать или исключить из библиотек медиасервера.",
   uploadFilenameMode: "Имена загружаемых файлов",
   uploadFilenameModeOriginal: "Сохранять исходное имя файла",
-  uploadFilenameModeGenerated: "Использовать сгенерированное имя файла",
   uploadFilenameModeDescription:
     "Если включено, загруженные видео сохраняют исходное имя файла. Если файл с таким именем уже существует, добавляется короткий ID, например \"My Video [3f9a2c1b].mp4\". Влияет только на новые загрузки; существующие файлы не переименовываются.",
 

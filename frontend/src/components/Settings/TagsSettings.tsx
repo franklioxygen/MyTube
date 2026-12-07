@@ -138,7 +138,11 @@ const TagsSettings: React.FC<TagsSettingsProps> = ({
 
     return (
         <Box>
-            <Typography variant="h6" sx={{ mb: 2 }}>{t('tagsManagement') || 'Tags Management'}</Typography>
+            <Typography variant="h6" gutterBottom>{t('tagsManagement') || 'Tags Management'}</Typography>
+            {/* Unlike the rest of the page, tag edits do not wait for Save. */}
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                {t('tagsSavedImmediately')}
+            </Typography>
             {onAutoTagsFromSourceChange && (
                 <Box sx={{ mb: 2 }} id="autoTagsFromSource-setting">
                     <FormControlLabel
@@ -199,14 +203,14 @@ const TagsSettings: React.FC<TagsSettingsProps> = ({
                         }
                     }}
                 />
-                <Button variant="contained" onClick={handleAddTag}>
+                <Button variant="outlined" onClick={handleAddTag}>
                     {t('add') || 'Add'}
                 </Button>
             </Box>
 
             {onTagAliasesChange && (
                 <Box sx={{ mt: 3 }} id="tagAliases-setting">
-                    <Typography variant="subtitle1">{t('tagAliases')}</Typography>
+                    <Typography variant="subtitle1" fontWeight={600}>{t('tagAliases')}</Typography>
                     <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
                         {t('tagAliasesDescription')}
                     </Typography>
@@ -252,7 +256,7 @@ const TagsSettings: React.FC<TagsSettingsProps> = ({
                                 <TextField {...params} label={t('tagAliasTarget')} size="small" />
                             )}
                         />
-                        <Button variant="contained" onClick={handleAddAlias} sx={{ flexShrink: 0 }}>
+                        <Button variant="outlined" onClick={handleAddAlias} sx={{ flexShrink: 0 }}>
                             {t('add') || 'Add'}
                         </Button>
                     </Box>
