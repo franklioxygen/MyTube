@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-<sub>图标更换（2026 年 12 月）：网页端、主屏幕应用和浏览器扩展</sub>
+<sub>图标更换（2026 年 12 月）：网页端、主屏幕应用和浏览器扩展 · <a href="brand/README-zh.md">品牌规范</a></sub>
 <br />
 <img width="48" height="48" align="middle" alt="旧版 MyTube 图标" src="https://github.com/user-attachments/assets/cf900a36-8ed0-41f0-97b1-d330977eaa15" />
 &nbsp;&nbsp;→&nbsp;&nbsp;
