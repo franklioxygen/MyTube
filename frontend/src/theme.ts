@@ -120,6 +120,20 @@ const getTheme = (mode: ThemeMode, breakpointValues?: AutomotiveBreakpointValues
           },
         },
       },
+      MuiChip: {
+        styleOverrides: {
+          // White on the light-mode warning orange is about 3:1; dark text
+          // keeps filled warning chips readable in both modes.
+          root: {
+            variants: [
+              {
+                props: { variant: "filled", color: "warning" },
+                style: { color: "rgba(0, 0, 0, 0.87)" },
+              },
+            ],
+          },
+        },
+      },
       MuiCard: {
         styleOverrides: {
           root: {

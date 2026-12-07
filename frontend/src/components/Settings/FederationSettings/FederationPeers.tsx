@@ -193,7 +193,7 @@ const FederationPeers: React.FC = () => {
                             )}
                             {peer.lanException && <Chip size="small" variant="outlined" label={t('federationPeerLan')} />}
                             {peer.audience === 'owner' && (
-                                <Chip size="small" variant="outlined" color="warning" label={t('federationVisibilityOwner')} />
+                                <Chip size="small" color="warning" label={t('federationVisibilityOwner')} />
                             )}
                         </Box>
                         <Typography variant="body2" color="text.secondary" sx={{ wordBreak: 'break-all' }}>
