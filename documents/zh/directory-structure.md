@@ -78,6 +78,7 @@ mytube/
 │   ├── tsconfig.json
 │   ├── tsconfig.node.json
 │   └── vite.config.js
+├── brand/                             # 标志、图标及其绘制脚本
 ├── chrome-extension/                  # 浏览器扩展源码
 ├── documents/                         # 文档 (EN/ZH)
 │   ├── en/

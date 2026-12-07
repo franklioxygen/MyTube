@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-<sub>Icon change (December 2026): web app, home-screen app and browser extension</sub>
+<sub>Icon change (December 2026): web app, home-screen app and browser extension · <a href="brand/README.md">Brand guidelines</a></sub>
 <br />
 <img width="48" height="48" align="middle" alt="old MyTube icon" src="https://github.com/user-attachments/assets/cf900a36-8ed0-41f0-97b1-d330977eaa15" />
 &nbsp;&nbsp;→&nbsp;&nbsp;

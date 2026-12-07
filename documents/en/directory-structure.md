@@ -78,6 +78,7 @@ mytube/
 │   ├── tsconfig.json
 │   ├── tsconfig.node.json
 │   └── vite.config.js
+├── brand/                             # Logo, icons and the script that draws them
 ├── chrome-extension/                  # Browser extension source
 ├── documents/                         # Documentation (EN/ZH)
 │   ├── en/
