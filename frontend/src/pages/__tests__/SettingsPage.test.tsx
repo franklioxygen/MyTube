@@ -1035,6 +1035,14 @@ describe('SettingsPage', () => {
     expect(editsLeftUnsaved.current).toBeNull();
   });
 
+  it('does not count language or theme, which save on change, as unsaved', () => {
+    renderPage('/settings');
+    fireEvent.click(screen.getByText('basic-change-language'));
+    fireEvent.click(screen.getByText('basic-change-theme'));
+
+    expect(screen.queryByText('unsavedChanges')).not.toBeInTheDocument();
+  });
+
   it('drops unsaved edits when the login session ends', () => {
     const { unmount } = renderPage('/settings');
     fireEvent.click(screen.getByText('security-password-change'));

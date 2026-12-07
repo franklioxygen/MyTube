@@ -156,10 +156,16 @@ function getSettingsTabUrlKey(search: string, hash: string): string {
     return `${search}\0${hash}`;
 }
 
-// What Save would send. Tags and aliases are left out: they are saved the
-// moment they change, so they are never pending.
+// What Save would send. Tags, aliases, language and theme are left out: they
+// are saved the moment they change, so they are never pending.
 const getUnsavedSettingsEdits = (draft: Settings, saved: Settings): Partial<Settings> =>
-    buildSettingsPatchPayload({ ...draft, tags: saved.tags, tagAliases: saved.tagAliases }, saved);
+    buildSettingsPatchPayload({
+        ...draft,
+        tags: saved.tags,
+        tagAliases: saved.tagAliases,
+        language: saved.language,
+        theme: saved.theme,
+    }, saved);
 
 const createSettingsDraft = (saved: Settings): Settings => ({
     ...saved,
@@ -412,18 +418,13 @@ const SettingsPage: React.FC = () => {
 
     const handleDiscardRestoredEdits = () => {
         if (!savedSettingsDraft) return;
-        // Language and theme apply as soon as they change, so put the active
-        // ones back too, or the selectors and the interface would disagree.
-        if (savedSettingsDraft.language && savedSettingsDraft.language !== settings.language) {
-            setLanguage(savedSettingsDraft.language as Language);
-        }
-        if (savedSettingsDraft.theme && savedSettingsDraft.theme !== settings.theme) {
-            setPreference(savedSettingsDraft.theme as any);
-        }
         setSettings(prev => ({
             ...savedSettingsDraft,
+            // Saved on change, and the cached copy may be older.
             tags: prev.tags,
             tagAliases: prev.tagAliases,
+            language: prev.language,
+            theme: prev.theme,
         }));
         setSeekIntervalsValid(arePersistedSeekIntervalsValid(savedSettingsDraft));
         setAutoDeleteValid(isAutoDeleteSettingValid(savedSettingsDraft));
