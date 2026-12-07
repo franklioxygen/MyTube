@@ -184,7 +184,7 @@ const HookSettings: React.FC<HookSettingsProps> = () => {
                                             </Typography>
                                             {/* An unset hook is the normal state, not a problem.
                                                 Announce changes after an upload or delete. */}
-                                            <Box role="status">
+                                            <Box role="status" aria-atomic="true">
                                             <Box component="span" sx={visuallyHidden}>{hook.label}: </Box>
                                             {exists ? (
                                                 <Chip

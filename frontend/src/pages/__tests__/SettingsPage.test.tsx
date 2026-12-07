@@ -21,6 +21,7 @@ const mockSetPreference = vi.fn();
 const mockApiPost = vi.fn();
 
 const mockSaveMutate = vi.fn();
+const mockSetQueryData = vi.fn();
 const mockMigrateMutate = vi.fn();
 const mockCleanupMutate = vi.fn();
 const mockCleanupAuthorCollectionsMutate = vi.fn();
@@ -58,6 +59,7 @@ vi.mock('@mui/material', async () => {
 });
 
 vi.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({ setQueryData: (...args: any[]) => mockSetQueryData(...args) }),
   // Scan status poll: idle unless a test says otherwise.
   useQuery: () => ({ data: { scanning: false, scanType: null, startedAt: null } }),
   useMutation: (options: any) => ({
@@ -1041,6 +1043,9 @@ describe('SettingsPage', () => {
     fireEvent.click(screen.getByText('basic-change-theme'));
 
     expect(screen.queryByText('unsavedChanges')).not.toBeInTheDocument();
+    const updateCache = mockSetQueryData.mock.calls.at(-1)?.[1];
+    expect(mockSetQueryData).toHaveBeenCalledWith(['settings'], expect.any(Function));
+    expect(updateCache({ language: 'en', theme: 'light' })).toEqual({ language: 'en', theme: 'dark' });
   });
 
   it('drops unsaved edits when the login session ends', () => {

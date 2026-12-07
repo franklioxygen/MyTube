@@ -14,6 +14,7 @@ import {
     useMediaQuery,
     useTheme
 } from '@mui/material';
+import { useQueryClient } from '@tanstack/react-query';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import CollapsibleSection from '../components/CollapsibleSection';
@@ -64,6 +65,7 @@ import { createTranslateOrFallback } from '../utils/translateOrFallback';
 import { Language } from '../utils/translations';
 import { runMutationAsync } from '../utils/mutationUtils';
 import { buildSettingsPatchPayload } from '../utils/settingsPatch';
+import { settingsQueryOptions } from '../utils/settingsQueries';
 import { editsLeftUnsaved, getSettingsEditsSession } from '../utils/unsavedSettingsEdits';
 import {
     DEFAULT_PLAYER_SEEK_INTERVALS,
@@ -181,6 +183,7 @@ const SettingsPage: React.FC = () => {
     const { t, setLanguage } = useLanguage();
     const { activeDownloads } = useDownload();
     const { userRole } = useAuth();
+    const queryClient = useQueryClient();
     const isVisitor = userRole === 'visitor';
     const theme = useTheme();
     const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
@@ -367,6 +370,9 @@ const SettingsPage: React.FC = () => {
             ...(pendingAliasSaves.current === 0
                 ? { tagAliases: settingsData.tagAliases ?? {} }
                 : {}),
+            // Saved on change, like tags, so the server copy is current.
+            language: settingsData.language,
+            theme: settingsData.theme,
             isPasswordSet: settingsData.isPasswordSet,
             isVisitorPasswordSet: settingsData.isVisitorPasswordSet,
             deploymentSecurity: settingsData.deploymentSecurity,
@@ -382,7 +388,9 @@ const SettingsPage: React.FC = () => {
     const hasUnsavedChanges =
         Object.keys(unsavedEdits).length > 0 ||
         liveTranslationApiKeyDraft.trim().length > 0 ||
-        clearLiveTranslationApiKeyRequested;
+        clearLiveTranslationApiKeyRequested ||
+        // Retained edits still waiting for settings to load.
+        (!savedSettingsDraft && Boolean(restoredEdits));
 
     const unsavedEditsRef = useRef(unsavedEdits);
     useEffect(() => {
@@ -428,6 +436,8 @@ const SettingsPage: React.FC = () => {
         }));
         setSeekIntervalsValid(arePersistedSeekIntervalsValid(savedSettingsDraft));
         setAutoDeleteValid(isAutoDeleteSettingValid(savedSettingsDraft));
+        setLiveTranslationApiKeyDraft('');
+        setClearLiveTranslationApiKeyRequested(false);
         setRestoredEdits(null);
     };
 
@@ -456,6 +466,14 @@ const SettingsPage: React.FC = () => {
 
     const handleChange = (field: keyof Settings, value: string | boolean | number) => {
         setSettings(prev => ({ ...prev, [field]: value }));
+        if (field === 'language' || field === 'theme') {
+            // Both save straight away without touching the cached settings;
+            // update them so a later visit or refetch does not bring back
+            // the old value for Save to write.
+            queryClient.setQueryData<Settings>(settingsQueryOptions.queryKey, (cached) =>
+                cached ? { ...cached, [field]: value } : cached
+            );
+        }
         if (field === 'language') {
             setLanguage(value as Language);
         }
