@@ -365,6 +365,8 @@ describe("passwordService", () => {
       vi.mocked(storageService.getSettings).mockReturnValue(
         buildSettings({ password: "123" }) as any
       );
+      // Stored plaintext is also checked with bcrypt.
+      acceptOnly("123");
 
       const result = await passwordService.verifyAdminPassword("123");
 

@@ -190,7 +190,9 @@ npm run test:coverage # 运行测试并生成覆盖率报告
 
    - 转到设置 → 安全
    - 启用登录保护，并在同一次保存中设置管理员密码（没有默认密码，未设置密码时无法启用登录）
-   - 升级说明：旧版本在未设置密码就启用登录时，会把管理员密码设为 `123`。`123` 现已无法使用；请用通行密钥登录后在设置中修改密码，或在 `backend/` 中运行 `npm run reset-password -- <new-password>`
+   - 升级说明：旧版本在未设置密码就启用登录时，会把管理员密码设为 `123`。`123` 现已无法使用。请用通行密钥登录后在设置中修改密码，或在后端重置密码后重启 MyTube，重启会让用旧密码登录的会话失效：
+     - Docker：`docker exec mytube-backend node dist/scripts/reset-password.js <new-password>`，然后 `docker restart mytube-backend`（单容器部署的容器名为 `mytube`）
+     - 源码安装：在 `backend/` 中运行 `npm run reset-password -- <new-password>`，然后重启后端
    - 可选：注册通行密钥 (WebAuthn)
 
 3. **配置下载设置**:

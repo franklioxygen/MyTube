@@ -138,11 +138,19 @@ function refuseRetiredDefaultAdminPassword(): {
 /**
  * True when the stored admin password accepts the retired default. bcrypt
  * treats some other inputs (such as "123\u0000123") as the same password,
- * so the stored credential is checked rather than the typed input.
+ * so the stored credential is checked rather than the typed input. Legacy
+ * plaintext is compared with bcrypt too, so an equivalent is caught before it
+ * is migrated to a hash.
  */
 export async function isRetiredDefaultAdminPasswordStored(
   storedPassword: unknown
 ): Promise<boolean> {
+  if (
+    typeof storedPassword === "string" &&
+    !BCRYPT_HASH_PATTERN.test(storedPassword)
+  ) {
+    return isRetiredDefaultAdminPassword(storedPassword);
+  }
   return (
     (await compareStoredPassword(RETIRED_DEFAULT_ADMIN_PASSWORD, storedPassword)) !==
     "mismatch"

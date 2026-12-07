@@ -190,7 +190,9 @@ npm run test:coverage # Run tests with coverage report
 
    - Go to Settings → Security
    - Enable login protection and set an admin password in the same save (there is no default password, so login cannot be enabled without one)
-   - Upgrading: older versions set the admin password to `123` when login was enabled without one. `123` no longer works; sign in with a passkey and change the password in Settings, or run `npm run reset-password -- <new-password>` in `backend/`
+   - Upgrading: older versions set the admin password to `123` when login was enabled without one. `123` no longer works. Sign in with a passkey and change the password in Settings, or reset it from the backend and then restart MyTube, which signs out sessions opened with the old password:
+     - Docker: `docker exec mytube-backend node dist/scripts/reset-password.js <new-password>`, then `docker restart mytube-backend` (the container is named `mytube` in the single-container stack)
+     - Source install: `npm run reset-password -- <new-password>` in `backend/`, then restart the backend
    - Optionally register a passkey (WebAuthn)
 
 3. **Configure Download Settings**:

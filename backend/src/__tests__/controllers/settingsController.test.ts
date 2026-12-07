@@ -6,6 +6,7 @@ import { cleanupAuthorCollections, deleteLegacyData, getSettings, migrateData, p
 import { verifyPassword } from '../../controllers/passwordController';
 import downloadManager from '../../services/downloadManager';
 import * as storageService from '../../services/storageService';
+import * as tagService from '../../services/tagService';
 import * as gestureLoginService from '../../services/gestureLoginService';
 
 vi.mock('../../services/storageService', async (importOriginal) => {
@@ -640,12 +641,14 @@ describe('SettingsController', () => {
     });
 
     it('should leave video tags alone when a save that removes a tag is rejected', async () => {
-      const getVideos = vi
-        .spyOn(storageService, 'getVideos')
-        .mockReturnValue([{ id: 'v1', tags: ['keep', 'drop'] }] as any);
-      const updateVideo = vi
-        .spyOn(storageService, 'updateVideo')
-        .mockReturnValue(null as any);
+      // Tag changes reach videos through tagService, which writes to the
+      // database directly.
+      const deleteTagsFromVideos = vi
+        .spyOn(tagService, 'deleteTagsFromVideos')
+        .mockImplementation(() => 0 as any);
+      const renameTag = vi
+        .spyOn(tagService, 'renameTag')
+        .mockImplementation(() => ({}) as any);
       req.body = {
         tags: ['keep'],
         playerSeekShortSeconds: 120,
@@ -664,10 +667,11 @@ describe('SettingsController', () => {
           'Player seek intervals must increase from short to medium to long.'
         );
         expect(storageService.saveSettings).not.toHaveBeenCalled();
-        expect(updateVideo).not.toHaveBeenCalled();
+        expect(deleteTagsFromVideos).not.toHaveBeenCalled();
+        expect(renameTag).not.toHaveBeenCalled();
       } finally {
-        getVideos.mockRestore();
-        updateVideo.mockRestore();
+        deleteTagsFromVideos.mockRestore();
+        renameTag.mockRestore();
       }
     });
 

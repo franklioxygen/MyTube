@@ -62,14 +62,27 @@ describe("passwordService with real bcrypt", () => {
       }
     );
 
-    it("refuses it when stored as legacy plaintext and does not migrate it", async () => {
-      storeAdminPassword("123");
+    it.each(["123", EQUIVALENT_TO_DEFAULT])(
+      "refuses %j stored as legacy plaintext and does not migrate it",
+      async (plaintext) => {
+        storeAdminPassword(plaintext);
 
-      const result = await passwordService.verifyAdminPassword("123");
+        const results = [
+          await passwordService.verifyAdminPassword(plaintext),
+          await passwordService.confirmAdminPassword(plaintext),
+        ];
 
-      expect(result.success).toBe(false);
-      expect(storageService.saveSettings).not.toHaveBeenCalled();
-    });
+        for (const result of results) {
+          expect(result).toEqual(
+            expect.objectContaining({
+              success: false,
+              errorKey: "adminPasswordRetiredDefault",
+            })
+          );
+        }
+        expect(storageService.saveSettings).not.toHaveBeenCalled();
+      }
+    );
 
     it.each([
       ["123", true],
