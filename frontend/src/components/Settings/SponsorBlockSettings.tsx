@@ -5,9 +5,9 @@ import { sponsorBlockCategory } from '../../theme/colors';
 import type { Settings, SponsorBlockCategory, SponsorBlockMode } from '../../types';
 import {
     resolveSponsorBlockCategories,
+    SPONSORBLOCK_CATEGORIES,
     SPONSORBLOCK_CATEGORY_DESCRIPTION_KEYS,
     SPONSORBLOCK_CATEGORY_LABEL_KEYS,
-    sponsorBlockCategoriesFor,
 } from '../../utils/sponsorBlock';
 import type { TranslationKey } from '../../utils/translations';
 import { SETTINGS_CONTROL_MAX_WIDTH } from './settingsLayout';
@@ -24,16 +24,10 @@ const MODE_LABEL_KEYS: Record<SponsorBlockMode, TranslationKey> = {
 };
 const MODES: SponsorBlockMode[] = ['auto', 'manual', 'off'];
 
-/**
- * Playback-time skipping (issue #555): SponsorBlock for YouTube videos and
- * BilibiliSponsorBlock for Bilibili videos, each with its own switch and
- * sharing the category modes.
- */
+/** Playback-time SponsorBlock skipping for YouTube videos (issue #555). */
 const SponsorBlockSettings: React.FC<SponsorBlockSettingsProps> = ({ settings, onChange }) => {
     const { t } = useLanguage();
-    const youtubeEnabled = settings.sponsorBlockEnabled === true;
-    const bilibiliEnabled = settings.bilibiliSponsorBlockEnabled === true;
-    const shownCategories = sponsorBlockCategoriesFor({ youtube: youtubeEnabled, bilibili: bilibiliEnabled });
+    const enabled = settings.sponsorBlockEnabled === true;
     const categories = resolveSponsorBlockCategories(settings);
 
     const changeMode = (category: SponsorBlockCategory, mode: SponsorBlockMode) => {
@@ -49,27 +43,15 @@ const SponsorBlockSettings: React.FC<SponsorBlockSettingsProps> = ({ settings, o
             <FormControlLabel
                 control={
                     <Switch
-                        checked={youtubeEnabled}
+                        checked={enabled}
                         onChange={(event) => onChange('sponsorBlockEnabled', event.target.checked)}
                     />
                 }
                 label={t('sponsorBlockEnable')}
             />
-            <Typography variant="body2" color="text.secondary">
-                {t('sponsorBlockBilibiliDescription')}
-            </Typography>
-            <FormControlLabel
-                control={
-                    <Switch
-                        checked={bilibiliEnabled}
-                        onChange={(event) => onChange('bilibiliSponsorBlockEnabled', event.target.checked)}
-                    />
-                }
-                label={t('sponsorBlockBilibiliEnable')}
-            />
-            {shownCategories.length > 0 && (
+            {enabled && (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    {shownCategories.map((category) => {
+                    {SPONSORBLOCK_CATEGORIES.map((category) => {
                         const labelId = `sponsorblock-${category}-label`;
                         return (
                             <Box key={category} sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>

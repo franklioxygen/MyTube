@@ -226,8 +226,6 @@ export type SponsorBlockCategory =
   | 'music_offtopic'
   | 'filler';
 export type SponsorBlockMode = 'auto' | 'manual' | 'off';
-/** Whose segments a video gets: SponsorBlock for YouTube, BilibiliSponsorBlock for Bilibili. */
-export type SponsorBlockProvider = 'youtube' | 'bilibili';
 
 /** One segment as GET /api/videos/:id/sponsorblock returns it. */
 export interface SponsorSegment {
@@ -368,9 +366,7 @@ export interface Settings {
   tagAliases?: Record<string, string>;
   /** Skip SponsorBlock segments of YouTube videos during playback (issue #555). */
   sponsorBlockEnabled?: boolean;
-  /** The same for Bilibili videos, with BilibiliSponsorBlock's data. */
-  bilibiliSponsorBlockEnabled?: boolean;
-  /** Per-category mode, shared by both; a missing category is "off". */
+  /** Per-category mode; a missing category is "off". */
   sponsorBlockCategories?: Partial<Record<SponsorBlockCategory, SponsorBlockMode>>;
   preferredAudioLanguage?: string;
   audioFormat?: 'm4a' | 'mp3' | 'opus';

@@ -76,9 +76,9 @@ async function requestText(url: string, signal: AbortSignal, subscriptionConfig?
 
 /**
  * The CID of one part (page) of a Bilibili video. The page list answers
- * without cookies, where the view API now answers 412. Also used by SponsorBlock.
+ * without cookies, where the view API now answers 412.
  */
-export async function fetchBilibiliPartCid(identity: { id: string; part: number }, signal: AbortSignal, subscriptionConfig?: string | null): Promise<string> {
+async function fetchBilibiliPartCid(identity: { id: string; part: number }, signal: AbortSignal, subscriptionConfig?: string | null): Promise<string> {
   const key = identity.id.startsWith("BV") ? "bvid" : "aid";
   const id = identity.id.startsWith("BV") ? identity.id : identity.id.slice(2);
   const data = JSON.parse(await requestText(`https://api.bilibili.com/x/player/pagelist?${key}=${id}`, signal, subscriptionConfig));

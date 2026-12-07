@@ -17,7 +17,7 @@ import {
     DEFAULT_PLAYER_SEEK_INTERVALS,
     PlayerSeekIntervals,
 } from '../../../utils/playerSeekIntervals';
-import type { SponsorBlockProvider, SponsorSegment } from '../../../types';
+import type { SponsorSegment } from '../../../types';
 import {
     DEFAULT_SPONSORBLOCK_CATEGORIES,
     type SponsorBlockCategorySettings,
@@ -77,8 +77,6 @@ interface CompatibilityPlayerProps {
     /** SponsorBlock segments of this video (issue #555); omitted when there are none to use. */
     sponsorSegments?: SponsorSegment[];
     sponsorBlockCategories?: SponsorBlockCategorySettings;
-    /** Whose data the segments are, for the attribution. */
-    sponsorBlockProvider?: SponsorBlockProvider;
 }
 
 const DEFAULT_ASPECT_RATIO = 16 / 9;
@@ -125,7 +123,6 @@ const CompatibilityPlayer: React.FC<CompatibilityPlayerProps> = ({
     statisticsAutoplayFromVideoId = null,
     sponsorSegments,
     sponsorBlockCategories = DEFAULT_SPONSORBLOCK_CATEGORIES,
-    sponsorBlockProvider,
 }) => {
     const { t } = useLanguage();
     // Forced deployments render this player even where WebCodecs is missing,
@@ -851,7 +848,6 @@ const CompatibilityPlayer: React.FC<CompatibilityPlayerProps> = ({
                         durationMismatch={sponsorSkip.plan.durationMismatch}
                         onToggle={toggleAutoSkip}
                         offColor="inherit"
-                        provider={sponsorBlockProvider}
                     />
                 )}
 

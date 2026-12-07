@@ -56,13 +56,6 @@ describe("settingsValidationService", () => {
       ).toThrow(ValidationError);
     });
 
-    it("accepts a boolean bilibiliSponsorBlockEnabled and rejects anything else", () => {
-      expect(() => settingsValidationService.validateSettings({ bilibiliSponsorBlockEnabled: true })).not.toThrow();
-      expect(() =>
-        settingsValidationService.validateSettings({ bilibiliSponsorBlockEnabled: 1 } as any)
-      ).toThrow(ValidationError);
-    });
-
     it("keeps known SponsorBlock categories and drops ones it does not know", () => {
       const settings: any = {
         sponsorBlockCategories: { sponsor: "auto", intro: "manual", chapter: "auto", future_category: "off" },

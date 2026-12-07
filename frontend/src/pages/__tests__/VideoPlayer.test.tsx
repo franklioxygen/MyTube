@@ -445,8 +445,6 @@ describe('VideoPlayer', () => {
             { uuid: 'u1', category: 'sponsor', actionType: 'skip', start: 5, end: 20, videoDuration: 0 },
         ];
         const enabledSettings = { websiteName: 'TestSite', sponsorBlockEnabled: true };
-        const bilibiliSettings = { websiteName: 'TestSite', bilibiliSponsorBlockEnabled: true };
-        const bothSettings = { ...enabledSettings, ...bilibiliSettings };
 
         beforeEach(() => {
             mockUseSponsorBlockSegments.mockImplementation((videoId: string | undefined) => ({
@@ -468,16 +466,6 @@ describe('VideoPlayer', () => {
             expect(mockUseSponsorBlockSegments).toHaveBeenLastCalledWith('v1');
             expect(capturedVideoControlsProps.sponsorSegments).toEqual(segments);
             expect(capturedVideoControlsProps.sponsorBlockCategories).toEqual({ sponsor: 'auto' });
-            expect(capturedVideoControlsProps.sponsorBlockProvider).toBe('youtube');
-        });
-
-        it('looks up a Bilibili video while the Bilibili switch is on', () => {
-            mockSettingsData.data = bilibiliSettings;
-            mockVideoQueryReturn.video = { ...mockVideo, source: 'bilibili' };
-            render(<VideoPlayer />);
-            expect(mockUseSponsorBlockSegments).toHaveBeenLastCalledWith('v1');
-            expect(capturedVideoControlsProps.sponsorSegments).toEqual(segments);
-            expect(capturedVideoControlsProps.sponsorBlockProvider).toBe('bilibili');
         });
 
         it('hands the same segments to the compatibility player', () => {
@@ -487,7 +475,6 @@ describe('VideoPlayer', () => {
                 expect(screen.getByTestId('compatibility-player')).toBeTruthy();
                 expect(capturedCompatibilityPlayerProps.sponsorSegments).toEqual(segments);
                 expect(capturedCompatibilityPlayerProps.sponsorBlockCategories).toEqual({ sponsor: 'auto' });
-                expect(capturedCompatibilityPlayerProps.sponsorBlockProvider).toBe('youtube');
             } finally {
                 vi.unstubAllEnvs();
             }
@@ -495,15 +482,8 @@ describe('VideoPlayer', () => {
 
         it.each([
             ['the feature is off', () => { mockSettingsData.data = { websiteName: 'TestSite' }; }],
-            ['a Bilibili video has only the YouTube switch on', () => {
+            ['the video is not from YouTube', () => {
                 mockVideoQueryReturn.video = { ...mockVideo, source: 'bilibili' };
-            }],
-            ['a YouTube video has only the Bilibili switch on', () => {
-                mockSettingsData.data = bilibiliSettings;
-            }],
-            ['the video is from neither', () => {
-                mockSettingsData.data = bothSettings;
-                mockVideoQueryReturn.video = { ...mockVideo, source: 'twitch' };
             }],
             ['only the list row has loaded', () => { mockVideoQueryReturn.hasSettledDetail = false; }],
             ['the video comes from another instance', () => {

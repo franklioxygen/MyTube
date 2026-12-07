@@ -17,7 +17,6 @@ describe('SponsorBlockSettings', () => {
     it('is off by default and hides the categories', () => {
         render(<SponsorBlockSettings settings={{} as never} onChange={onChange} />);
         expect(screen.getByRole('switch', { name: 'sponsorBlockEnable' })).not.toBeChecked();
-        expect(screen.getByRole('switch', { name: 'sponsorBlockBilibiliEnable' })).not.toBeChecked();
         expect(screen.queryByText('sponsorBlockCategorySponsor')).toBeNull();
     });
 
@@ -25,19 +24,6 @@ describe('SponsorBlockSettings', () => {
         render(<SponsorBlockSettings settings={{} as never} onChange={onChange} />);
         await userEvent.setup().click(screen.getByRole('switch', { name: 'sponsorBlockEnable' }));
         expect(onChange).toHaveBeenCalledWith('sponsorBlockEnabled', true);
-    });
-
-    it('turns Bilibili on with its own switch', async () => {
-        render(<SponsorBlockSettings settings={{ sponsorBlockEnabled: true } as never} onChange={onChange} />);
-        expect(screen.getByRole('switch', { name: 'sponsorBlockBilibiliEnable' })).not.toBeChecked();
-        await userEvent.setup().click(screen.getByRole('switch', { name: 'sponsorBlockBilibiliEnable' }));
-        expect(onChange).toHaveBeenCalledWith('bilibiliSponsorBlockEnabled', true);
-    });
-
-    it('shows the categories for Bilibili alone, without the YouTube-only hook', () => {
-        render(<SponsorBlockSettings settings={{ bilibiliSponsorBlockEnabled: true } as never} onChange={onChange} />);
-        expect(screen.getByRole('combobox', { name: /sponsorBlockCategorySponsor/ })).toHaveTextContent('sponsorBlockModeAuto');
-        expect(screen.queryByText('sponsorBlockCategoryHook')).toBeNull();
     });
 
     it('shows the default modes: sponsor skipped automatically, the rest off', () => {
