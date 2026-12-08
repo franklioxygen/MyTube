@@ -12,7 +12,7 @@ import {
     DEFAULT_SPONSORBLOCK_CATEGORIES,
     type SponsorBlockCategorySettings,
 } from '../../../utils/sponsorBlock';
-import type { SponsorSegment } from '../../../types';
+import type { SponsorBlockProvider, SponsorSegment } from '../../../types';
 import ControlsOverlay from './ControlsOverlay';
 import SponsorBlockControl from './SponsorBlockControl';
 import SponsorSkipNotice from './SponsorSkipNotice';
@@ -68,6 +68,8 @@ interface VideoControlsProps {
     /** SponsorBlock segments of this video (issue #555); omitted when there are none to use. */
     sponsorSegments?: SponsorSegment[];
     sponsorBlockCategories?: SponsorBlockCategorySettings;
+    /** Whose data the segments are, for the attribution. */
+    sponsorBlockProvider?: SponsorBlockProvider;
     /** The quality button; placed after the speed control. */
     qualityControl?: React.ReactNode;
     /** Called when the current source fails to load (not for an emptied source). */
@@ -109,6 +111,7 @@ const VideoControls: React.FC<VideoControlsProps> = ({
     onPreviousVideo,
     sponsorSegments,
     sponsorBlockCategories = DEFAULT_SPONSORBLOCK_CATEGORIES,
+    sponsorBlockProvider,
     qualityControl,
     onSourceError,
 }) => {
@@ -468,6 +471,7 @@ const VideoControls: React.FC<VideoControlsProps> = ({
                                 autoSkip={sponsorAutoSkip}
                                 durationMismatch={sponsorSkip.plan.durationMismatch}
                                 onToggle={handleToggleSponsorAutoSkip}
+                                provider={sponsorBlockProvider}
                             />
                         ) : undefined}
                         progressSegments={sponsorSkip.plan.bands}

@@ -187,6 +187,8 @@ export const WHITELISTED_SETTINGS = [
   "searchAutoTags",
   "tagAliases",
   "sponsorBlockEnabled",
+  "bilibiliSponsorBlockEnabled",
+  "bilibiliSponsorBlockServerUrl",
   "sponsorBlockCategories",
   "playFromBeginning",
   "theme",

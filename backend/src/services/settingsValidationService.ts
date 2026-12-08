@@ -11,6 +11,7 @@ import {
   MIN_AUTO_DELETE_INTERVAL_DAYS,
   MAX_AUTO_DELETE_INTERVAL_DAYS,
   normalizeSponsorBlockCategories,
+  normalizeSponsorBlockServerUrl,
 } from "../types/settings";
 import { logger } from "../utils/logger";
 import { normalizeTagAliases } from "../utils/sourceTags";
@@ -122,6 +123,25 @@ export function validateSettings(newSettings: Partial<Settings>): void {
   }
   if (newSettings.sponsorBlockEnabled !== undefined && typeof newSettings.sponsorBlockEnabled !== "boolean") {
     throw new ValidationError("SponsorBlock enabled flag must be a boolean.", "sponsorBlockEnabled");
+  }
+  if (
+    newSettings.bilibiliSponsorBlockEnabled !== undefined &&
+    typeof newSettings.bilibiliSponsorBlockEnabled !== "boolean"
+  ) {
+    throw new ValidationError(
+      "Bilibili SponsorBlock enabled flag must be a boolean.",
+      "bilibiliSponsorBlockEnabled"
+    );
+  }
+  if (newSettings.bilibiliSponsorBlockServerUrl !== undefined) {
+    const serverUrl = normalizeSponsorBlockServerUrl(newSettings.bilibiliSponsorBlockServerUrl);
+    if (serverUrl === null) {
+      throw new ValidationError(
+        "Bilibili SponsorBlock server must be an http or https URL.",
+        "bilibiliSponsorBlockServerUrl"
+      );
+    }
+    newSettings.bilibiliSponsorBlockServerUrl = serverUrl;
   }
   if (newSettings.sponsorBlockCategories !== undefined) {
     const categories = normalizeSponsorBlockCategories(newSettings.sponsorBlockCategories);

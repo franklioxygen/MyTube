@@ -60,6 +60,7 @@ import { overlay } from '../theme/colors';
 import { resolveAuthorOrganizationMode } from '../utils/authorOrganizationMode';
 import ConsoleManager from '../utils/consoleManager';
 import { SNACKBAR_AUTO_HIDE_DURATION } from '../utils/constants';
+import { isValidSponsorBlockServerUrl } from '../utils/sponsorBlock';
 import { getTwitchCredentialValidationCode } from '../utils/twitch';
 import { createTranslateOrFallback } from '../utils/translateOrFallback';
 import { Language } from '../utils/translations';
@@ -242,6 +243,8 @@ const SettingsPage: React.FC = () => {
         telegramDownloadEnabled: false,
         mediaServerExportMode: 'off',
         sponsorBlockEnabled: false,
+        bilibiliSponsorBlockEnabled: false,
+        bilibiliSponsorBlockServerUrl: '',
     }));
     const { setPreference } = useThemeContext();
     const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' | 'warning' | 'info' } | null>(null);
@@ -264,6 +267,7 @@ const SettingsPage: React.FC = () => {
         settings.twitchClientSecret,
     );
     const hasTwitchCredentialValidationError = twitchCredentialValidationCode !== null;
+    const hasSponsorBlockServerUrlError = !isValidSponsorBlockServerUrl(settings.bilibiliSponsorBlockServerUrl ?? '');
     const translateOrFallback = createTranslateOrFallback(t);
     const deploymentSecurityDetailsTitle = translateOrFallback(
         'deploymentSecurityDetailsTitle',
@@ -487,6 +491,7 @@ const SettingsPage: React.FC = () => {
         if (
             saveMutation.isPending ||
             hasTwitchCredentialValidationError ||
+            hasSponsorBlockServerUrlError ||
             !seekIntervalsValid ||
             !autoDeleteValid
         ) {
@@ -937,12 +942,15 @@ const SettingsPage: React.FC = () => {
     // Tabs holding a value that keeps Save disabled. Save sits outside every
     // tab, so it has to say where the problem is.
     const tabsBlockingSave = tabs.filter(({ key }) =>
-        (key === 'playback' && !seekIntervalsValid) ||
+        (key === 'playback' && (!seekIntervalsValid || hasSponsorBlockServerUrlError)) ||
         (key === 'downloads' && !autoDeleteValid) ||
         (key === 'integrations' && hasTwitchCredentialValidationError)
     );
     const isSaveBlocked =
-        hasTwitchCredentialValidationError || !seekIntervalsValid || !autoDeleteValid;
+        hasTwitchCredentialValidationError ||
+        hasSponsorBlockServerUrlError ||
+        !seekIntervalsValid ||
+        !autoDeleteValid;
 
     const showTabBlockingSave = (key: SettingsTabKey) => {
         if (isDesktop) {

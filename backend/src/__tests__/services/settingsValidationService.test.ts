@@ -56,6 +56,34 @@ describe("settingsValidationService", () => {
       ).toThrow(ValidationError);
     });
 
+    it("accepts a boolean bilibiliSponsorBlockEnabled and rejects anything else", () => {
+      expect(() => settingsValidationService.validateSettings({ bilibiliSponsorBlockEnabled: true })).not.toThrow();
+      expect(() =>
+        settingsValidationService.validateSettings({ bilibiliSponsorBlockEnabled: 1 } as any)
+      ).toThrow(ValidationError);
+    });
+
+    it("stores a Bilibili SponsorBlock server as a URL without a trailing slash", () => {
+      const normalized = (value: unknown) => {
+        const settings: any = { bilibiliSponsorBlockServerUrl: value };
+        settingsValidationService.validateSettings(settings);
+        return settings.bilibiliSponsorBlockServerUrl;
+      };
+      expect(normalized(" https://bsb.example.org/ ")).toBe("https://bsb.example.org");
+      expect(normalized("http://192.168.1.5:8080/bsb//")).toBe("http://192.168.1.5:8080/bsb");
+      expect(normalized("")).toBe("");
+      for (const invalid of [
+        "bsb.example.org",
+        "ftp://bsb.example.org",
+        "https://user:pass@bsb.example.org",
+        "https://bsb.example.org/?a=1",
+        "https://bsb.example.org/#top",
+        42,
+      ]) {
+        expect(() => normalized(invalid)).toThrow(ValidationError);
+      }
+    });
+
     it("keeps known SponsorBlock categories and drops ones it does not know", () => {
       const settings: any = {
         sponsorBlockCategories: { sponsor: "auto", intro: "manual", chapter: "auto", future_category: "off" },
