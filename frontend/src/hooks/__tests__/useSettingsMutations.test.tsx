@@ -382,6 +382,26 @@ describe('useSettingsMutations', () => {
         });
 
         expect(invalidateSpy).not.toHaveBeenCalledWith({ queryKey: ['gesture-login-status'] });
+        expect(invalidateSpy).not.toHaveBeenCalledWith({ queryKey: ['sponsorblock'] });
+    });
+
+    it('drops cached SponsorBlock segments when the Bilibili server changes', async () => {
+        const queryClient = createTestQueryClient();
+        const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+        queryClient.setQueryData(
+            ['settings'],
+            makeSettings({ bilibiliSponsorBlockEnabled: true, bilibiliSponsorBlockServerUrl: 'https://a.example' })
+        );
+        const { result } = renderSettingsHook({ queryClient });
+
+        await act(async () => {
+            await result.current.saveMutation.mutateAsync(
+                makeSettings({ bilibiliSponsorBlockEnabled: true, bilibiliSponsorBlockServerUrl: 'https://b.example' })
+            );
+        });
+
+        // Segments are cached per video for ten minutes; the old server's must not linger.
+        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['sponsorblock'] });
     });
 
     it('invalidates live translation availability when only the API key changes', async () => {

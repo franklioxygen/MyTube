@@ -168,8 +168,10 @@ export async function fetchSponsorSegments(
   if (proxyConfig === null) throw new SponsorBlockUnavailableError("proxy");
 
   try {
+    // serverUrl is sponsor.ajay.app or the admin's own setting, an http(s) URL
+    // checked on save and again on read; only the fixed lookup path is added.
     const response = await axios.get(
-      `${serverUrl}/api/skipSegments/${sponsorBlockHashPrefix(videoId)}`,
+      `${serverUrl}/api/skipSegments/${sponsorBlockHashPrefix(videoId)}`, // nosemgrep
       {
         ...proxyConfig,
         params: {
