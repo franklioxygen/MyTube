@@ -57,6 +57,30 @@ describe('SponsorBlockSettings', () => {
         expect(screen.getByText('sponsorBlockBilibiliServerUrlInvalid')).toBeInTheDocument();
     });
 
+    it('keeps an invalid server address in view after Bilibili is turned off', () => {
+        render(
+            <SponsorBlockSettings
+                settings={{ bilibiliSponsorBlockEnabled: false, bilibiliSponsorBlockServerUrl: 'bsb.example.org' } as never}
+                onChange={onChange}
+            />
+        );
+        // It still blocks Save, so it must stay where it can be fixed or cleared.
+        expect(screen.getByRole('textbox', { name: 'sponsorBlockBilibiliServerUrl' })).toHaveAttribute('aria-invalid', 'true');
+    });
+
+    it('stores the address as the server will on leaving the field', async () => {
+        const user = userEvent.setup();
+        render(
+            <SponsorBlockSettings
+                settings={{ bilibiliSponsorBlockEnabled: true, bilibiliSponsorBlockServerUrl: ' https://bsb.example.org/ ' } as never}
+                onChange={onChange}
+            />
+        );
+        await user.click(screen.getByRole('textbox', { name: 'sponsorBlockBilibiliServerUrl' }));
+        await user.tab();
+        expect(onChange).toHaveBeenCalledWith('bilibiliSponsorBlockServerUrl', 'https://bsb.example.org');
+    });
+
     it('shows the categories for Bilibili alone, without the YouTube-only hook', () => {
         render(<SponsorBlockSettings settings={{ bilibiliSponsorBlockEnabled: true } as never} onChange={onChange} />);
         expect(screen.getByRole('combobox', { name: /sponsorBlockCategorySponsor/ })).toHaveTextContent('sponsorBlockModeAuto');

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SponsorSegment } from '../../types';
 import {
     isValidSponsorBlockServerUrl,
+    normalizeSponsorBlockServerUrl,
     buildSkipPlan,
     decideSkip,
     sponsorBlockCategoriesFor,
@@ -171,6 +172,15 @@ describe('sponsorBlockCategoriesFor', () => {
         expect(sponsorBlockCategoriesFor({ youtube: false, bilibili: true })).not.toContain('hook');
         expect(sponsorBlockCategoriesFor({ youtube: false, bilibili: true })).toContain('sponsor');
         expect(sponsorBlockCategoriesFor({ youtube: true, bilibili: true })).toContain('hook');
+    });
+});
+
+describe('normalizeSponsorBlockServerUrl', () => {
+    it('gives the address as the server stores it', () => {
+        expect(normalizeSponsorBlockServerUrl(' https://BSB.example.org/ ')).toBe('https://bsb.example.org');
+        expect(normalizeSponsorBlockServerUrl('http://192.168.1.5:8080/bsb//')).toBe('http://192.168.1.5:8080/bsb');
+        expect(normalizeSponsorBlockServerUrl('  ')).toBe('');
+        expect(normalizeSponsorBlockServerUrl('https://user:pass@bsb.example.org')).toBeNull();
     });
 });
 

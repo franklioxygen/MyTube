@@ -422,7 +422,7 @@ export const ko = {
   sponsorBlockBilibiliEnable: "재생 중 BilibiliSponsorBlock 구간 건너뛰기(Bilibili 전용)",
   sponsorBlockBilibiliServerUrl: "BilibiliSponsorBlock 서버",
   sponsorBlockBilibiliServerUrlHelper: "BilibiliSponsorBlock 서버 주소입니다(예: BiliFlashDrop 옵션에 나오는 서버). 비어 있으면 조회하지 않습니다. 무엇을 건너뛸지는 서버가 정하므로 신뢰하는 서버만 입력하세요.",
-  sponsorBlockBilibiliServerUrlInvalid: "http:// 또는 https://로 시작하고 쿼리나 #이 없는 주소를 입력하세요.",
+  sponsorBlockBilibiliServerUrlInvalid: "http:// 또는 https://로 시작하고 사용자 이름, 비밀번호, 쿼리, #이 없는 주소를 입력하세요.",
   sponsorBlockModeAuto: "자동으로 건너뛰기",
   sponsorBlockModeManual: "건너뛰기 버튼 표시",
   sponsorBlockModeOff: "끄기",

@@ -425,7 +425,7 @@ export const ja = {
   sponsorBlockBilibiliEnable: "再生中に BilibiliSponsorBlock の区間をスキップする（Bilibili のみ）",
   sponsorBlockBilibiliServerUrl: "BilibiliSponsorBlock サーバー",
   sponsorBlockBilibiliServerUrlHelper: "BilibiliSponsorBlock サーバーのアドレス（BiliFlashDrop の設定に載っているサーバーなど）。空欄のあいだは問い合わせません。何をスキップするかはサーバーが決めるため、信頼できるサーバーだけを入力してください。",
-  sponsorBlockBilibiliServerUrlInvalid: "http:// または https:// で始まり、クエリや # を含まないアドレスを入力してください。",
+  sponsorBlockBilibiliServerUrlInvalid: "http:// または https:// で始まり、ユーザー名・パスワード・クエリ・# を含まないアドレスを入力してください。",
   sponsorBlockModeAuto: "自動でスキップ",
   sponsorBlockModeManual: "スキップボタンを表示",
   sponsorBlockModeOff: "オフ",

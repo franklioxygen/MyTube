@@ -409,7 +409,7 @@ export const en = {
   sponsorBlockBilibiliEnable: "Skip BilibiliSponsorBlock segments during playback (Bilibili only)",
   sponsorBlockBilibiliServerUrl: "BilibiliSponsorBlock server",
   sponsorBlockBilibiliServerUrlHelper: "The address of a BilibiliSponsorBlock server, such as one listed in BiliFlashDrop's options. Nothing is looked up while it is empty. The server decides what is skipped, so only enter one you trust.",
-  sponsorBlockBilibiliServerUrlInvalid: "Enter an http:// or https:// address without a query or #.",
+  sponsorBlockBilibiliServerUrlInvalid: "Enter an http:// or https:// address without a username, password, query or #.",
   sponsorBlockModeAuto: "Skip automatically",
   sponsorBlockModeManual: "Show a skip button",
   sponsorBlockModeOff: "Off",

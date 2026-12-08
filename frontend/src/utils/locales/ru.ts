@@ -429,7 +429,7 @@ export const ru = {
   sponsorBlockBilibiliEnable: "Пропускать фрагменты BilibiliSponsorBlock при воспроизведении (только Bilibili)",
   sponsorBlockBilibiliServerUrl: "Сервер BilibiliSponsorBlock",
   sponsorBlockBilibiliServerUrlHelper: "Адрес сервера BilibiliSponsorBlock, например одного из перечисленных в настройках BiliFlashDrop. Пока поле пустое, запросы не выполняются. Что пропускать, решает сервер, поэтому указывайте только тот, которому доверяете.",
-  sponsorBlockBilibiliServerUrlInvalid: "Введите адрес http:// или https:// без параметров запроса и #.",
+  sponsorBlockBilibiliServerUrlInvalid: "Введите адрес http:// или https:// без имени пользователя, пароля, параметров запроса и #.",
   sponsorBlockModeAuto: "Пропускать автоматически",
   sponsorBlockModeManual: "Показывать кнопку пропуска",
   sponsorBlockModeOff: "Выключено",

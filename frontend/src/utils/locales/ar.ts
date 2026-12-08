@@ -420,7 +420,7 @@ export const ar = {
   sponsorBlockBilibiliEnable: "تخطي مقاطع BilibiliSponsorBlock أثناء التشغيل (Bilibili فقط)",
   sponsorBlockBilibiliServerUrl: "خادم BilibiliSponsorBlock",
   sponsorBlockBilibiliServerUrlHelper: "عنوان خادم BilibiliSponsorBlock، مثل أحد الخوادم المدرجة في خيارات BiliFlashDrop. لا يُجرى أي استعلام ما دام الحقل فارغًا. الخادم هو من يقرر ما يُتخطّى، لذا لا تُدخل إلا خادمًا تثق به.",
-  sponsorBlockBilibiliServerUrlInvalid: "أدخل عنوانًا يبدأ بـ http:// أو https:// دون استعلام أو #.",
+  sponsorBlockBilibiliServerUrlInvalid: "أدخل عنوانًا يبدأ بـ http:// أو https:// دون اسم مستخدم أو كلمة مرور أو استعلام أو #.",
   sponsorBlockModeAuto: "التخطي تلقائيًا",
   sponsorBlockModeManual: "إظهار زر التخطي",
   sponsorBlockModeOff: "إيقاف",

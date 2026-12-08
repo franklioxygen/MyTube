@@ -79,26 +79,27 @@ export function sponsorBlockProviderFor(
 }
 
 /**
- * Whether the server would accept this BilibiliSponsorBlock address (issue
- * #596): empty, or http(s) without credentials, a query or a fragment.
- * Mirrors normalizeSponsorBlockServerUrl in backend/src/types/settings.ts.
+ * A BilibiliSponsorBlock address as the server stores it (issue #596): ""
+ * when empty, the http(s) URL without a trailing slash, or null when the
+ * server would refuse it (credentials, a query or a fragment). Mirrors
+ * normalizeSponsorBlockServerUrl in backend/src/types/settings.ts.
  */
-export function isValidSponsorBlockServerUrl(value: string): boolean {
+export function normalizeSponsorBlockServerUrl(value: string): string | null {
     const trimmed = value.trim();
-    if (!trimmed) return true;
+    if (!trimmed) return '';
+    let url: URL;
     try {
-        const url = new URL(trimmed);
-        return (
-            (url.protocol === 'https:' || url.protocol === 'http:') &&
-            !url.username &&
-            !url.password &&
-            !url.search &&
-            !url.hash
-        );
+        url = new URL(trimmed);
     } catch {
-        return false;
+        return null;
     }
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+    if (url.username || url.password || url.search || url.hash) return null;
+    return `${url.origin}${url.pathname.replace(/\/+$/, '')}`;
 }
+
+export const isValidSponsorBlockServerUrl = (value: string): boolean =>
+    normalizeSponsorBlockServerUrl(value) !== null;
 
 export function resolveSponsorBlockCategories(
     settings?: Pick<Settings, 'sponsorBlockCategories'> | null

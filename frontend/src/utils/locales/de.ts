@@ -432,7 +432,7 @@ export const de = {
   sponsorBlockBilibiliEnable: "BilibiliSponsorBlock-Abschnitte bei der Wiedergabe überspringen (nur Bilibili)",
   sponsorBlockBilibiliServerUrl: "BilibiliSponsorBlock-Server",
   sponsorBlockBilibiliServerUrlHelper: "Adresse eines BilibiliSponsorBlock-Servers, etwa eines der Server aus den Optionen von BiliFlashDrop. Solange das Feld leer ist, wird nichts abgefragt. Der Server entscheidet, was übersprungen wird – trage nur einen ein, dem du vertraust.",
-  sponsorBlockBilibiliServerUrlInvalid: "Gib eine http://- oder https://-Adresse ohne Abfrage und ohne # ein.",
+  sponsorBlockBilibiliServerUrlInvalid: "Gib eine http://- oder https://-Adresse ohne Benutzername, Passwort, Abfrage und # ein.",
   sponsorBlockModeAuto: "Automatisch überspringen",
   sponsorBlockModeManual: "Überspringen-Taste anzeigen",
   sponsorBlockModeOff: "Aus",

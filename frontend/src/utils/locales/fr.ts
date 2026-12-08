@@ -431,7 +431,7 @@ export const fr = {
   sponsorBlockBilibiliEnable: "Sauter les segments BilibiliSponsorBlock pendant la lecture (Bilibili uniquement)",
   sponsorBlockBilibiliServerUrl: "Serveur BilibiliSponsorBlock",
   sponsorBlockBilibiliServerUrlHelper: "Adresse d'un serveur BilibiliSponsorBlock, par exemple l'un de ceux listés dans les options de BiliFlashDrop. Rien n'est demandé tant que le champ est vide. Le serveur décide de ce qui est sauté : n'indiquez qu'un serveur de confiance.",
-  sponsorBlockBilibiliServerUrlInvalid: "Saisissez une adresse http:// ou https:// sans requête ni #.",
+  sponsorBlockBilibiliServerUrlInvalid: "Saisissez une adresse http:// ou https:// sans nom d'utilisateur, mot de passe, requête ni #.",
   sponsorBlockModeAuto: "Sauter automatiquement",
   sponsorBlockModeManual: "Afficher un bouton pour sauter",
   sponsorBlockModeOff: "Désactivé",

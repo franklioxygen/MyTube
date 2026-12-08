@@ -4,7 +4,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { sponsorBlockCategory } from '../../theme/colors';
 import type { Settings, SponsorBlockCategory, SponsorBlockMode } from '../../types';
 import {
-    isValidSponsorBlockServerUrl,
+    normalizeSponsorBlockServerUrl,
     resolveSponsorBlockCategories,
     SPONSORBLOCK_CATEGORY_DESCRIPTION_KEYS,
     SPONSORBLOCK_CATEGORY_LABEL_KEYS,
@@ -36,7 +36,8 @@ const SponsorBlockSettings: React.FC<SponsorBlockSettingsProps> = ({ settings, o
     const youtubeEnabled = settings.sponsorBlockEnabled === true;
     const bilibiliEnabled = settings.bilibiliSponsorBlockEnabled === true;
     const bilibiliServerUrl = settings.bilibiliSponsorBlockServerUrl ?? '';
-    const bilibiliServerUrlInvalid = !isValidSponsorBlockServerUrl(bilibiliServerUrl);
+    const normalizedBilibiliServerUrl = normalizeSponsorBlockServerUrl(bilibiliServerUrl);
+    const bilibiliServerUrlInvalid = normalizedBilibiliServerUrl === null;
     const shownCategories = sponsorBlockCategoriesFor({ youtube: youtubeEnabled, bilibili: bilibiliEnabled });
     const categories = resolveSponsorBlockCategories(settings);
 
@@ -71,11 +72,18 @@ const SponsorBlockSettings: React.FC<SponsorBlockSettingsProps> = ({ settings, o
                 }
                 label={t('sponsorBlockBilibiliEnable')}
             />
-            {bilibiliEnabled && (
+            {/* An invalid address blocks Save, so it stays in view to be fixed or cleared. */}
+            {(bilibiliEnabled || bilibiliServerUrlInvalid) && (
                 <TextField
                     label={t('sponsorBlockBilibiliServerUrl')}
                     value={bilibiliServerUrl}
                     onChange={(event) => onChange('bilibiliSponsorBlockServerUrl', event.target.value)}
+                    // Stored as the server saves it, so a saved address never reads as unsaved.
+                    onBlur={() => {
+                        if (normalizedBilibiliServerUrl !== null && normalizedBilibiliServerUrl !== bilibiliServerUrl) {
+                            onChange('bilibiliSponsorBlockServerUrl', normalizedBilibiliServerUrl);
+                        }
+                    }}
                     error={bilibiliServerUrlInvalid}
                     helperText={t(
                         bilibiliServerUrlInvalid

@@ -407,7 +407,7 @@ export const zh = {
   sponsorBlockBilibiliEnable: "播放时跳过 BilibiliSponsorBlock 片段（仅限 Bilibili）",
   sponsorBlockBilibiliServerUrl: "BilibiliSponsorBlock 服务器",
   sponsorBlockBilibiliServerUrlHelper: "BilibiliSponsorBlock 服务器地址，例如 BiliFlashDrop 选项中列出的节点。留空时不会查询。跳过哪些内容由服务器决定，请只填写你信任的服务器。",
-  sponsorBlockBilibiliServerUrlInvalid: "请输入以 http:// 或 https:// 开头的地址，不要带查询参数或 #。",
+  sponsorBlockBilibiliServerUrlInvalid: "请输入以 http:// 或 https:// 开头的地址，不要带用户名、密码、查询参数或 #。",
   sponsorBlockModeAuto: "自动跳过",
   sponsorBlockModeManual: "显示跳过按钮",
   sponsorBlockModeOff: "关闭",

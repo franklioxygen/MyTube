@@ -428,7 +428,7 @@ export const pt = {
   sponsorBlockBilibiliEnable: "Pular segmentos do BilibiliSponsorBlock durante a reprodução (só Bilibili)",
   sponsorBlockBilibiliServerUrl: "Servidor do BilibiliSponsorBlock",
   sponsorBlockBilibiliServerUrlHelper: "Endereço de um servidor do BilibiliSponsorBlock, como um dos listados nas opções do BiliFlashDrop. Nada é consultado enquanto estiver vazio. O servidor decide o que é pulado, então informe apenas um em que você confia.",
-  sponsorBlockBilibiliServerUrlInvalid: "Informe um endereço http:// ou https:// sem consulta nem #.",
+  sponsorBlockBilibiliServerUrlInvalid: "Informe um endereço http:// ou https:// sem usuário, senha, consulta nem #.",
   sponsorBlockModeAuto: "Pular automaticamente",
   sponsorBlockModeManual: "Mostrar um botão para pular",
   sponsorBlockModeOff: "Desativado",
