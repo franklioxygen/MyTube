@@ -152,12 +152,16 @@ export function useSettingsMutations({
       }
       // A video's segments depend on these. Without this the player keeps the
       // previous server's answer, or a "disabled" one, for up to ten minutes.
+      // A lookup still running is cancelled first: finishing after the
+      // invalidation, it would mark the old server's answer fresh again.
       if (
         changedSettings.sponsorBlockEnabled !== undefined ||
         changedSettings.bilibiliSponsorBlockEnabled !== undefined ||
         changedSettings.bilibiliSponsorBlockServerUrl !== undefined
       ) {
-        void queryClient.invalidateQueries({ queryKey: ["sponsorblock"] });
+        void queryClient
+          .cancelQueries({ queryKey: ["sponsorblock"] })
+          .then(() => queryClient.invalidateQueries({ queryKey: ["sponsorblock"] }));
       }
       // Gesture Login availability is derived server-side from the persisted
       // loginEnabled and passwordLoginAllowed. Saving either changes the

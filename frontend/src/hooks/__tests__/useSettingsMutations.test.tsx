@@ -401,7 +401,34 @@ describe('useSettingsMutations', () => {
         });
 
         // Segments are cached per video for ten minutes; the old server's must not linger.
-        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['sponsorblock'] });
+        await waitFor(() => expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['sponsorblock'] }));
+    });
+
+    it('drops a segment lookup the old server is still answering', async () => {
+        const queryClient = createTestQueryClient();
+        queryClient.setQueryData(['settings'], makeSettings({ bilibiliSponsorBlockServerUrl: 'https://a.example' }));
+        let finishOldLookup!: (value: unknown) => void;
+        void queryClient.prefetchQuery({
+            queryKey: ['sponsorblock', 'v1'],
+            queryFn: () => new Promise((resolve) => { finishOldLookup = resolve; }),
+            gcTime: Infinity,
+        });
+        const { result } = renderSettingsHook({ queryClient });
+
+        await act(async () => {
+            await result.current.saveMutation.mutateAsync(
+                makeSettings({ bilibiliSponsorBlockServerUrl: 'https://b.example' })
+            );
+        });
+        await waitFor(() => expect(queryClient.getQueryState(['sponsorblock', 'v1'])?.isInvalidated).toBe(true));
+        await act(async () => {
+            finishOldLookup({ status: 'ready', segments: [] });
+        });
+
+        // Finishing after the save, it must not be taken as a fresh answer.
+        const state = queryClient.getQueryState(['sponsorblock', 'v1']);
+        expect(state?.data).toBeUndefined();
+        expect(state?.isInvalidated).toBe(true);
     });
 
     it('invalidates live translation availability when only the API key changes', async () => {
