@@ -1,13 +1,14 @@
-import { Box, FormControl, FormControlLabel, MenuItem, Select, Switch, Typography } from '@mui/material';
+import { Box, FormControl, FormControlLabel, MenuItem, Select, Switch, TextField, Typography } from '@mui/material';
 import React from 'react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { sponsorBlockCategory } from '../../theme/colors';
 import type { Settings, SponsorBlockCategory, SponsorBlockMode } from '../../types';
 import {
+    isValidSponsorBlockServerUrl,
     resolveSponsorBlockCategories,
-    SPONSORBLOCK_CATEGORIES,
     SPONSORBLOCK_CATEGORY_DESCRIPTION_KEYS,
     SPONSORBLOCK_CATEGORY_LABEL_KEYS,
+    sponsorBlockCategoriesFor,
 } from '../../utils/sponsorBlock';
 import type { TranslationKey } from '../../utils/translations';
 import { SETTINGS_CONTROL_MAX_WIDTH } from './settingsLayout';
@@ -24,10 +25,19 @@ const MODE_LABEL_KEYS: Record<SponsorBlockMode, TranslationKey> = {
 };
 const MODES: SponsorBlockMode[] = ['auto', 'manual', 'off'];
 
-/** Playback-time SponsorBlock skipping for YouTube videos (issue #555). */
+/**
+ * Playback-time skipping (issue #555): SponsorBlock for YouTube videos and
+ * BilibiliSponsorBlock for Bilibili videos, each with its own switch and
+ * sharing the category modes. Bilibili has no fixed server: the admin enters
+ * one (issue #596).
+ */
 const SponsorBlockSettings: React.FC<SponsorBlockSettingsProps> = ({ settings, onChange }) => {
     const { t } = useLanguage();
-    const enabled = settings.sponsorBlockEnabled === true;
+    const youtubeEnabled = settings.sponsorBlockEnabled === true;
+    const bilibiliEnabled = settings.bilibiliSponsorBlockEnabled === true;
+    const bilibiliServerUrl = settings.bilibiliSponsorBlockServerUrl ?? '';
+    const bilibiliServerUrlInvalid = !isValidSponsorBlockServerUrl(bilibiliServerUrl);
+    const shownCategories = sponsorBlockCategoriesFor({ youtube: youtubeEnabled, bilibili: bilibiliEnabled });
     const categories = resolveSponsorBlockCategories(settings);
 
     const changeMode = (category: SponsorBlockCategory, mode: SponsorBlockMode) => {
@@ -43,15 +53,45 @@ const SponsorBlockSettings: React.FC<SponsorBlockSettingsProps> = ({ settings, o
             <FormControlLabel
                 control={
                     <Switch
-                        checked={enabled}
+                        checked={youtubeEnabled}
                         onChange={(event) => onChange('sponsorBlockEnabled', event.target.checked)}
                     />
                 }
                 label={t('sponsorBlockEnable')}
             />
-            {enabled && (
+            <Typography variant="body2" color="text.secondary">
+                {t('sponsorBlockBilibiliDescription')}
+            </Typography>
+            <FormControlLabel
+                control={
+                    <Switch
+                        checked={bilibiliEnabled}
+                        onChange={(event) => onChange('bilibiliSponsorBlockEnabled', event.target.checked)}
+                    />
+                }
+                label={t('sponsorBlockBilibiliEnable')}
+            />
+            {bilibiliEnabled && (
+                <TextField
+                    label={t('sponsorBlockBilibiliServerUrl')}
+                    value={bilibiliServerUrl}
+                    onChange={(event) => onChange('bilibiliSponsorBlockServerUrl', event.target.value)}
+                    error={bilibiliServerUrlInvalid}
+                    helperText={t(
+                        bilibiliServerUrlInvalid
+                            ? 'sponsorBlockBilibiliServerUrlInvalid'
+                            : 'sponsorBlockBilibiliServerUrlHelper'
+                    )}
+                    placeholder="https://"
+                    size="small"
+                    slotProps={{ htmlInput: { inputMode: 'url', spellCheck: 'false', autoCapitalize: 'off' } }}
+                    sx={{ maxWidth: SETTINGS_CONTROL_MAX_WIDTH }}
+                    fullWidth
+                />
+            )}
+            {shownCategories.length > 0 && (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    {SPONSORBLOCK_CATEGORIES.map((category) => {
+                    {shownCategories.map((category) => {
                         const labelId = `sponsorblock-${category}-label`;
                         return (
                             <Box key={category} sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>

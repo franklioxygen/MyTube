@@ -24,6 +24,8 @@ const ADMIN_ONLY_SETTINGS_KEYS = new Set([
   "telegramBotToken",
   "twitchClientId",
   "twitchClientSecret",
+  // Players need only the switch; a self-hosted server's address stays with admins.
+  "bilibiliSponsorBlockServerUrl",
   // Statistics settings: hidden from visitor-safe responses
   "statisticsEnabled",
   "statisticsRetentionDays",

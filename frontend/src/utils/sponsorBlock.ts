@@ -3,6 +3,7 @@ import type {
     Settings,
     SponsorBlockCategory,
     SponsorBlockMode,
+    SponsorBlockProvider,
     SponsorSegment,
 } from '../types';
 import type { TranslationKey } from './translations';
@@ -53,6 +54,51 @@ export const SPONSORBLOCK_CATEGORY_DESCRIPTION_KEYS: Record<SponsorBlockCategory
     music_offtopic: 'sponsorBlockCategoryMusicOfftopicDescription',
     filler: 'sponsorBlockCategoryFillerDescription',
 };
+
+/** Categories BilibiliSponsorBlock does not have. */
+const YOUTUBE_ONLY_CATEGORIES: readonly SponsorBlockCategory[] = ['hook'];
+
+/** The categories worth configuring while only these providers are on. */
+export function sponsorBlockCategoriesFor(providers: { youtube: boolean; bilibili: boolean }): SponsorBlockCategory[] {
+    return SPONSORBLOCK_CATEGORIES.filter(
+        (category) => providers.youtube || (providers.bilibili && !YOUTUBE_ONLY_CATEGORIES.includes(category))
+    );
+}
+
+/**
+ * Which segment database to ask for this video, if its switch is on. Only
+ * native items have an ID the server can look up.
+ */
+export function sponsorBlockProviderFor(
+    video: { source?: string } | null | undefined,
+    settings: Pick<Settings, 'sponsorBlockEnabled' | 'bilibiliSponsorBlockEnabled'> | null | undefined
+): SponsorBlockProvider | undefined {
+    if (video?.source === 'youtube' && settings?.sponsorBlockEnabled === true) return 'youtube';
+    if (video?.source === 'bilibili' && settings?.bilibiliSponsorBlockEnabled === true) return 'bilibili';
+    return undefined;
+}
+
+/**
+ * Whether the server would accept this BilibiliSponsorBlock address (issue
+ * #596): empty, or http(s) without credentials, a query or a fragment.
+ * Mirrors normalizeSponsorBlockServerUrl in backend/src/types/settings.ts.
+ */
+export function isValidSponsorBlockServerUrl(value: string): boolean {
+    const trimmed = value.trim();
+    if (!trimmed) return true;
+    try {
+        const url = new URL(trimmed);
+        return (
+            (url.protocol === 'https:' || url.protocol === 'http:') &&
+            !url.username &&
+            !url.password &&
+            !url.search &&
+            !url.hash
+        );
+    } catch {
+        return false;
+    }
+}
 
 export function resolveSponsorBlockCategories(
     settings?: Pick<Settings, 'sponsorBlockCategories'> | null

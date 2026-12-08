@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { SponsorSegment } from '../../types';
-import { buildSkipPlan, decideSkip, type SkipRange } from '../sponsorBlock';
+import {
+    isValidSponsorBlockServerUrl,
+    buildSkipPlan,
+    decideSkip,
+    sponsorBlockCategoriesFor,
+    sponsorBlockProviderFor,
+    type SkipRange,
+} from '../sponsorBlock';
 
 const segment = (overrides: Partial<SponsorSegment> = {}): SponsorSegment => ({
     uuid: 'u1',
@@ -143,5 +150,46 @@ describe('decideSkip', () => {
 
     it('does nothing outside every range', () => {
         expect(decideSkip([auto, manual], { time: 25, previousTime: 24.8, natural: true }, free).kind).toBe('none');
+    });
+});
+
+describe('sponsorBlockProviderFor', () => {
+    it('asks each database only while its own switch is on', () => {
+        const both = { sponsorBlockEnabled: true, bilibiliSponsorBlockEnabled: true };
+        expect(sponsorBlockProviderFor({ source: 'youtube' }, both)).toBe('youtube');
+        expect(sponsorBlockProviderFor({ source: 'bilibili' }, both)).toBe('bilibili');
+        expect(sponsorBlockProviderFor({ source: 'bilibili' }, { sponsorBlockEnabled: true })).toBeUndefined();
+        expect(sponsorBlockProviderFor({ source: 'youtube' }, { bilibiliSponsorBlockEnabled: true })).toBeUndefined();
+        expect(sponsorBlockProviderFor({ source: 'twitch' }, both)).toBeUndefined();
+        expect(sponsorBlockProviderFor(undefined, both)).toBeUndefined();
+    });
+});
+
+describe('sponsorBlockCategoriesFor', () => {
+    it('leaves out categories BilibiliSponsorBlock does not have while only it is on', () => {
+        expect(sponsorBlockCategoriesFor({ youtube: false, bilibili: false })).toEqual([]);
+        expect(sponsorBlockCategoriesFor({ youtube: false, bilibili: true })).not.toContain('hook');
+        expect(sponsorBlockCategoriesFor({ youtube: false, bilibili: true })).toContain('sponsor');
+        expect(sponsorBlockCategoriesFor({ youtube: true, bilibili: true })).toContain('hook');
+    });
+});
+
+describe('isValidSponsorBlockServerUrl', () => {
+    it('accepts an empty field and http(s) addresses the server would store', () => {
+        for (const value of ['', '  ', 'https://bsb.example.org', 'http://192.168.1.5:8080/bsb/']) {
+            expect(isValidSponsorBlockServerUrl(value)).toBe(true);
+        }
+    });
+
+    it('rejects what the server would refuse', () => {
+        for (const value of [
+            'bsb.example.org',
+            'ftp://bsb.example.org',
+            'https://user:pass@bsb.example.org',
+            'https://bsb.example.org/?a=1',
+            'https://bsb.example.org/#top',
+        ]) {
+            expect(isValidSponsorBlockServerUrl(value)).toBe(false);
+        }
     });
 });

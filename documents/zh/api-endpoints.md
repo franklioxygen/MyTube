@@ -92,9 +92,12 @@
   - 支持的上传格式: `.vtt`, `.srt`, `.ass`, `.ssa`
 - `DELETE /api/videos/:id` - 删除视频记录及相关文件
 - `GET /api/videos/:id/comments` - 获取视频评论 (如可用)
-- `GET /api/videos/:id/sponsorblock` - 获取 YouTube 视频的 SponsorBlock 片段，供播放时跳过
-  - 响应：`{ status, segments }`。`status` 为 `disabled`（设置未开启）、`unsupported`（不是 YouTube 视频）、`ready`、`none` 或 `unavailable`（查询失败且没有缓存）。每个片段为 `{ uuid, category, actionType, start, end, videoDuration }`，时长未知时 `videoDuration` 为 `0`。
-  - 服务器用 YouTube ID 的 SHA-256 前 4 位向 sponsor.ajay.app 查询，走 yt-dlp 设置里 YouTube 使用的代理，结果缓存在内存中（24 小时；没有片段时 1 小时）。访客只能读取可见视频。每个客户端每分钟最多 60 次请求。片段数据来自 SponsorBlock，许可为 CC BY-NC-SA 4.0，商业使用前请确认该许可。
+- `GET /api/videos/:id/sponsorblock` - 获取 YouTube 或 Bilibili 视频的 SponsorBlock 片段，供播放时跳过
+  - 响应：`{ status, segments }`。`status` 为 `disabled`（该视频所属网站的设置未开启，或未填写 Bilibili 服务器）、`unsupported`（既不是 YouTube 视频，也不是带 BV 号且源 URL 为 bilibili.com 的 Bilibili 视频）、`ready`、`none` 或 `unavailable`（查询失败且没有缓存）。每个片段为 `{ uuid, category, actionType, start, end, videoDuration }`，时长未知时 `videoDuration` 为 `0`。
+  - YouTube：服务器用 YouTube ID 的 SHA-256 前 4 位向 sponsor.ajay.app 查询，走 yt-dlp 设置里 YouTube 使用的代理。片段数据来自 SponsorBlock，许可为 CC BY-NC-SA 4.0，商业使用前请确认该许可。
+  - Bilibili（`bilibiliSponsorBlockEnabled`）：用 BV 号以同样方式向 `bilibiliSponsorBlockServerUrl` 中的 BilibiliSponsorBlock 服务器查询（仅管理员可见，默认为空；可填写 BiliFlashDrop 等列出的节点），走 yt-dlp 设置里 Bilibili 使用的代理。片段用 CID 标明所属分 P。BV 号有片段时，服务器会向 Bilibili 的分 P 列表接口查询一次文件所属分 P（源 URL 中的 `?p=`，没有则为第 1 P）的 CID，只返回该分 P 的片段；Bilibili 无法回答时，状态为 `unavailable`。
+  - 只有响应体是 JSON 列表时（SponsorBlock 就是这样返回的），404 才算"没有片段"；其他 404（例如失效服务器的错误页）视为查询失败。
+  - 结果按服务器分别缓存在内存中（24 小时；视频或其 B 站分P没有片段时 1 小时）。访客只能读取可见视频。每个客户端每分钟最多 60 次请求。
 - `GET /api/videos/:id/variants` - 视频的清晰度变体：从原始文件转码出的较低清晰度副本，供播放器的清晰度菜单使用
   - 响应：`{ original: { height, width, fileSize, container }, variants: [{ id, height, width, fileSize, container, url }] }`，变体从高到低排列。`url` 是下文的播放路由。
   - 管理员还会得到 `generatable`（`[{ height, estimatedBytes }]`）、`jobs`（`[{ height, status, progress, error }]`，`status` 为 `queued`、`running` 或 `failed`）和 `capabilities`（`{ canTranscode, reason, busy, freeBytes, requiredBytes }`）。`reason` 为 `audio`、`cloud`、`mount`、`notLocal`、`sourceMissing`、`resolutionUnknown` 或 `ffmpegUnavailable`；正在重命名媒体库文件时 `busy` 为 `renaming`。
