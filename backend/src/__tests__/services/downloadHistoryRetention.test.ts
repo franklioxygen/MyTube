@@ -21,17 +21,19 @@ import { pruneDownloadHistory } from "../../services/storageService/downloadHist
 import { getSettings } from "../../services/storageService/settings";
 
 describe("pruneDownloadHistory", () => {
-  const primeSubscriptionRetention = (retentionDays: number[]) => {
+  const primeSubscriptions = (
+    rows: Array<{ retentionDays?: number | null; interval?: number }>
+  ) => {
     (db.select as any).mockReturnValue({
       from: vi.fn().mockReturnValue({
-        where: vi.fn().mockReturnValue({
-          all: vi
-            .fn()
-            .mockReturnValue(retentionDays.map((d) => ({ retentionDays: d }))),
-        }),
+        all: vi.fn().mockReturnValue(rows),
       }),
     });
   };
+  const primeSubscriptionRetention = (retentionDays: number[]) =>
+    primeSubscriptions(
+      retentionDays.map((d) => ({ retentionDays: d, interval: 60 }))
+    );
 
   const primeDelete = (changes: number) => {
     const run = vi.fn().mockReturnValue({ changes });
@@ -87,6 +89,22 @@ describe("pruneDownloadHistory", () => {
     const result = pruneDownloadHistory();
 
     expect(result).toEqual({ deletedRows: 0, effectiveRetentionDays: 365 });
+  });
+
+  it("never prunes inside the failure window of the slowest subscription", () => {
+    (getSettings as any).mockReturnValue({ downloadHistoryRetentionDays: 30 });
+    // Checked every 10 days, with no retention of its own: five failed checks
+    // span 40 days, so a 30-day cutoff would keep the count below the limit.
+    primeSubscriptions([
+      { retentionDays: null, interval: 10 * 24 * 60 },
+      { retentionDays: null, interval: 60 },
+    ]);
+    primeDelete(0);
+
+    const result = pruneDownloadHistory();
+
+    // 5 failures x 10 days + 1-day margin.
+    expect(result).toEqual({ deletedRows: 0, effectiveRetentionDays: 51 });
   });
 
   it("returns null instead of throwing when the delete fails", () => {
