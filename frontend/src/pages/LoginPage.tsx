@@ -195,8 +195,12 @@ const LoginPage: React.FC = () => {
 
     // The grid unmounts when leaving Admin or switching to the password, which
     // abandons its active stroke. Clear page-owned feedback in the same user
-    // event so it does not reappear when the user returns.
+    // event so it does not reappear when the user returns. A gesture answer
+    // still in flight is marked stale too, so it cannot bring the feedback
+    // back when it lands; the next draw clears the mark.
+    const gestureFeedbackStaleRef = React.useRef(false);
     const clearGestureFeedback = () => {
+        gestureFeedbackStaleRef.current = true;
         setGestureMessage('');
         setGestureOutcome('idle');
     };
@@ -346,14 +350,22 @@ const LoginPage: React.FC = () => {
         },
         onError: (error: unknown) => {
             const body = getGestureErrorBody(error);
-            setGestureOutcome('error');
+            // Nothing is shown on a grid the user has left. What the server
+            // said about the credential and the throttle still applies.
+            const showFeedback = (message: string) => {
+                if (gestureFeedbackStaleRef.current) {
+                    return;
+                }
+                setGestureOutcome('error');
+                setGestureMessage(message);
+            };
 
             if (isRateLimitError(error) && body.code !== 'gesture_locked') {
                 // Throttled, not locked. Only the gesture is paused; the
                 // password form below stays usable.
                 const waitMs = getWaitTime(error);
                 setGestureWaitTime(waitMs);
-                setGestureMessage(
+                showFeedback(
                     `${t('tooManyAttempts')} ${t('waitTimeMessage').replace('{time}', formatWaitTime(waitMs))}`
                 );
                 return;
@@ -361,7 +373,7 @@ const LoginPage: React.FC = () => {
 
             if (body.code === 'gesture_locked') {
                 setGestureStatusCache({ locked: true, available: false, attemptsRemaining: 0 });
-                setGestureMessage(
+                showFeedback(
                     t('gestureLoginLockedPasswordRecovery') ||
                         'Gesture Login is locked after 3 incorrect attempts. Sign in once with your admin password to restore it.'
                 );
@@ -373,7 +385,7 @@ const LoginPage: React.FC = () => {
 
             if (body.code === 'gesture_incorrect' && typeof body.attemptsRemaining === 'number') {
                 setGestureStatusCache({ attemptsRemaining: body.attemptsRemaining });
-                setGestureMessage(
+                showFeedback(
                     (t('gestureLoginIncorrectAttemptsRemaining') ||
                         'Incorrect gesture. {count} attempts remaining.'
                     ).replace('{count}', String(body.attemptsRemaining))
@@ -383,13 +395,13 @@ const LoginPage: React.FC = () => {
 
             if (body.code === 'gesture_unavailable') {
                 setGestureStatusCache({ available: false });
-                setGestureMessage(t('gestureLoginUnavailable') || 'Gesture Login is not available.');
+                showFeedback(t('gestureLoginUnavailable') || 'Gesture Login is not available.');
                 return;
             }
 
             // Network or 5xx: the server state is unknown. Never decrement the
             // remaining count locally from a request that may not have landed.
-            setGestureMessage(t('loginFailed') || 'Login failed. Please try again.');
+            showFeedback(t('loginFailed') || 'Login failed. Please try again.');
             queryClient.invalidateQueries({ queryKey: GESTURE_LOGIN_STATUS_QUERY_KEY });
         },
     });
@@ -402,6 +414,7 @@ const LoginPage: React.FC = () => {
         ) {
             return;
         }
+        gestureFeedbackStaleRef.current = false;
         setGestureOutcome('idle');
         setGestureMessage('');
         gestureLoginMutation.mutate(pattern);

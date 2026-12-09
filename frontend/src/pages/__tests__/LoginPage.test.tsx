@@ -859,6 +859,34 @@ describe('LoginPage', () => {
             expect(screen.queryByTestId('gesture-login-message')).toBeNull();
         });
 
+        it('ignores the feedback of a gesture answer that lands after switching to the password', () => {
+            setNormalState({ gestureStatus: GESTURE_AVAILABLE });
+            render(<LoginPage />);
+            const wrongGesture = {
+                response: { status: 401, data: { code: 'gesture_incorrect', attemptsRemaining: 2 } },
+            };
+
+            drawGesture([0, 2]);
+            switchToPassword();
+            act(() => {
+                mutationCallbacks['gestureLogin']?.onError?.(wrongGesture);
+            });
+            fireEvent.click(screen.getByRole('button', { name: 'loginMethodGesture' }));
+
+            // The server's count still reaches the cache; only the warning for
+            // the grid the user left is dropped.
+            expect(mockQueryClient.setQueryData).toHaveBeenCalledWith(['gesture-login-status'], expect.any(Function));
+            expect(screen.queryByTestId('gesture-login-message')).toBeNull();
+            expect(screen.getByTestId('gesture-pattern').getAttribute('data-outcome')).toBe('idle');
+
+            // A new draw on this grid gets its feedback again.
+            drawGesture([0, 2]);
+            act(() => {
+                mutationCallbacks['gestureLogin']?.onError?.(wrongGesture);
+            });
+            expect(screen.getByTestId('gesture-login-message')).toBeTruthy();
+        });
+
         it('falls back to the password form when the gesture locks', () => {
             setNormalState({ gestureStatus: GESTURE_AVAILABLE });
             const { container, rerender } = render(<LoginPage />);
