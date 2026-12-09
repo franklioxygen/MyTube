@@ -1948,6 +1948,9 @@ export const ru = {
   // Gesture Login (admin only)
   or: "ИЛИ",
   gestureLogin: "Вход жестом",
+  loginMethod: "Способ входа",
+  loginMethodGesture: "Жест",
+  loginMethodPassword: "Пароль",
   gestureLoginHelper: "Нарисуйте узор 3x3, чтобы войти как администратор. Вход по паролю остаётся доступным для восстановления после трёх неверных жестов.",
   gestureLoginConvenienceWarning: "Жест — это удобство, а не замена пароля. По возможности используйте HTTPS.",
   gestureLoginPasswordRequired: "Сначала включите и сохраните вход по паролю.",
