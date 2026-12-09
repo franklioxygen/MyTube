@@ -44,6 +44,9 @@ Built using the [franklioxygen/agent-workflows](https://github.com/franklioxygen
 
 ## Features
 
+<details>
+<summary>Show all features</summary>
+
 - **Video Downloading**: Download YouTube, Bilibili, Twitch, MissAV and other yt-dlp-supported videos with a simple URL input.
 - **Parallel & Batch Downloads**: Queue many downloads, paste several URLs at once, and track their progress side by side.
 - **Video Upload**: Upload local video files directly to your library with automatic thumbnail generation.
@@ -69,6 +72,8 @@ Built using the [franklioxygen/agent-workflows](https://github.com/franklioxygen
 - **Task Hooks**: Execute custom shell scripts at various stages of a download task (start, success, fail, cancel) for integration and automation. See [Task Hooks Guide](documents/en/hooks-guide.md).
 - **Telegram Bot**: Get notified when a download succeeds or fails, and optionally queue downloads by sending links to the bot.
 - **Browser Extension**: A Chrome extension to download videos directly from your browser. Supports all yt-dlp supported sites.
+
+</details>
 
 ## Browser Extension
 
