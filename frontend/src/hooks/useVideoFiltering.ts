@@ -1,7 +1,10 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Collection, Video } from "../types";
 import { normalizeTagKey } from "../utils/tagUtils";
-import { readVideoResumeProgress } from "../utils/videoResumeProgress";
+import {
+  isVideoResumeProgressKey,
+  readVideoResumeProgress,
+} from "../utils/videoResumeProgress";
 import { ViewMode } from "./useViewMode";
 
 const EMPTY_TAG_SET = new Set<string>();
@@ -86,6 +89,36 @@ export const useVideoFiltering = ({
     () => (Array.isArray(videos) ? videos : []),
     [videos]
   );
+
+  // A visitor's History is read from this device's resume store, which a
+  // player in another tab writes several times a second. Such a write only
+  // marks History stale; it is read again when this tab is shown or focused,
+  // so a History left open behind the player does not re-render on each one.
+  const [resumeStoreVersion, setResumeStoreVersion] = useState(0);
+  useEffect(() => {
+    if (!isVisitor || viewMode !== "history") return;
+
+    let stale = false;
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === null || isVideoResumeProgressKey(event.key)) {
+        stale = true;
+      }
+    };
+    const refreshIfStale = () => {
+      if (!stale || document.visibilityState === "hidden") return;
+      stale = false;
+      setResumeStoreVersion((version) => version + 1);
+    };
+
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener("focus", refreshIfStale);
+    document.addEventListener("visibilitychange", refreshIfStale);
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("focus", refreshIfStale);
+      document.removeEventListener("visibilitychange", refreshIfStale);
+    };
+  }, [isVisitor, viewMode]);
   const normalizedSelectedTags = useMemo(
     () =>
       selectedTags
@@ -226,9 +259,12 @@ export const useVideoFiltering = ({
     }
 
     return videoArray.filter((video) => matchingFirstVideoIds.has(video.id));
+    // resumeStoreVersion is a re-read signal for the visitor's History.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional re-read signal
   }, [
     viewMode,
     isVisitor,
+    resumeStoreVersion,
     videoArray,
     normalizedSelectedTags,
     collections,

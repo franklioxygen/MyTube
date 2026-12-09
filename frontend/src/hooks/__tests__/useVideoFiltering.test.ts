@@ -1,4 +1,4 @@
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Collection, Video } from "../../types";
 import { writeVideoResumeProgress } from "../../utils/videoResumeProgress";
@@ -134,6 +134,42 @@ describe("useVideoFiltering", () => {
       );
 
       expect(result.current.map((v) => v.id)).toEqual(["v3"]);
+    });
+
+    it("re-reads a visitor's history when this tab regains focus after another tab played", () => {
+      const { result } = renderHook(() =>
+        useVideoFiltering({
+          videos: mockVideos,
+          viewMode: "history",
+          selectedTags: [],
+          collections: mockCollections,
+          isVisitor: true,
+        })
+      );
+      const before = result.current;
+
+      // Another tab's player writes v2; jsdom only fires storage events
+      // for other windows, so send the one this tab would receive.
+      vi.useFakeTimers();
+      vi.setSystemTime(3_000);
+      writeVideoResumeProgress("v2", 10);
+      vi.useRealTimers();
+      act(() => {
+        window.dispatchEvent(
+          new StorageEvent("storage", {
+            key: "mytube:video-resume-progress:v2",
+          })
+        );
+      });
+
+      // The write only marks History stale: nothing re-renders yet.
+      expect(result.current).toBe(before);
+
+      act(() => {
+        window.dispatchEvent(new Event("focus"));
+      });
+
+      expect(result.current.map((v) => v.id)).toEqual(["v2", "v3", "v1"]);
     });
 
     it("keeps an admin's history on the server's lastPlayedAt", () => {
