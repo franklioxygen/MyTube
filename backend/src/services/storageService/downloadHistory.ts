@@ -204,6 +204,36 @@ export function getLatestDeletedHistoryItemBySourceUrl(
   }
 }
 
+/**
+ * Failed attempts history holds for one video of one subscription. Every
+ * attempt the subscription makes (its checks and its backfill task) records
+ * a failed row stamped with the subscription, so this counts them.
+ */
+export function countSubscriptionVideoFailures(
+  subscriptionId: string,
+  sourceUrl: string,
+): number {
+  try {
+    return db
+      .select({ id: downloadHistory.id })
+      .from(downloadHistory)
+      .where(
+        and(
+          eq(downloadHistory.subscriptionId, subscriptionId),
+          eq(downloadHistory.sourceUrl, sourceUrl),
+          eq(downloadHistory.status, "failed"),
+        ),
+      )
+      .all().length;
+  } catch (error) {
+    logger.error(
+      "Error counting subscription video failures",
+      error instanceof Error ? error : new Error(String(error))
+    );
+    return 0;
+  }
+}
+
 export function getPendingRetryHistoryItems(): DownloadHistoryItem[] {
   try {
     const items = db

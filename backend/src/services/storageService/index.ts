@@ -22,6 +22,7 @@ export {
 export {
     addDownloadHistoryItem,
     clearDownloadHistory,
+    countSubscriptionVideoFailures,
     getDownloadHistory,
     getDownloadHistoryItem,
     getLatestDeletedHistoryItemBySourceUrl,

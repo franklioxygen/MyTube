@@ -20,6 +20,7 @@ vi.mock("../../../db/schema", () => ({
     sourceUrl: "sourceUrl",
     downloadType: "downloadType",
     mediaType: "mediaType",
+    subscriptionId: "subscriptionId",
   },
   videos: {
     id: "id",
@@ -48,6 +49,7 @@ import { logger } from "../../../utils/logger";
 import {
   addDownloadHistoryItem,
   clearDownloadHistory,
+  countSubscriptionVideoFailures,
   finalizePendingRetryHistoryItem,
   getDownloadHistory,
   getDownloadHistoryItem,
@@ -215,6 +217,31 @@ describe("downloadHistory", () => {
         nextRetryAt: 456,
       }),
     ]);
+  });
+
+  it("counts the failed attempts of one subscription video", () => {
+    const all = vi.fn().mockReturnValue([{ id: "f1" }, { id: "f2" }]);
+    const where = vi.fn(() => ({ all }));
+    const from = vi.fn(() => ({ where }));
+    vi.mocked(db.select).mockReturnValue({ from } as any);
+
+    expect(countSubscriptionVideoFailures("sub-1", "https://youtu.be/abc")).toBe(2);
+    expect(where).toHaveBeenCalledWith({
+      parts: [
+        { left: "subscriptionId", right: "sub-1" },
+        { left: "sourceUrl", right: "https://youtu.be/abc" },
+        { left: "status", right: "failed" },
+      ],
+    });
+  });
+
+  it("counts no failures when the history query throws", () => {
+    vi.mocked(db.select).mockImplementationOnce(() => {
+      throw new Error("db down");
+    });
+
+    expect(countSubscriptionVideoFailures("sub-1", "https://youtu.be/abc")).toBe(0);
+    expect(logger.error).toHaveBeenCalled();
   });
 
   it("returns the latest retryable history item by source url", () => {

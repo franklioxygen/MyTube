@@ -5,7 +5,9 @@ import {
   resolvePlaylistSourceCustomName,
 } from "../filenameTemplate/sourceNaming";
 import { FilenameTemplateSourceOptions } from "../filenameTemplate/types";
+import * as storageService from "../storageService";
 import { TelegramService } from "../telegramService";
+import { MAX_SUBSCRIPTION_VIDEO_FAILURES } from "./constants";
 import { Subscription } from "./types";
 
 export function notifySubscriptionDownloadResult(context: {
@@ -20,6 +22,20 @@ export function notifySubscriptionDownloadResult(context: {
       error instanceof Error ? error : new Error(String(error))
     );
   });
+}
+
+/**
+ * Whether the subscription has failed on `videoUrl` often enough to stop
+ * retrying it. Call after the latest failure has been recorded in history.
+ */
+export function hasExhaustedSubscriptionVideoRetries(
+  subscriptionId: string,
+  videoUrl: string
+): boolean {
+  return (
+    storageService.countSubscriptionVideoFailures(subscriptionId, videoUrl) >=
+    MAX_SUBSCRIPTION_VIDEO_FAILURES
+  );
 }
 
 /**

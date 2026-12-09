@@ -26,6 +26,7 @@ import {
   buildFilenameTemplateSourceOptions,
   getErrorMessage,
   getSubscriptionLogContext,
+  hasExhaustedSubscriptionVideoRetries,
   notifySubscriptionDownloadResult,
 } from "./helpers";
 import { Subscription } from "./types";
@@ -453,7 +454,30 @@ export async function processTwitchSubscriptionVideos(
         sourceUrl: video.url,
         error: errorMessage,
       });
-      break;
+
+      // Videos are processed oldest first, so stopping here holds back every
+      // newer one until this video downloads. Once it has failed often
+      // enough, move the cursor past it and carry on with the newer ones.
+      if (!hasExhaustedSubscriptionVideoRetries(sub.id, video.url)) {
+        break;
+      }
+      logger.warn(
+        "Twitch subscription video kept failing; no longer retrying it",
+        getSubscriptionLogContext(sub, { latestVideoUrl: video.url })
+      );
+      currentLastTwitchVideoId = video.id;
+      currentLastVideoLink = video.url;
+      const skipResult = await db
+        .update(subscriptions)
+        .set({
+          lastTwitchVideoId: currentLastTwitchVideoId,
+          lastVideoLink: currentLastVideoLink,
+        })
+        .where(eq(subscriptions.id, sub.id))
+        .returning({ id: subscriptions.id });
+      if (skipResult.length === 0) {
+        break;
+      }
     }
   }
 
