@@ -1,15 +1,15 @@
-import {
-  FastForward,
-  FastRewind,
-  KeyboardArrowLeft,
-  KeyboardArrowRight,
-  KeyboardDoubleArrowLeft,
-  KeyboardDoubleArrowRight,
-} from "@mui/icons-material";
 import { IconButton, Tooltip } from "@mui/material";
 import type { ElementType } from "react";
 import { useLanguage } from "../../../contexts/LanguageContext";
 import { formatSeekDuration } from "../../../utils/playerSeekIntervals";
+import {
+  SeekBackward1,
+  SeekBackward2,
+  SeekBackward3,
+  SeekForward1,
+  SeekForward2,
+  SeekForward3,
+} from "./SeekIcons";
 
 export type SeekDirection = "backward" | "forward";
 export type SeekTier = "short" | "medium" | "long";
@@ -24,18 +24,19 @@ interface SeekButtonProps {
   disabled?: boolean;
 }
 
+/** One chevron per tier, as in the iOS app. */
 const SEEK_ICONS: Record<SeekTier, Record<SeekDirection, ElementType>> = {
   short: {
-    backward: KeyboardArrowLeft,
-    forward: KeyboardArrowRight,
+    backward: SeekBackward1,
+    forward: SeekForward1,
   },
   medium: {
-    backward: FastRewind,
-    forward: FastForward,
+    backward: SeekBackward2,
+    forward: SeekForward2,
   },
   long: {
-    backward: KeyboardDoubleArrowLeft,
-    forward: KeyboardDoubleArrowRight,
+    backward: SeekBackward3,
+    forward: SeekForward3,
   },
 };
 

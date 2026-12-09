@@ -46,6 +46,22 @@ describe('PlaybackControls', () => {
         expect(buttons).toHaveLength(6);
     });
 
+    it('shows one, two or three chevrons for the short, medium and long seeks', () => {
+        render(<PlaybackControls {...defaultProps} />);
+
+        const icons = screen
+            .getAllByRole('button', { name: /^seek/ })
+            .map((button) => button.querySelector('svg')?.getAttribute('data-testid'));
+        expect(icons).toEqual([
+            'SeekBackward3Icon',
+            'SeekBackward2Icon',
+            'SeekBackward1Icon',
+            'SeekForward1Icon',
+            'SeekForward2Icon',
+            'SeekForward3Icon',
+        ]);
+    });
+
     it('should render SpeedControl', () => {
         render(<PlaybackControls {...defaultProps} />);
         expect(screen.getByTestId('SpeedControl')).toBeInTheDocument();
