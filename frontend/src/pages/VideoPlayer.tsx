@@ -149,7 +149,8 @@ const VideoPlayer: React.FC = () => {
     const { video, loading, isDetailFresh, hasSettledDetail, error, comments, loadingComments } = useVideoQueries({
         videoId: id,
         videos,
-        showComments
+        showComments,
+        isVisitor
     });
     const isAudio = (video?.mediaType ?? 'video') === 'audio';
     const showCompatibilityPlayer =

@@ -127,6 +127,38 @@ describe('VideoContext', () => {
     expect(result.current.videos[0].id).toBe('v1');
   });
 
+  it("does not hand a visitor the admin's playback state", async () => {
+    mockApiGet.mockImplementation((url: string) => {
+      if (url === '/videos') {
+        return Promise.resolve({
+          data: [{
+            id: 'v1',
+            title: 'Native',
+            author: 'Alice',
+            visibility: 1,
+            viewCount: 3,
+            progress: 600,
+            progressUpdatedAt: 1_700_000_000_000,
+            lastPlayedAt: 1_700_000_000_000,
+          }],
+        });
+      }
+      return Promise.resolve({ data: {} });
+    });
+    mockUserRole = 'visitor';
+
+    const { wrapper } = createWrapper();
+    const { result } = renderHook(() => useVideo(), { wrapper });
+
+    await waitFor(() => expect(result.current.videos).toHaveLength(1));
+    expect(result.current.videos[0]).toMatchObject({
+      viewCount: 3,
+      progress: undefined,
+      progressUpdatedAt: undefined,
+      lastPlayedAt: undefined,
+    });
+  });
+
   it('refetches the library when the signed-in role changes', async () => {
     const { wrapper } = createWrapper();
     const { result, rerender } = renderHook(() => useVideo(), { wrapper });
