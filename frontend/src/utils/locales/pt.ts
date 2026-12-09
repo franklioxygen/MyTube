@@ -1953,6 +1953,9 @@ export const pt = {
   // Gesture Login (admin only)
   or: "OU",
   gestureLogin: "Login por gesto",
+  loginMethod: "Método de login",
+  loginMethodGesture: "Gesto",
+  loginMethodPassword: "Senha",
   gestureLoginHelper: "Desenhe um padrão 3x3 para entrar como administrador. O login por senha continua disponível como recuperação após três gestos incorretos.",
   gestureLoginConvenienceWarning: "Um gesto é uma conveniência, não um substituto da sua senha. Use HTTPS sempre que possível.",
   gestureLoginPasswordRequired: "Ative e salve primeiro o login por senha.",

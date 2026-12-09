@@ -1,5 +1,5 @@
 import { hasAxiosStatus, hasAnyAxiosStatus } from '../utils/errors';
-import { ErrorOutline, Fingerprint, LockOutlined, Refresh, Visibility, VisibilityOff } from '@mui/icons-material';
+import { ErrorOutline, Fingerprint, LockOutlined, Password, Pattern, Refresh, Visibility, VisibilityOff } from '@mui/icons-material';
 import {
     Alert,
     Avatar,
@@ -13,6 +13,8 @@ import {
     Tab,
     Tabs,
     TextField,
+    ToggleButton,
+    ToggleButtonGroup,
     Typography
 } from '@mui/material';
 import { startAuthentication } from '@simplewebauthn/browser';
@@ -54,6 +56,7 @@ const LoginPage: React.FC = () => {
     const [gestureWaitTime, setGestureWaitTime] = useState(0);
     const [gestureMessage, setGestureMessage] = useState('');
     const [gestureOutcome, setGestureOutcome] = useState<'idle' | 'error' | 'success'>('idle');
+    const [adminLoginMethod, setAdminLoginMethod] = useState<'gesture' | 'password'>('gesture');
     const passwordFieldRef = React.useRef<HTMLInputElement | null>(null);
     const { t } = useLanguage();
     const { login } = useAuth();
@@ -155,7 +158,11 @@ const LoginPage: React.FC = () => {
     // arrive moved it down the page under the user's cursor, so the sign-in
     // methods wait and appear together. Both requests give up after 5s.
     const isCheckingLoginMethods = isCheckingGesture || isCheckingPasskeys;
-
+    // Stacked, the grid and the password form ran well past one phone
+    // screen, so with both available the page shows one at a time.
+    const showLoginMethodToggle = gestureAvailable && passwordLoginAllowed;
+    const showGestureLogin = gestureAvailable && (!showLoginMethodToggle || adminLoginMethod === 'gesture');
+    const showPasswordLogin = passwordLoginAllowed && (!showLoginMethodToggle || adminLoginMethod === 'password');
 
     // Auto-login only if login is not required
     useEffect(() => {
@@ -186,15 +193,30 @@ const LoginPage: React.FC = () => {
         }
     }, [gestureWaitTime]);
 
+    // The grid unmounts when leaving Admin or switching to the password, which
+    // abandons its active stroke. Clear page-owned feedback in the same user
+    // event so it does not reappear when the user returns.
+    const clearGestureFeedback = () => {
+        setGestureMessage('');
+        setGestureOutcome('idle');
+    };
+
     const handleLoginTabChange = (_event: React.SyntheticEvent, newValue: number) => {
-        // The grid unmounts when leaving Admin, which abandons its active
-        // stroke. Clear page-owned feedback in the same user event so it does
-        // not reappear when the user returns.
         if (newValue !== 0) {
-            setGestureMessage('');
-            setGestureOutcome('idle');
+            clearGestureFeedback();
         }
         setActiveTab(newValue);
+    };
+
+    const handleLoginMethodChange = (_event: React.MouseEvent<HTMLElement>, newMethod: 'gesture' | 'password' | null) => {
+        // Pressing the selected button again sends null; one method stays shown.
+        if (!newMethod) {
+            return;
+        }
+        if (newMethod !== 'gesture') {
+            clearGestureFeedback();
+        }
+        setAdminLoginMethod(newMethod);
     };
 
     const formatWaitTime = (ms: number): string => {
@@ -595,7 +617,28 @@ const LoginPage: React.FC = () => {
                                         </Box>
                                     ) : (
                                         <>
-                                            {gestureAvailable && (
+                                            {showLoginMethodToggle && (
+                                                <ToggleButtonGroup
+                                                    value={adminLoginMethod}
+                                                    exclusive
+                                                    fullWidth
+                                                    size="small"
+                                                    onChange={handleLoginMethodChange}
+                                                    aria-label={t('loginMethod') || 'Sign-in method'}
+                                                    sx={{ mb: 2 }}
+                                                >
+                                                    <ToggleButton value="gesture">
+                                                        <Pattern fontSize="small" sx={{ mr: 1 }} />
+                                                        {t('loginMethodGesture') || 'Gesture'}
+                                                    </ToggleButton>
+                                                    <ToggleButton value="password">
+                                                        <Password fontSize="small" sx={{ mr: 1 }} />
+                                                        {t('loginMethodPassword') || 'Password'}
+                                                    </ToggleButton>
+                                                </ToggleButtonGroup>
+                                            )}
+
+                                            {showGestureLogin && (
                                                 <Box sx={{ mb: 2 }} data-testid="gesture-login-panel">
                                                     <GesturePattern
                                                         mode="verify"
@@ -625,9 +668,6 @@ const LoginPage: React.FC = () => {
                                                             {gestureMessage}
                                                         </Alert>
                                                     )}
-                                                    {passwordLoginAllowed && (
-                                                        <Divider sx={{ my: 2 }}>{t('or') || 'OR'}</Divider>
-                                                    )}
                                                 </Box>
                                             )}
 
@@ -638,7 +678,7 @@ const LoginPage: React.FC = () => {
                                                 </Alert>
                                             )}
 
-                                            {passwordLoginAllowed && (
+                                            {showPasswordLogin && (
                                                 <Box component="form" onSubmit={handleSubmit} noValidate>
                                                     <TextField
                                                         margin="normal"

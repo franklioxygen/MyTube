@@ -1929,6 +1929,9 @@ export const ja = {
   // Gesture Login (admin only)
   or: "または",
   gestureLogin: "ジェスチャーログイン",
+  loginMethod: "サインイン方法",
+  loginMethodGesture: "ジェスチャー",
+  loginMethodPassword: "パスワード",
   gestureLoginHelper: "3x3 のパターンを描いて管理者としてサインインします。ジェスチャーを3回間違えても、復旧手段としてパスワードログインは利用できます。",
   gestureLoginConvenienceWarning: "ジェスチャーは利便性のための手段であり、パスワードの代わりにはなりません。可能な限り HTTPS を使用してください。",
   gestureLoginPasswordRequired: "先にパスワードログインを有効にして保存してください。",

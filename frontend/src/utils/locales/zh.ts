@@ -1826,6 +1826,9 @@ export const zh = {
   // Gesture Login (admin only)
   or: "或",
   gestureLogin: "手势登录",
+  loginMethod: "登录方式",
+  loginMethodGesture: "手势",
+  loginMethodPassword: "密码",
   gestureLoginHelper: "绘制 3x3 图案以管理员身份登录。连续三次手势错误后，仍可使用密码登录恢复。",
   gestureLoginConvenienceWarning: "手势只是便捷方式，不能替代密码。请尽量使用 HTTPS。",
   gestureLoginPasswordRequired: "请先启用并保存密码登录。",

@@ -1904,6 +1904,9 @@ export const en = {
   // Gesture Login (admin only)
   or: "OR",
   gestureLogin: "Gesture Login",
+  loginMethod: "Sign-in method",
+  loginMethodGesture: "Gesture",
+  loginMethodPassword: "Password",
   gestureLoginHelper: "Draw a 3x3 pattern to sign in as admin. Password login stays available as recovery after three incorrect gestures.",
   gestureLoginConvenienceWarning: "A gesture is a convenience, not a replacement for your password. Use HTTPS where possible.",
   gestureLoginPasswordRequired: "Enable and save password login first.",

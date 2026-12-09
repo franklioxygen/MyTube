@@ -1966,6 +1966,9 @@ export const de = {
   // Gesture Login (admin only)
   or: "ODER",
   gestureLogin: "Gesten-Anmeldung",
+  loginMethod: "Anmeldemethode",
+  loginMethodGesture: "Geste",
+  loginMethodPassword: "Passwort",
   gestureLoginHelper: "Zeichne ein 3x3-Muster, um dich als Administrator anzumelden. Die Passwortanmeldung bleibt nach drei falschen Gesten als Wiederherstellung verfügbar.",
   gestureLoginConvenienceWarning: "Eine Geste ist bequem, aber kein Ersatz für dein Passwort. Verwende nach Möglichkeit HTTPS.",
   gestureLoginPasswordRequired: "Aktiviere und speichere zuerst die Passwortanmeldung.",

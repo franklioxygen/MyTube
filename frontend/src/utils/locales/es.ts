@@ -1968,6 +1968,9 @@ export const es = {
   // Gesture Login (admin only)
   or: "O",
   gestureLogin: "Inicio con gesto",
+  loginMethod: "Método de inicio de sesión",
+  loginMethodGesture: "Gesto",
+  loginMethodPassword: "Contraseña",
   gestureLoginHelper: "Dibuja un patrón de 3x3 para entrar como administrador. El inicio con contraseña sigue disponible como recuperación tras tres gestos incorrectos.",
   gestureLoginConvenienceWarning: "Un gesto es una comodidad, no un sustituto de tu contraseña. Usa HTTPS siempre que sea posible.",
   gestureLoginPasswordRequired: "Activa y guarda primero el inicio con contraseña.",

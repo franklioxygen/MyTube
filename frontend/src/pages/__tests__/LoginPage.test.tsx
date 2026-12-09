@@ -190,6 +190,8 @@ const GESTURE_LOCKED = {
 };
 
 const gesturePanel = () => screen.queryByTestId('gesture-login-panel');
+const loginMethodToggle = () => screen.queryByRole('group', { name: 'loginMethod' });
+const switchToPassword = () => fireEvent.click(screen.getByRole('button', { name: 'loginMethodPassword' }));
 
 const drawGesture = (dots: number[]) => {
     const svg = screen.getByTestId('gesture-pattern').querySelector('svg')!;
@@ -558,6 +560,7 @@ describe('LoginPage', () => {
                 const { container, rerender } = render(<LoginPage />);
 
                 expect(container.querySelector('#password')).toBeNull();
+                expect(loginMethodToggle()).toBeNull();
                 expect(gesturePanel()).toBeNull();
                 expect(screen.queryByText('loginWithPasskey')).toBeNull();
                 expect(screen.getByRole('progressbar')).toBeTruthy();
@@ -567,7 +570,8 @@ describe('LoginPage', () => {
                 queryResults[pendingQuery] = settled;
                 rerender(<LoginPage />);
 
-                expect(container.querySelector('#password')).toBeTruthy();
+                // The toggle arrives with the methods it switches between.
+                expect(loginMethodToggle()).toBeTruthy();
                 expect(gesturePanel()).toBeTruthy();
                 expect(screen.getByText('loginWithPasskey')).toBeTruthy();
                 expect(screen.queryByRole('progressbar')).toBeNull();
@@ -576,15 +580,12 @@ describe('LoginPage', () => {
     });
 
     describe('gesture login', () => {
-        it('renders the grid above the admin password field when available', () => {
+        it('renders the grid instead of the admin password field when available', () => {
             setNormalState({ gestureStatus: GESTURE_AVAILABLE });
             const { container } = render(<LoginPage />);
 
-            const panel = gesturePanel();
-            expect(panel).toBeTruthy();
-            const passwordInput = container.querySelector('#password')!;
-            // Node.compareDocumentPosition: 4 means "follows".
-            expect(panel!.compareDocumentPosition(passwordInput) & 4).toBeTruthy();
+            expect(gesturePanel()).toBeTruthy();
+            expect(container.querySelector('#password')).toBeNull();
         });
 
         it('does not render the grid when the status is unknown', () => {
@@ -678,6 +679,7 @@ describe('LoginPage', () => {
             });
 
             expect(screen.getByTestId('gesture-login-message').textContent).toContain('2');
+            switchToPassword();
             expect(container.querySelector('#password')).not.toBeDisabled();
         });
 
@@ -727,8 +729,9 @@ describe('LoginPage', () => {
 
             // The server buckets are independent; the UI must not turn a
             // gesture throttle into a password lockout.
-            expect(container.querySelector('#password')).not.toBeDisabled();
             expect(screen.getByTestId('gesture-login-message')).toBeTruthy();
+            switchToPassword();
+            expect(container.querySelector('#password')).not.toBeDisabled();
         });
 
         it('does not decrement the remaining count on a network failure', () => {
@@ -758,6 +761,114 @@ describe('LoginPage', () => {
             expect(mockQueryClient.invalidateQueries).toHaveBeenCalledWith({
                 queryKey: ['gesture-login-status'],
             });
+        });
+    });
+
+    // Stacked, the grid and the password form ran past one phone screen.
+    describe('login method toggle', () => {
+        it('is not shown when gesture login is off', () => {
+            setNormalState({ passkeysExist: true });
+            const { container } = render(<LoginPage />);
+
+            expect(loginMethodToggle()).toBeNull();
+            expect(container.querySelector('#password')).toBeTruthy();
+        });
+
+        it('is not shown when the gesture is locked, so the password is there', () => {
+            setNormalState({ gestureStatus: GESTURE_LOCKED });
+            const { container } = render(<LoginPage />);
+
+            expect(loginMethodToggle()).toBeNull();
+            expect(container.querySelector('#password')).toBeTruthy();
+            expect(screen.getByTestId('gesture-locked-notice')).toBeTruthy();
+        });
+
+        it('starts on the gesture, keeping passkey and reset password below it', () => {
+            setNormalState({ gestureStatus: GESTURE_AVAILABLE, passkeysExist: true });
+            render(<LoginPage />);
+
+            expect(loginMethodToggle()).toBeTruthy();
+            expect(screen.getByRole('button', { name: 'loginMethodGesture' })).toHaveAttribute('aria-pressed', 'true');
+            expect(screen.getByRole('button', { name: 'loginMethodPassword' })).toHaveAttribute('aria-pressed', 'false');
+            expect(gesturePanel()).toBeTruthy();
+            expect(screen.getByText('loginWithPasskey')).toBeTruthy();
+            expect(screen.getByText('resetPassword')).toBeTruthy();
+            // Only the divider before the passkey is left.
+            expect(screen.getAllByText('or')).toHaveLength(1);
+        });
+
+        it('switches to the password form and focuses it', () => {
+            setNormalState({ gestureStatus: GESTURE_AVAILABLE });
+            const { container } = render(<LoginPage />);
+
+            switchToPassword();
+
+            const passwordInput = container.querySelector('#password');
+            expect(passwordInput).toBeTruthy();
+            expect(document.activeElement).toBe(passwordInput);
+            expect(gesturePanel()).toBeNull();
+            expect(screen.getByRole('button', { name: 'loginMethodPassword' })).toHaveAttribute('aria-pressed', 'true');
+        });
+
+        it('switches back to the gesture', () => {
+            setNormalState({ gestureStatus: GESTURE_AVAILABLE });
+            const { container } = render(<LoginPage />);
+
+            switchToPassword();
+            fireEvent.click(screen.getByRole('button', { name: 'loginMethodGesture' }));
+
+            expect(gesturePanel()).toBeTruthy();
+            expect(container.querySelector('#password')).toBeNull();
+        });
+
+        it('keeps the current method when its button is pressed again', () => {
+            setNormalState({ gestureStatus: GESTURE_AVAILABLE });
+            render(<LoginPage />);
+
+            fireEvent.click(screen.getByRole('button', { name: 'loginMethodGesture' }));
+
+            expect(gesturePanel()).toBeTruthy();
+            expect(screen.getByRole('button', { name: 'loginMethodGesture' })).toHaveAttribute('aria-pressed', 'true');
+        });
+
+        it('submits the admin password after switching', () => {
+            setNormalState({ gestureStatus: GESTURE_AVAILABLE });
+            const { container } = render(<LoginPage />);
+
+            switchToPassword();
+            fireEvent.change(container.querySelector('#password')!, { target: { value: 'mySecret' } });
+            fireEvent.click(screen.getByRole('button', { name: 'signIn' }));
+
+            expect(mutationMocks['adminLogin'].mutate).toHaveBeenCalledWith('mySecret');
+        });
+
+        it('clears gesture feedback when switching to the password and back', () => {
+            setNormalState({ gestureStatus: GESTURE_AVAILABLE });
+            render(<LoginPage />);
+
+            act(() => {
+                mutationCallbacks['gestureLogin']?.onError?.({
+                    response: { status: 401, data: { code: 'gesture_incorrect', attemptsRemaining: 2 } },
+                });
+            });
+            expect(screen.getByTestId('gesture-login-message')).toBeTruthy();
+
+            switchToPassword();
+            fireEvent.click(screen.getByRole('button', { name: 'loginMethodGesture' }));
+
+            expect(screen.queryByTestId('gesture-login-message')).toBeNull();
+        });
+
+        it('falls back to the password form when the gesture locks', () => {
+            setNormalState({ gestureStatus: GESTURE_AVAILABLE });
+            const { container, rerender } = render(<LoginPage />);
+
+            queryResults['gesture-login-status'] = { ...queryResults['gesture-login-status'], data: GESTURE_LOCKED };
+            rerender(<LoginPage />);
+
+            expect(loginMethodToggle()).toBeNull();
+            expect(gesturePanel()).toBeNull();
+            expect(container.querySelector('#password')).toBeTruthy();
         });
     });
 

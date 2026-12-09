@@ -11,7 +11,7 @@ UPDATE_KEY_LIST=1 npx vitest run src/utils/locales/__tests__/localeParity.test.t
 
 This list is intentionally unnumbered. When new keys are inserted, only the local section order changes.
 
-Total keys: 1686
+Total keys: 1689
 
 ## Summary
 
@@ -65,7 +65,7 @@ Total keys: 1686
 | Filename template | 37 | `filenameTemplate` | `filenameBatchRenameError` |
 | Filename template reference (information panel) | 45 | `filenameRefInformationTitle` | `filenameRefItemNestedPathDesc` |
 | Statistics | 87 | `statisticsTitle` | `openCollection` |
-| Gesture Login (admin only) | 55 | `or` | `danmakuDelete` |
+| Gesture Login (admin only) | 58 | `or` | `danmakuDelete` |
 | Player quality (variants) | 30 | `quality` | `qualityCancelFailed` |
 | Multi-instance federation | 81 | `federationTitle` | `federationLoadError` |
 
@@ -1835,6 +1835,9 @@ Total keys: 1686
 | --- |
 | `or` |
 | `gestureLogin` |
+| `loginMethod` |
+| `loginMethodGesture` |
+| `loginMethodPassword` |
 | `gestureLoginHelper` |
 | `gestureLoginConvenienceWarning` |
 | `gestureLoginPasswordRequired` |

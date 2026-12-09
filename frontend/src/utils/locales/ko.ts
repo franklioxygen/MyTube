@@ -1907,6 +1907,9 @@ export const ko = {
   // Gesture Login (admin only)
   or: "또는",
   gestureLogin: "제스처 로그인",
+  loginMethod: "로그인 방법",
+  loginMethodGesture: "제스처",
+  loginMethodPassword: "비밀번호",
   gestureLoginHelper: "3x3 패턴을 그려 관리자로 로그인합니다. 제스처를 세 번 틀려도 복구 수단으로 비밀번호 로그인은 계속 사용할 수 있습니다.",
   gestureLoginConvenienceWarning: "제스처는 편의 수단일 뿐 비밀번호를 대체하지 않습니다. 가능하면 HTTPS를 사용하세요.",
   gestureLoginPasswordRequired: "먼저 비밀번호 로그인을 켜고 저장하세요.",

@@ -1910,6 +1910,9 @@ export const ar = {
   // Gesture Login (admin only)
   or: "أو",
   gestureLogin: "تسجيل الدخول بالنمط",
+  loginMethod: "طريقة تسجيل الدخول",
+  loginMethodGesture: "النمط",
+  loginMethodPassword: "كلمة المرور",
   gestureLoginHelper: "ارسم نمطًا على شبكة 3x3 لتسجيل الدخول كمسؤول. يبقى تسجيل الدخول بكلمة المرور متاحًا للاسترداد بعد ثلاث محاولات نمط خاطئة.",
   gestureLoginConvenienceWarning: "النمط وسيلة للتيسير وليس بديلاً عن كلمة المرور. استخدم HTTPS كلما أمكن.",
   gestureLoginPasswordRequired: "فعّل تسجيل الدخول بكلمة المرور واحفظه أولاً.",

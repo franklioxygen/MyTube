@@ -1981,6 +1981,9 @@ export const fr = {
   // Gesture Login (admin only)
   or: "OU",
   gestureLogin: "Connexion par geste",
+  loginMethod: "Méthode de connexion",
+  loginMethodGesture: "Geste",
+  loginMethodPassword: "Mot de passe",
   gestureLoginHelper: "Dessinez un motif 3x3 pour vous connecter en tant qu'administrateur. La connexion par mot de passe reste disponible comme recours après trois gestes incorrects.",
   gestureLoginConvenienceWarning: "Un geste est un confort, pas un remplacement de votre mot de passe. Utilisez HTTPS lorsque c'est possible.",
   gestureLoginPasswordRequired: "Activez et enregistrez d'abord la connexion par mot de passe.",
