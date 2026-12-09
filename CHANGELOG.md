@@ -12,7 +12,7 @@
 
 - Stop retrying a subscription video after five failed downloads. A video that cannot be downloaded (removed, region-locked, blocked) was retried on every check forever, adding a failed history row and a failure notification each time, and on Twitch it also held back every newer video. From the fifth failure the subscription moves past it; the last history row keeps its Retry button. Opt-in history retention now keeps subscription failure rows long enough for the count to reach five ([#599](https://github.com/franklioxygen/MyTube/pull/599)).
 
-- Visitors resume from their own device, not the admin's progress ([#600](https://github.com/franklioxygen/MyTube/pull/600)). The server keeps one playback position per video and only the admin can save it, so a visitor resumed from wherever the admin stopped and saw the admin's half-watched videos under "continue watching" and in Up Next. For a visitor, the server's position and last-played time are now ignored and playback resumes from the position saved in this browser. A visitor's position still does not follow them to another device.
+- Visitors resume from their own device, not the admin's progress ([#600](https://github.com/franklioxygen/MyTube/pull/600)). The server keeps one playback position per video and only the admin can save it, so a visitor resumed from wherever the admin stopped and saw the admin's half-watched videos under "continue watching" and in Up Next. For a visitor, the server's position and last-played time are now ignored: playback resumes from the position saved in this browser, and History lists the videos this browser played, newest first ([#602](https://github.com/franklioxygen/MyTube/pull/602)). A visitor's position still does not follow them to another device.
 
 ### Docs
 
