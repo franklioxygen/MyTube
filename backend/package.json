@@ -1,6 +1,6 @@
 {
   "name": "backend",
-  "version": "1.11.30",
+  "version": "1.11.31",
   "main": "server.js",
   "scripts": {
     "preinstall": "node scripts/check-supported-node.cjs backend",

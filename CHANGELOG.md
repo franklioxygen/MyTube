@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.11.31 (2026-12-09)
+
 ### Feature
 
 - Use the iOS app's chevron seek icons in the player. The six seek buttons show one, two or three chevrons for the short, medium and long intervals instead of a mix of Material arrows and fast-forward icons, in the standard player and D Mode alike ([#601](https://github.com/franklioxygen/MyTube/pull/601)).
