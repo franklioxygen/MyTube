@@ -5,6 +5,7 @@ import { Video } from '../types';
 import { buildAuthorAvatarPathMap, withCanonicalAuthorAvatar } from '../utils/authorAvatar';
 import { isRemoteVideo } from '../utils/libraryItem';
 import { defaultQueryConfig } from '../utils/queryConfig';
+import { withoutAdminPlaybackState } from '../utils/videoResumeProgress';
 
 /**
  * A detail records the opening of the video during which its request
@@ -20,12 +21,13 @@ interface UseVideoQueriesProps {
     videoId: string | undefined;
     videos: Video[];
     showComments: boolean;
+    isVisitor: boolean;
 }
 
 /**
  * Custom hook to manage all video-related data fetching
  */
-export function useVideoQueries({ videoId, videos, showComments }: UseVideoQueriesProps) {
+export function useVideoQueries({ videoId, videos, showComments, isVisitor }: UseVideoQueriesProps) {
     const avatarPathByKey = useMemo(
         () => buildAuthorAvatarPathMap(videos),
         [videos]
@@ -70,10 +72,13 @@ export function useVideoQueries({ videoId, videos, showComments }: UseVideoQueri
         enabled: !!videoId,
         retry: false
     });
-    const video = useMemo(
-        () => rawVideo ? withCanonicalAuthorAvatar(rawVideo, avatarPathByKey) : rawVideo,
-        [avatarPathByKey, rawVideo]
-    );
+    // Stripped on read, not in the cache, so a role change in the same tab
+    // applies without a refetch.
+    const video = useMemo(() => {
+        if (!rawVideo) return rawVideo;
+        const normalized = withCanonicalAuthorAvatar(rawVideo, avatarPathByKey);
+        return isVisitor ? withoutAdminPlaybackState(normalized) : normalized;
+    }, [avatarPathByKey, isVisitor, rawVideo]);
 
     // Fetch comments
     const { data: comments = [], isLoading: loadingComments } = useQuery({

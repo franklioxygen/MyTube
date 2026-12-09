@@ -1,3 +1,5 @@
+import type { Video } from "../types";
+
 const VIDEO_RESUME_PROGRESS_PREFIX = "mytube:video-resume-progress:";
 const LOCAL_PROGRESS_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 const LOCAL_PROGRESS_FRESHNESS_SLOP_MS = 60 * 1000;
@@ -102,6 +104,20 @@ export function writeVideoResumeProgress(
   } catch {
     // localStorage can be unavailable or full; backend progress remains primary.
   }
+}
+
+/**
+ * The server keeps one playback position per video, and only the admin can
+ * save it, so what a visitor receives is the admin's watch state. A visitor
+ * resumes from this device's store alone.
+ */
+export function withoutAdminPlaybackState(video: Video): Video {
+  return {
+    ...video,
+    progress: undefined,
+    progressUpdatedAt: undefined,
+    lastPlayedAt: undefined,
+  };
 }
 
 export function getBestVideoResumeProgress(

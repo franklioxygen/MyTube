@@ -8,6 +8,7 @@ import { brand, modeColors, neutral, overlay } from '../../theme/colors';
 import type { FavoriteCollectionItem, Video } from '../../types';
 import { api } from '../../utils/apiClient';
 import { formatDuration, parseDuration } from '../../utils/formatUtils';
+import { getBestVideoResumeProgress } from '../../utils/videoResumeProgress';
 import { useFavoriteThumbnail } from './useFavoriteThumbnail';
 
 interface FavoriteHeroProps {
@@ -28,7 +29,9 @@ const FavoriteHero: React.FC<FavoriteHeroProps> = ({ video, variant = 'featured'
     const isContinue = variant === 'continue';
     // Playback progress as a 0–1 fraction, for the resume line on the thumbnail.
     const durationSeconds = parseDuration(video.duration);
-    const progressSeconds = typeof video.progress === 'number' ? video.progress : 0;
+    // Same position the continue list picked this video by, so a visitor's
+    // local progress shows too.
+    const progressSeconds = getBestVideoResumeProgress(video.id, video.progress, video.progressUpdatedAt);
     const progressRatio = durationSeconds > 0
         ? Math.min(1, Math.max(0, progressSeconds / durationSeconds))
         : 0;

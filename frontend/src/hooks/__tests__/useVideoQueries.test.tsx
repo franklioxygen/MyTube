@@ -17,15 +17,17 @@ const remote = (id: string) => ({
 });
 
 // The app's defaults: queries stay fresh for five minutes.
-const setup = (initialId: string, videos: Video[] = []) => {
+const setup = (initialId: string, videos: Video[] = [], isVisitor = false) => {
     const client = new QueryClient({ defaultOptions: { queries: { ...defaultQueryConfig, retry: false } } });
     const wrapper = ({ children }: { children: React.ReactNode }) => (
         <QueryClientProvider client={client}>{children}</QueryClientProvider>
     );
     // The player stays mounted while /video/:id changes.
+    const initialProps: { id: string; isVisitor?: boolean } = { id: initialId, isVisitor };
     const hook = renderHook(
-        ({ id }) => useVideoQueries({ videoId: id, videos, showComments: false }),
-        { wrapper, initialProps: { id: initialId } },
+        ({ id, isVisitor = false }) =>
+            useVideoQueries({ videoId: id, videos, showComments: false, isVisitor }),
+        { wrapper, initialProps },
     );
     return { client, ...hook };
 };
@@ -34,6 +36,31 @@ describe('useVideoQueries', () => {
     beforeEach(() => {
         get.mockReset();
         get.mockImplementation(async (url: string) => ({ data: remote(url.split('/').pop()!) }));
+    });
+
+    it("hides the admin's playback state from a visitor, without a refetch on a role change", async () => {
+        get.mockImplementation(async (url: string) => ({
+            data: {
+                id: url.split('/').pop(),
+                title: 'native',
+                progress: 600,
+                progressUpdatedAt: 1_700_000_000_000,
+                lastPlayedAt: 1_700_000_000_000,
+            },
+        }));
+        const { result, rerender } = setup('v1', [], true);
+        await waitFor(() => expect(result.current.hasSettledDetail).toBe(true));
+        expect(result.current.video).toMatchObject({
+            id: 'v1',
+            progress: undefined,
+            progressUpdatedAt: undefined,
+            lastPlayedAt: undefined,
+        });
+
+        // An admin sign-in in the same tab reads the cached detail in full.
+        rerender({ id: 'v1', isVisitor: false });
+        expect(result.current.video?.progress).toBe(600);
+        expect(get).toHaveBeenCalledTimes(1);
     });
 
     it('counts a cached native detail as settled without a fresh request', async () => {

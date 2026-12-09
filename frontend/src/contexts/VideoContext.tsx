@@ -12,6 +12,7 @@ import { useAuth } from './AuthContext';
 import { useLanguage } from './LanguageContext';
 import { useSnackbar } from './SnackbarContext';
 import { isRemoteVideo, libraryPollInterval } from '../utils/libraryItem';
+import { withoutAdminPlaybackState } from '../utils/videoResumeProgress';
 const MAX_SEARCH_RESULTS = 200; // Maximum number of search results to keep in memory
 
 // The external platforms `/search` can be asked for, one section of the search
@@ -172,11 +173,13 @@ export const VideoProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     // Filter invisible videos when in visitor mode. Items from other instances
     // are the owner's alone, so a list cached before a switch to a visitor
-    // must not show them either.
+    // must not show them either, and neither may the owner's playback state.
     const videos = useMemo(() => {
         const normalizedVideos = withCanonicalAuthorAvatars(videosRaw);
         if (isVisitor) {
-            return normalizedVideos.filter(video => (video.visibility ?? 1) === 1 && !isRemoteVideo(video));
+            return normalizedVideos
+                .filter(video => (video.visibility ?? 1) === 1 && !isRemoteVideo(video))
+                .map(withoutAdminPlaybackState);
         }
         return normalizedVideos;
     }, [videosRaw, isVisitor]);
