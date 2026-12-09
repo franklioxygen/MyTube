@@ -77,6 +77,12 @@
 
 [MikMok](https://github.com/franklioxygen/MikMok) 是 MyTube 的短视频 Web 客户端，可通过 API 连接 MyTube，提供更适合短视频浏览的流式观看体验。
 
+## iOS 应用
+
+**MTB: Home Video Library** 是 MyTube 的原生 iPhone 和 iPad 应用，登录您自己的 MyTube 服务器后，即可随时随地浏览和播放视频。
+
+<a href="https://apps.apple.com/app/mtb-home-video-library/id6844858630"><img height="48" alt="在 App Store 下载" src="documents/assets/app-store-badge-zh-cn.svg" /></a>
+
 ## Android 客户端
 
 [mytube-android](https://github.com/franklioxygen/mytube-android) 是 MyTube 的原生 Android 客户端，通过 API 连接到您的 MyTube 服务器，可在移动设备上浏览和播放视频。
@@ -134,6 +140,8 @@
 - 二次开发与分发 本项目代码开源，任何个人或组织基于本项目代码进行修改、二次开发时，应遵守开源协议。 特别声明： 若第三方人为修改代码以规避、去除本软件原有的用户认证机制/安全限制，并进行公开分发或传播，由此引发的一切责任事件及法律后果，需由该代码修改发布者承担全部责任。我们强烈不建议用户规避或篡改任何安全验证机制。
 
 - 非盈利声明 本项目为完全免费的开源项目。开发者从未在任何平台发布捐赠信息，本软件本身不收取任何费用，亦不提供任何形式的付费增值服务。任何声称代表本项目收取费用、销售软件或寻求捐赠的信息均为虚假信息，请用户仔细甄别，谨防上当受骗。
+
+- 商标声明 Apple 和 Apple 标志是 Apple Inc. 在美国及其他国家和地区注册的商标。App Store 是 Apple Inc. 在美国及其他国家和地区注册的服务商标。
 
 ## 许可证
 
