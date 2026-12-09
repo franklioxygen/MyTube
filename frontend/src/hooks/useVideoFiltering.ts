@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Collection, Video } from "../types";
 import { normalizeTagKey } from "../utils/tagUtils";
+import { readVideoResumeProgress } from "../utils/videoResumeProgress";
 import { ViewMode } from "./useViewMode";
 
 const EMPTY_TAG_SET = new Set<string>();
@@ -69,6 +70,7 @@ interface UseVideoFilteringProps {
   collections: Collection[];
   authorTags?: Record<string, string[]>;
   collectionTags?: Record<string, string[]>;
+  isVisitor?: boolean;
 }
 
 export const useVideoFiltering = ({
@@ -78,6 +80,7 @@ export const useVideoFiltering = ({
   collections,
   authorTags,
   collectionTags,
+  isVisitor = false,
 }: UseVideoFilteringProps): Video[] => {
   const videoArray = useMemo(
     () => (Array.isArray(videos) ? videos : []),
@@ -163,9 +166,17 @@ export const useVideoFiltering = ({
     }
 
     if (viewMode === "history") {
+      // A visitor's list carries no lastPlayedAt: the server's is the admin's.
+      // Their history is what this device's resume store recorded instead.
+      const getLastPlayedAt = (video: Video): number =>
+        (isVisitor
+          ? readVideoResumeProgress(video.id)?.updatedAt
+          : video.lastPlayedAt) || 0;
+
       return videoArray
-        .filter((video) => {
-          if (!video.lastPlayedAt) return false;
+        .map((video) => ({ video, lastPlayedAt: getLastPlayedAt(video) }))
+        .filter(({ video, lastPlayedAt }) => {
+          if (!lastPlayedAt) return false;
           return videoMatchesTags(
             video,
             normalizedSelectedTags,
@@ -175,7 +186,8 @@ export const useVideoFiltering = ({
             collectionIdsByVideoId
           );
         })
-        .sort((a, b) => (b.lastPlayedAt || 0) - (a.lastPlayedAt || 0));
+        .sort((a, b) => b.lastPlayedAt - a.lastPlayedAt)
+        .map(({ video }) => video);
     }
 
     // Collections mode: show first video of each collection that has any matching video
@@ -216,6 +228,7 @@ export const useVideoFiltering = ({
     return videoArray.filter((video) => matchingFirstVideoIds.has(video.id));
   }, [
     viewMode,
+    isVisitor,
     videoArray,
     normalizedSelectedTags,
     collections,

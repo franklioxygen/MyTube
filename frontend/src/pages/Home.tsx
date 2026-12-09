@@ -8,6 +8,7 @@ import { LCPImagePreloader } from '../components/LCPImagePreloader';
 import { VideoGrid } from '../components/VideoGrid';
 import VideoBatchToolbar from '../components/VideoBatchToolbar';
 import { useVideoSelection } from '../hooks/useVideoSelection';
+import { useAuth } from '../contexts/AuthContext';
 import { useCollection } from '../contexts/CollectionContext';
 import { useHomeViewModeRequestOptional } from '../contexts/HomeViewModeRequestContext';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -54,6 +55,7 @@ const Home: React.FC<HomeProps> = ({ initialViewMode }) => {
         deleteVideos
     } = useVideo();
     const { collections } = useCollection();
+    const { userRole } = useAuth();
     const { data: settings, isLoading: settingsLoading } = useSettings();
     const location = useLocation();
     const navigate = useNavigate();
@@ -121,7 +123,8 @@ const Home: React.FC<HomeProps> = ({ initialViewMode }) => {
         selectedTags,
         collections,
         authorTags: settings?.authorTags,
-        collectionTags: settings?.collectionTags
+        collectionTags: settings?.collectionTags,
+        isVisitor: userRole === 'visitor'
     });
     // "Delete all filtered" removes this instance's files: items from another
     // instance are not deleted from here.

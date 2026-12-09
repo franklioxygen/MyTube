@@ -255,6 +255,13 @@ describe('Home Page', () => {
         expect(screen.getByText('noVideosYet')).toBeInTheDocument();
     });
 
+    it('tells the filter a visitor is signed in, so History reads this device', () => {
+        renderHome();
+        expect(mockUseVideoFiltering).toHaveBeenCalledWith(
+            expect.objectContaining({ isVisitor: true })
+        );
+    });
+
     it('renders main content when videos exist', () => {
         // We need to trick the component to think videos exist
         // The component checks `videoArray.length > 0` directly from useVideo
