@@ -43,6 +43,9 @@
 
 ## 功能特点
 
+<details>
+<summary>展开全部功能</summary>
+
 - **视频下载**：通过简单的 URL 输入下载 YouTube、Bilibili、Twitch、MissAV 以及其他 yt-dlp 支持的视频。
 - **并行与批量下载**：多个下载任务排队并行，可一次粘贴多个链接，并同时查看各任务进度。
 - **视频上传**：直接上传本地视频文件到您的库，并自动生成缩略图。
@@ -69,6 +72,8 @@
 - **Telegram 机器人**：下载任务成功或失败时接收通知，也可以把链接发给机器人来添加下载任务。
 - **浏览器扩展**：提供 Chrome 扩展，支持直接从浏览器下载视频。支持所有 yt-dlp 支持的站点。
 
+</details>
+
 ## 浏览器扩展
 
 有关安装和使用说明，请参阅 [浏览器扩展](documents/zh/chrome-extension.md)。
@@ -76,6 +81,12 @@
 ## MikMok
 
 [MikMok](https://github.com/franklioxygen/MikMok) 是 MyTube 的短视频 Web 客户端，可通过 API 连接 MyTube，提供更适合短视频浏览的流式观看体验。
+
+## iOS 应用
+
+**MTB: Home Video Library** 是 MyTube 的原生 iPhone 和 iPad 应用，登录您自己的 MyTube 服务器后，即可随时随地浏览和播放视频。
+
+<a href="https://apps.apple.com/app/mtb-home-video-library/id6844858630"><img height="48" alt="在 App Store 下载" src="documents/assets/app-store-badge-zh-cn.svg" /></a>
 
 ## Android 客户端
 
@@ -134,6 +145,8 @@
 - 二次开发与分发 本项目代码开源，任何个人或组织基于本项目代码进行修改、二次开发时，应遵守开源协议。 特别声明： 若第三方人为修改代码以规避、去除本软件原有的用户认证机制/安全限制，并进行公开分发或传播，由此引发的一切责任事件及法律后果，需由该代码修改发布者承担全部责任。我们强烈不建议用户规避或篡改任何安全验证机制。
 
 - 非盈利声明 本项目为完全免费的开源项目。开发者从未在任何平台发布捐赠信息，本软件本身不收取任何费用，亦不提供任何形式的付费增值服务。任何声称代表本项目收取费用、销售软件或寻求捐赠的信息均为虚假信息，请用户仔细甄别，谨防上当受骗。
+
+- 商标声明 Apple 和 Apple 标志是 Apple Inc. 在美国及其他国家和地区注册的商标。App Store 是 Apple Inc. 在美国及其他国家和地区注册的服务商标。
 
 ## 许可证
 

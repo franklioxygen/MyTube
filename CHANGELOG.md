@@ -2,6 +2,230 @@
 
 ## Unreleased
 
+### Feature
+
+- Use the iOS app's chevron seek icons in the player. The six seek buttons show one, two or three chevrons for the short, medium and long intervals instead of a mix of Material arrows and fast-forward icons, in the standard player and D Mode alike ([#601](https://github.com/franklioxygen/MyTube/pull/601)).
+
+### Fix
+
+- Download Bilibili videos in bounded chunks. Bilibili's stream CDNs began refusing whole-file requests: the bilivideo.com mirrors answer HTTP 567 to a request without a `Range` header and the Akamai mirror answers 403 to an open-ended one, so every Bilibili download failed. `--http-chunk-size` now defaults to 10M for Bilibili, and a configured chunk size still wins. yt-dlp is also no longer asked for Bilibili subtitles, which MyTube fetches from the Bilibili API itself: with no `--sub-langs` it picked the danmaku XML, and ffmpeg's failure to convert it put a misleading "Invalid data found" line into every failure message ([#598](https://github.com/franklioxygen/MyTube/pull/598)).
+
+- Stop retrying a subscription video after five failed downloads. A video that cannot be downloaded (removed, region-locked, blocked) was retried on every check forever, adding a failed history row and a failure notification each time, and on Twitch it also held back every newer video. From the fifth failure the subscription moves past it; the last history row keeps its Retry button. Opt-in history retention now keeps subscription failure rows long enough for the count to reach five ([#599](https://github.com/franklioxygen/MyTube/pull/599)).
+
+- Visitors resume from this browser, not the server's progress ([#600](https://github.com/franklioxygen/MyTube/pull/600)). The server keeps one playback position per video and only the admin can save it, so a visitor resumed from wherever the admin stopped and saw the admin's half-watched videos under "continue watching" and in Up Next. For a visitor, the server's position and last-played time are now ignored: playback resumes from the position saved in this browser, and History lists the videos played in this browser, newest first ([#602](https://github.com/franklioxygen/MyTube/pull/602)). That record belongs to the browser, not the account, so everyone who plays videos in the same browser, the admin included, shares it. A position saved more than 30 days ago is not resumed, though the video stays in History. A visitor's position does not follow them to another device.
+
+### Docs
+
+- Add an iOS App section to both READMEs with Apple's "Download on the App Store" badge for MTB: Home Video Library, the iPhone and iPad app for MyTube, and Apple's trademark credit line in the disclaimer.
+
+- Fold the README feature lists into a collapsible section.
+
+## v1.11.30 (2026-12-08)
+
+### Feature
+
+- BilibiliSponsorBlock now uses a server the admin chooses ([#595](https://github.com/franklioxygen/MyTube/pull/595), [#597](https://github.com/franklioxygen/MyTube/pull/597), [#596](https://github.com/franklioxygen/MyTube/issues/596)). bsbsb.top shut down: its endpoint answered an nginx 404 page, which read as "no segments", so the feature silently did nothing. The community behind BiliFlashDrop runs the same open-source server at other addresses, so the server is now a setting under Settings → Video Playback, empty by default, and nothing is looked up until it is set. Answers are cached per server and the player fetches segments again when the server changes. A 404 counts as "no segments" only when its body is a JSON list, so a server that has gone away now shows as a failed lookup.
+
+### Fix
+
+- Center the site name on the header logo icon ([#593](https://github.com/franklioxygen/MyTube/pull/593)).
+
+### Docs
+
+- Add the brand kit under `brand/`: the mark, wordmark, lockups, app, web and extension icons, the script that draws them, and usage guidelines in English and Chinese ([#594](https://github.com/franklioxygen/MyTube/pull/594)).
+
+- Use a capture of the demo site as the README screenshot ([#593](https://github.com/franklioxygen/MyTube/pull/593)).
+
+## v1.11.29 (2026-12-07)
+
+### Security
+
+- Remove the default admin password (GHSA-8g5g-544w-xhgv) ([#590](https://github.com/franklioxygen/MyTube/pull/590)). Enabling login without typing a password stored a hash of the documented default "123", so anyone could sign in as admin on an install that turned login on that way. Enabling login, or turning password login back on, now requires an admin password, and nothing is seeded. A stored copy of the old default is refused on every admin password path and counts as no password, so an install still using it has to set a new one. Changing the admin password signs out other admin sessions.
+
+### Feature
+
+- Replace the MyTube icon in the web app and the browser extension ([#592](https://github.com/franklioxygen/MyTube/pull/592)). The TV-set logo gives way to a mint play triangle whose tip runs on as one line into an open loop, on a teal badge. The tab icon is drawn for 16, 32 and 48 px, `favicon.ico` is linked with `?v=2` to get past its one-year browser cache, and the web app gains an Apple touch icon and proper maskable manifest icons.
+
+### Performance
+
+- Cut the web app's first-load weight ([#586](https://github.com/franklioxygen/MyTube/pull/586)). Scripts are precompressed at build time (brotli and gzip) and served compressed by both Express and the nginx frontend image. Home and the login page load with the entry bundle, so the first load is four scripts instead of thirty. Lighthouse desktop on an empty library went from 88-89 to 100, and the login page no longer shifts while its sign-in methods load.
+
+### Fix
+
+- Settings page fixes ([#588](https://github.com/franklioxygen/MyTube/pull/588)). The page shows a spinner while settings load and an error with Retry when they fail, instead of editable defaults with Save enabled. Unsaved edits are marked next to Save, kept when leaving the page and offered back, and a reload warns before dropping them. Language and theme save as soon as they change and never count as unsaved. Filled warning chips get dark text for contrast, and on mobile the progress thumb no longer covers the time at 0:00.
+
+- A rejected settings save no longer strips tags from videos: tags are removed only after the save succeeds ([#590](https://github.com/franklioxygen/MyTube/pull/590)).
+
+### Docs
+
+- Explain MissAV's "blocked by Cloudflare verification" error in the Docker guides: why Cloudflare challenges the egress address, that the headless browser follows the container's `HTTP_PROXY`/`HTTPS_PROXY`/`NO_PROXY` rather than yt-dlp's `--proxy`, and how to see the address Cloudflare judges ([#591](https://github.com/franklioxygen/MyTube/pull/591), [#589](https://github.com/franklioxygen/MyTube/issues/589)).
+
+## v1.11.28 (2026-12-04)
+
+### Feature
+
+- Quality selector ([#579](https://github.com/franklioxygen/MyTube/pull/579)). Admins can make a 1080p, 720p, 480p or 360p copy of a local video below its original height from the player's Quality menu, and viewers switch between the original and its copies while watching. Copies are H.264/AAC MP4s made one at a time in the background at lowered priority, with progress and cancel. The original file is never changed. A copy belongs to the exact file it was made from, so a re-download, a changed file or deleting the video removes it. Cloud and mounted-folder videos cannot be transcoded.
+
+- Set and edit a video's publish date ([#578](https://github.com/franklioxygen/MyTube/pull/578), [#572](https://github.com/franklioxygen/MyTube/issues/572)). Uploaded videos used to be fixed to the upload day, so sorting a channel by publish date put old uploads last. The Manage page edits the publish date beside the date added, the upload dialog takes an optional publish date for the batch, and `PUT /api/videos/:id` and both upload endpoints accept `date`. The two dates are now labelled "Publish date" and "Date added".
+
+### Fix
+
+- Up Next no longer leads with the same favourite video whatever is playing, and a play counts as abandoned only under 30 seconds. The bar used to be 5% of the duration, which marked most plays of long videos abandoned and halved their scores ([#577](https://github.com/franklioxygen/MyTube/pull/577)).
+
+- Apply database migrations that drizzle rolled back over self-healed schema ([#580](https://github.com/franklioxygen/MyTube/pull/580)). Where a startup self-heal had already added a column that a later migration adds again, the whole pending batch rolled back on every boot, so nothing after migration 0013 was recorded and data migrations never ran. The batch is now applied again, skipping only statements for objects that already exist.
+
+- Author pages use the saved default sort and remember a manual choice ([#583](https://github.com/franklioxygen/MyTube/pull/583), [#581](https://github.com/franklioxygen/MyTube/issues/581)).
+
+- Random sort keeps its order when a list page remounts, so going back from a video lands on the same shuffle, and changing the sort resets the page number again ([#584](https://github.com/franklioxygen/MyTube/pull/584)).
+
+- Toggling loop during a quality switch no longer starts a paused video ([#582](https://github.com/franklioxygen/MyTube/pull/582)).
+
+### Docs
+
+- Cover recent features in the READMEs and move detail the docs already hold out of them ([#585](https://github.com/franklioxygen/MyTube/pull/585)).
+
+## v1.11.27 (2026-12-02)
+
+### Feature
+
+- Skip BilibiliSponsorBlock segments in Bilibili videos, behind their own switch, off by default ([#576](https://github.com/franklioxygen/MyTube/pull/576), [#574](https://github.com/franklioxygen/MyTube/issues/574)). Segments are matched to the part (P) being played. The part lookup now reads `x/player/pagelist`, which answers without Bilibili cookies, and danmaku refresh uses it too. The bsbsb.top server this used shut down shortly after; v1.11.30 makes the server a setting.
+
+### Fix
+
+- Uploaded videos show their author's avatar ([#575](https://github.com/franklioxygen/MyTube/pull/575), [#573](https://github.com/franklioxygen/MyTube/issues/573)). Uploads have no channel URL, so they never matched the author's downloaded videos and fell back to the default avatar. They now use the avatar of the author with exactly the same name from any source.
+
+### Security
+
+- Upgrade axios in the backend (SNYK-JS-AXIOS-23188833) ([#571](https://github.com/franklioxygen/MyTube/pull/571)).
+
+## v1.11.26 (2026-12-01)
+
+### Security
+
+- Issue single-use passkey challenges (GHSA-5pjx-mgh3-3f8p) ([#567](https://github.com/franklioxygen/MyTube/pull/567)). The passkey verify endpoints trusted the challenge sent back in the request, so a captured assertion could be replayed for new admin sessions. The server now remembers each challenge it issues for two minutes, for registration or sign-in only, and consumes it on the first verify attempt. Pending challenges are bounded.
+
+- Dependency updates for security alerts: react-router 8.5.3 (GHSA-mjj8-rxh9-q8f5, GHSA-qhgm-jj2j-75wj, GHSA-2rq8-3rm6-2w8f), minimatch, ws and cross-spawn, and axios in the frontend ([#564](https://github.com/franklioxygen/MyTube/pull/564), [#566](https://github.com/franklioxygen/MyTube/pull/566), [#570](https://github.com/franklioxygen/MyTube/pull/570)).
+
+## v1.11.25 (2026-11-30)
+
+### Feature
+
+- Danmaku display area (1/4, 1/3, 1/2 or full), text size (50-200%) and speed (0.5-2x), kept per browser like opacity ([#562](https://github.com/franklioxygen/MyTube/pull/562)).
+
+### Fix
+
+- Show yt-dlp's own reason when a download fails ([#560](https://github.com/franklioxygen/MyTube/pull/560)). Failures were recorded as "yt-dlp process exited with code 1", while the real reason, such as a geo-block, a private video or a sign-in wall, only reached the container log. The message now uses yt-dlp's last `ERROR:` line, capped at 300 characters. A line that could carry a secret (credentials, a signed URL, a local path, HTTP traffic) is cut or dropped, falling back to the exit-code message.
+
+- Ignore inline comments in the yt-dlp configuration, as yt-dlp's own config files do ([#560](https://github.com/franklioxygen/MyTube/pull/560), [#561](https://github.com/franklioxygen/MyTube/issues/561)). A comment after an option, such as `--embed-thumbnail # note`, was passed to yt-dlp as a URL and failed the download.
+
+## v1.11.24 (2026-11-27)
+
+### Feature
+
+- Skip SponsorBlock segments in YouTube videos during playback, without touching the downloaded files ([#559](https://github.com/franklioxygen/MyTube/pull/559), [#555](https://github.com/franklioxygen/MyTube/issues/555)). Off by default. The server, not the browser, asks sponsor.ajay.app, through the hash-prefix endpoint and the proxy yt-dlp uses for YouTube. Each category can skip automatically, show a skip button or be off. The player marks segments on the progress bar, shows a "Skipped · Undo" notice, and works in D Mode, with `S` as a shortcut. Segments are not used on a file whose length disagrees with the one they were recorded for.
+
+## v1.11.23 (2026-11-24)
+
+### Feature
+
+- Source tags as suggestions ([#554](https://github.com/franklioxygen/MyTube/pull/554), [#556](https://github.com/franklioxygen/MyTube/pull/556), [#557](https://github.com/franklioxygen/MyTube/pull/557), [#546](https://github.com/franklioxygen/MyTube/issues/546)). With the new switch in Tags Management on (off by default), YouTube and Bilibili downloads keep the tags the source reports as per-video suggestions. They appear as dashed chips on the video page to add one by one or all at once, or to dismiss, and never enter the video's tags by themselves. Tag aliases map a source tag onto one of your own, and renaming a tag registers the old name as an alias. Local search can also match suggested tags (off by default).
+
+## v1.11.22 (2026-11-15)
+
+### Feature
+
+- Multi-instance library ([#547](https://github.com/franklioxygen/MyTube/pull/547), [#549](https://github.com/franklioxygen/MyTube/pull/549), [#550](https://github.com/franklioxygen/MyTube/pull/550), [#354](https://github.com/franklioxygen/MyTube/issues/354)). A MyTube server can show and play another instance's library. The other instance issues an access key under Settings → Integrations & Advanced; this one registers it and syncs in the background. Synced videos appear read-only in the library, labelled with the instance they come from, and stream through this server. With login protection on they are shown to the admin only. Keys are shown once, stored as hashes, and can be limited, rotated and revoked, and a database restore suspends the keys it brings back. See the [multi-instance library guide](documents/en/multi-instance-library.md).
+
+### Fix
+
+- Refresh the video list's ETag after a database merge, import or restore, so a client no longer gets a 304 and keeps showing the library from before the operation ([#548](https://github.com/franklioxygen/MyTube/pull/548)).
+
+### Security
+
+- Raise the basic-ftp override to ^6.2.4 ([#551](https://github.com/franklioxygen/MyTube/pull/551)).
+
+## v1.11.21 (2026-11-12)
+
+### Feature
+
+- Manage author avatars ([#544](https://github.com/franklioxygen/MyTube/pull/544), [#543](https://github.com/franklioxygen/MyTube/issues/543)). An editor on author pages and in the upload dialog sets or corrects an author's avatar with a crop preview, or fetches it from the author's YouTube, Bilibili or Twitch channel (Twitch needs app credentials). Save replaces the avatar, and restoring the default goes back to the automatic one. Custom avatars apply to video lists, details, favorites and media-server artwork.
+
+- Edit a video's download time on the Manage page, in the browser's time zone. A warning appears when the new date makes the video eligible for auto-delete ([#545](https://github.com/franklioxygen/MyTube/pull/545)).
+
+### Fix
+
+- The Manage page's Videos and Collections tabs get a mobile layout instead of squeezed desktop tables ([#545](https://github.com/franklioxygen/MyTube/pull/545)).
+
+## v1.11.20 (2026-11-09)
+
+### Security
+
+- Guard download connections against private addresses (GHSA-ppj6-v966-7mx3) ([#541](https://github.com/franklioxygen/MyTube/pull/541)). A hostname that passed the URL check could still resolve to a private address. On Linux, as in the Docker image, a connection guard now checks the address each download actually connects to, through DNS changes and redirects, for yt-dlp, Chrome and ffmpeg, and thumbnail requests pin checked DNS answers. yt-dlp's own configuration files and proxies keep working. Some setups stop working: running natively on macOS or Windows now needs the Docker image, frozen or static yt-dlp binaries and RTMP/RTSP transports are rejected, ffmpeg network downloads need direct access or an HTTP proxy, and Linux source builds need a C compiler. The Docker guide lists the limits.
+
+- Keep proxy credentials out of logs and error text ([#540](https://github.com/franklioxygen/MyTube/pull/540)). Rejected proxy URLs and proxied downloads could print the proxy password to the backend log. Credentials in URLs are now redacted from every log line.
+
+### Fix
+
+- Mobile video action menus open as a bottom sheet with slide transitions and a dimmed backdrop, shared with the danmaku controls ([#542](https://github.com/franklioxygen/MyTube/pull/542)).
+
+- Ordinary desktop browsers ignore remembered in-car layout overrides, so resizing the window reflows the app instead of shrinking it. Identified car head units keep them ([#542](https://github.com/franklioxygen/MyTube/pull/542)).
+
+## v1.11.19 (2026-11-05)
+
+### Security
+
+- Patch the open Dependabot alerts in the backend, frontend and bundled PO-token provider (body-parser, follow-redirects, minimatch, ip-address), and update frontend Zod to 4.6.7 (GHSA-mrhx-c7xc-m3w5) ([#539](https://github.com/franklioxygen/MyTube/pull/539)).
+
+## v1.11.18 (2026-11-04)
+
+### Feature
+
+- Bilibili author search with direct subscriptions ([#535](https://github.com/franklioxygen/MyTube/pull/535), [#509](https://github.com/franklioxygen/MyTube/issues/509)). Search gains a Bilibili author section under the Bilibili video results, with avatars, UIDs, profile links and subscription status; a UID or profile URL finds that author exactly. Subscribing opens the usual subscription dialog, and subscriptions are matched by UID rather than display name. Bilibili search has to be enabled.
+
+- Bilibili danmaku ([#538](https://github.com/franklioxygen/MyTube/pull/538), [#509](https://github.com/franklioxygen/MyTube/issues/509)). An opt-in setting fetches the current part's danmaku after a Bilibili download, and admins can import a Bilibili XML file, refresh or delete a track. The player draws danmaku in step with playback, in the standard player and D Mode, with opacity and offset controls. A failed fetch never fails the download.
+
+- Download history shows the author, the source playlist or collection, and the saved file's size, resolution, codecs, container and bitrate ([#536](https://github.com/franklioxygen/MyTube/pull/536), [#509](https://github.com/franklioxygen/MyTube/issues/509)).
+
+### Fix
+
+- Count views from actual playback ([#537](https://github.com/franklioxygen/MyTube/pull/537)). Opening a video whose saved position was past the view threshold posted a view even while it stayed paused. A view now needs the threshold (10 seconds, or 4 for short videos) to really be played.
+
+- A multi-part Bilibili download cancelled between parts no longer goes on to download the next part ([#538](https://github.com/franklioxygen/MyTube/pull/538)).
+
+## v1.11.17 (2026-11-02)
+
+### Feature
+
+- Split the subscriptions menu into All, Authors and Playlists, with counts and tabs kept in the URL ([#532](https://github.com/franklioxygen/MyTube/pull/532), [#509](https://github.com/franklioxygen/MyTube/issues/509)).
+
+### Fix
+
+- Keep Select and Sort together beside the view tabs and give the batch toolbar compact mobile and desktop layouts. Settings opens faster: it starts from cached data and builds collapsed sections only when they are first expanded ([#533](https://github.com/franklioxygen/MyTube/pull/533)).
+
+### Chore
+
+- Run the macOS yt-dlp compatibility tests in their own workflow, for backend changes and weekly, so frontend-only pull requests no longer wait for a macOS runner ([#534](https://github.com/franklioxygen/MyTube/pull/534)).
+
+## v1.11.16 (2026-11-02)
+
+### Feature
+
+- Bulk organization ([#525](https://github.com/franklioxygen/MyTube/pull/525), [#514](https://github.com/franklioxygen/MyTube/issues/514)). Select up to 500 videos across pages on Home, All Tags or Manage, then add tags or put them in an existing or new collection in one step. Existing tags, collection memberships and order are kept.
+
+### Chore
+
+- Dependency updates: multer 2.5.0, undici, body-parser, ip-address, qs, zod, puppeteer and follow-redirects ([#523](https://github.com/franklioxygen/MyTube/pull/523), [#524](https://github.com/franklioxygen/MyTube/pull/524), [#526](https://github.com/franklioxygen/MyTube/pull/526), [#527](https://github.com/franklioxygen/MyTube/pull/527), [#528](https://github.com/franklioxygen/MyTube/pull/528), [#529](https://github.com/franklioxygen/MyTube/pull/529), [#530](https://github.com/franklioxygen/MyTube/pull/530), [#531](https://github.com/franklioxygen/MyTube/pull/531)).
+
+## v1.11.15 (2026-10-22)
+
+### Security
+
+- Pick up the October 2026 Node.js security releases ([#520](https://github.com/franklioxygen/MyTube/pull/520)). Docker image builds always pull a fresh base image, so they get Node 22.23.4, CI tests on 22.23.x, and installing warns when Node is below 22.23.4, 24.22.1 or 26.12.1 or on an end-of-life line.
+
+### Chore
+
+- Dependency updates: vitest 4.1.12 (GHSA-qxg6-89mg-rqv8, GHSA-xp26-3454-mjgp; development only), vite and follow-redirects ([#516](https://github.com/franklioxygen/MyTube/pull/516), [#517](https://github.com/franklioxygen/MyTube/pull/517), [#518](https://github.com/franklioxygen/MyTube/pull/518), [#519](https://github.com/franklioxygen/MyTube/pull/519), [#521](https://github.com/franklioxygen/MyTube/pull/521)).
+
 ## v1.11.14 (2026-10-14)
 
 ### Feature

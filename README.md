@@ -44,6 +44,9 @@ Built using the [franklioxygen/agent-workflows](https://github.com/franklioxygen
 
 ## Features
 
+<details>
+<summary>Show all features</summary>
+
 - **Video Downloading**: Download YouTube, Bilibili, Twitch, MissAV and other yt-dlp-supported videos with a simple URL input.
 - **Parallel & Batch Downloads**: Queue many downloads, paste several URLs at once, and track their progress side by side.
 - **Video Upload**: Upload local video files directly to your library with automatic thumbnail generation.
@@ -70,6 +73,8 @@ Built using the [franklioxygen/agent-workflows](https://github.com/franklioxygen
 - **Telegram Bot**: Get notified when a download succeeds or fails, and optionally queue downloads by sending links to the bot.
 - **Browser Extension**: A Chrome extension to download videos directly from your browser. Supports all yt-dlp supported sites.
 
+</details>
+
 ## Browser Extension
 
 For installation and usage instructions, please refer to [Browser Extension](documents/en/chrome-extension.md).
@@ -77,6 +82,12 @@ For installation and usage instructions, please refer to [Browser Extension](doc
 ## MikMok
 
 [MikMok](https://github.com/franklioxygen/MikMok) is a short-form video web client for MyTube. It connects to MyTube through the API and offers a feed-style viewing experience tailored for short videos.
+
+## iOS App
+
+**MTB: Home Video Library** is the native iPhone and iPad app for MyTube. It signs in to your own MyTube server for browsing and playback on the go.
+
+<a href="https://apps.apple.com/app/mtb-home-video-library/id6844858630"><img height="48" alt="Download on the App Store" src="documents/assets/app-store-badge-en-us.svg" /></a>
 
 ## Android Client
 
@@ -135,6 +146,8 @@ For the `application` / `container` / `host` admin trust boundary, please refer 
 - Modifications and Distribution This project is open-source. Any individual or organization modifying or forking this code must comply with the open-source license. Important: If a third party modifies the code to bypass or remove the original user authentication/security mechanisms and distributes such versions, the modifier/distributor bears full responsibility for any consequences. We strongly discourage bypassing or tampering with any security verification mechanisms.
 
 - Non-Profit Statement This is a completely free open-source project. The developer does not accept donations and has never published any donation pages. The software itself allows no charges and offers no paid services. Please be vigilant and beware of any scams or misleading information claiming to collect fees on behalf of this project.
+
+- Trademarks Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc., registered in the U.S. and other countries.
 
 ## License
 

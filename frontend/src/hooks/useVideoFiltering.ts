@@ -1,6 +1,10 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Collection, Video } from "../types";
 import { normalizeTagKey } from "../utils/tagUtils";
+import {
+  isVideoResumeProgressKey,
+  readVideoResumeProgress,
+} from "../utils/videoResumeProgress";
 import { ViewMode } from "./useViewMode";
 
 const EMPTY_TAG_SET = new Set<string>();
@@ -69,6 +73,7 @@ interface UseVideoFilteringProps {
   collections: Collection[];
   authorTags?: Record<string, string[]>;
   collectionTags?: Record<string, string[]>;
+  isVisitor?: boolean;
 }
 
 export const useVideoFiltering = ({
@@ -78,11 +83,42 @@ export const useVideoFiltering = ({
   collections,
   authorTags,
   collectionTags,
+  isVisitor = false,
 }: UseVideoFilteringProps): Video[] => {
   const videoArray = useMemo(
     () => (Array.isArray(videos) ? videos : []),
     [videos]
   );
+
+  // A visitor's History is read from this device's resume store, which a
+  // player in another tab writes several times a second. Such a write only
+  // marks History stale; it is read again when this tab is shown or focused,
+  // so a History left open behind the player does not re-render on each one.
+  const [resumeStoreVersion, setResumeStoreVersion] = useState(0);
+  useEffect(() => {
+    if (!isVisitor || viewMode !== "history") return;
+
+    let stale = false;
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === null || isVideoResumeProgressKey(event.key)) {
+        stale = true;
+      }
+    };
+    const refreshIfStale = () => {
+      if (!stale || document.visibilityState === "hidden") return;
+      stale = false;
+      setResumeStoreVersion((version) => version + 1);
+    };
+
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener("focus", refreshIfStale);
+    document.addEventListener("visibilitychange", refreshIfStale);
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("focus", refreshIfStale);
+      document.removeEventListener("visibilitychange", refreshIfStale);
+    };
+  }, [isVisitor, viewMode]);
   const normalizedSelectedTags = useMemo(
     () =>
       selectedTags
@@ -163,9 +199,17 @@ export const useVideoFiltering = ({
     }
 
     if (viewMode === "history") {
+      // A visitor's list carries no lastPlayedAt: the server's is the admin's.
+      // Their history is what this device's resume store recorded instead.
+      const getLastPlayedAt = (video: Video): number =>
+        (isVisitor
+          ? readVideoResumeProgress(video.id)?.updatedAt
+          : video.lastPlayedAt) || 0;
+
       return videoArray
-        .filter((video) => {
-          if (!video.lastPlayedAt) return false;
+        .map((video) => ({ video, lastPlayedAt: getLastPlayedAt(video) }))
+        .filter(({ video, lastPlayedAt }) => {
+          if (!lastPlayedAt) return false;
           return videoMatchesTags(
             video,
             normalizedSelectedTags,
@@ -175,7 +219,8 @@ export const useVideoFiltering = ({
             collectionIdsByVideoId
           );
         })
-        .sort((a, b) => (b.lastPlayedAt || 0) - (a.lastPlayedAt || 0));
+        .sort((a, b) => b.lastPlayedAt - a.lastPlayedAt)
+        .map(({ video }) => video);
     }
 
     // Collections mode: show first video of each collection that has any matching video
@@ -214,8 +259,12 @@ export const useVideoFiltering = ({
     }
 
     return videoArray.filter((video) => matchingFirstVideoIds.has(video.id));
+    // resumeStoreVersion is a re-read signal for the visitor's History.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional re-read signal
   }, [
     viewMode,
+    isVisitor,
+    resumeStoreVersion,
     videoArray,
     normalizedSelectedTags,
     collections,

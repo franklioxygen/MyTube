@@ -21,6 +21,9 @@ const getStorage = (): Storage | null => {
 const getKey = (videoId: string): string =>
   `${VIDEO_RESUME_PROGRESS_PREFIX}${videoId}`;
 
+export const isVideoResumeProgressKey = (key: string): boolean =>
+  key.startsWith(VIDEO_RESUME_PROGRESS_PREFIX);
+
 const isStoredProgressFresh = (
   stored: StoredVideoResumeProgress,
   serverProgressUpdatedAt?: number | null

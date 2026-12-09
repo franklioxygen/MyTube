@@ -1,6 +1,7 @@
-import { renderHook } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Collection, Video } from "../../types";
+import { writeVideoResumeProgress } from "../../utils/videoResumeProgress";
 import { useVideoFiltering } from "../useVideoFiltering";
 
 describe("useVideoFiltering", () => {
@@ -90,6 +91,99 @@ describe("useVideoFiltering", () => {
 
     expect(result.current).toHaveLength(1);
     expect(result.current[0].id).toBe("v1");
+  });
+
+  describe('"history" mode and this device\'s resume store', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(1_000);
+      writeVideoResumeProgress("v1", 30);
+      vi.setSystemTime(2_000);
+      writeVideoResumeProgress("v3", 45);
+      vi.useRealTimers();
+    });
+
+    afterEach(() => {
+      window.localStorage.clear();
+    });
+
+    it("lists a visitor's locally played videos, newest first, ignoring lastPlayedAt", () => {
+      const { result } = renderHook(() =>
+        useVideoFiltering({
+          videos: mockVideos,
+          viewMode: "history",
+          selectedTags: [],
+          collections: mockCollections,
+          isVisitor: true,
+        })
+      );
+
+      // v2 has only the server's lastPlayedAt, which is the admin's.
+      expect(result.current.map((v) => v.id)).toEqual(["v3", "v1"]);
+    });
+
+    it("filters a visitor's history by tags", () => {
+      const { result } = renderHook(() =>
+        useVideoFiltering({
+          videos: mockVideos,
+          viewMode: "history",
+          selectedTags: ["tag2"],
+          collections: mockCollections,
+          isVisitor: true,
+        })
+      );
+
+      expect(result.current.map((v) => v.id)).toEqual(["v3"]);
+    });
+
+    it("re-reads a visitor's history when this tab regains focus after another tab played", () => {
+      const { result } = renderHook(() =>
+        useVideoFiltering({
+          videos: mockVideos,
+          viewMode: "history",
+          selectedTags: [],
+          collections: mockCollections,
+          isVisitor: true,
+        })
+      );
+      const before = result.current;
+
+      // Another tab's player writes v2; jsdom only fires storage events
+      // for other windows, so send the one this tab would receive.
+      vi.useFakeTimers();
+      vi.setSystemTime(3_000);
+      writeVideoResumeProgress("v2", 10);
+      vi.useRealTimers();
+      act(() => {
+        window.dispatchEvent(
+          new StorageEvent("storage", {
+            key: "mytube:video-resume-progress:v2",
+          })
+        );
+      });
+
+      // The write only marks History stale: nothing re-renders yet.
+      expect(result.current).toBe(before);
+
+      act(() => {
+        window.dispatchEvent(new Event("focus"));
+      });
+
+      expect(result.current.map((v) => v.id)).toEqual(["v2", "v3", "v1"]);
+    });
+
+    it("keeps an admin's history on the server's lastPlayedAt", () => {
+      const { result } = renderHook(() =>
+        useVideoFiltering({
+          videos: mockVideos,
+          viewMode: "history",
+          selectedTags: [],
+          collections: mockCollections,
+        })
+      );
+
+      expect(result.current.map((v) => v.id)).toEqual(["v2", "v1"]);
+    });
   });
 
   it('should return first video of each collection in "collections" mode', () => {
