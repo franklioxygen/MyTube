@@ -146,24 +146,11 @@ function resolveCodecPreference():
   return null;
 }
 
-function resolveSubtitleDefaults(userConfig: BilibiliDownloadFlags): {
-  writeSubs: boolean;
-  writeAutoSubs: boolean;
-  convertSubs: string;
-} {
-  return {
-    writeSubs:
-      typeof userConfig.writeSubs === "boolean" ? userConfig.writeSubs : true,
-    writeAutoSubs:
-      typeof userConfig.writeAutoSubs === "boolean"
-        ? userConfig.writeAutoSubs
-        : true,
-    convertSubs:
-      typeof userConfig.convertSubs === "string"
-        ? userConfig.convertSubs
-        : "vtt",
-  };
-}
+// Bilibili's stream CDNs refuse a whole-file request: the bilivideo.com mirrors
+// answer 567 when there is no Range header, and the Akamai mirror answers 403
+// to an open-ended one (`bytes=0-`). Downloading in bounded chunks sends a
+// closed Range on every request. A user-configured --http-chunk-size still wins.
+const BILIBILI_HTTP_CHUNK_SIZE = "10M";
 
 export function resolveBilibiliMergeOutputFormat(
   userConfig: BilibiliDownloadFlags
@@ -432,6 +419,7 @@ export function prepareBilibiliDownloadFlags(
         : "bestaudio[ext=m4a]/bestaudio/best";
     return {
       flags: {
+        httpChunkSize: BILIBILI_HTTP_CHUNK_SIZE,
         ...networkConfig,
         ...safeUserConfig,
         output: outputTemplate,
@@ -458,7 +446,6 @@ export function prepareBilibiliDownloadFlags(
     codecFormatSort,
     resolutionPreference,
   );
-  const subtitleDefaults = resolveSubtitleDefaults(userConfig);
   const mergeOutputFormat = resolveBilibiliMergeOutputFormat(userConfig);
 
   // Prepare base flags from user config (excluding output options we manage)
@@ -469,6 +456,10 @@ export function prepareBilibiliDownloadFlags(
     format: _format,
     S: _S,
     formatSort: _formatSort,
+    // Subtitles are not requested from yt-dlp: its output lands in the temp dir
+    // and is discarded, as downloadSubtitles fetches them from the Bilibili API.
+    // Left on, yt-dlp picks the danmaku XML as the subtitle and ffmpeg fails to
+    // convert it, which put a misleading "Invalid data found" line in errors.
     writeSubs: _writeSubs,
     writeAutoSubs: _writeAutoSubs,
     convertSubs: _convertSubs,
@@ -483,12 +474,12 @@ export function prepareBilibiliDownloadFlags(
   logger.info(`Using merge output format: ${mergeOutputFormat}`);
 
   const flags: BilibiliDownloadFlags = {
+    httpChunkSize: BILIBILI_HTTP_CHUNK_SIZE,
     ...networkConfig,
     ...safeUserConfig,
     output: outputTemplate,
     format: downloadFormat,
     mergeOutputFormat: mergeOutputFormat,
-    ...subtitleDefaults,
     ignoreErrors: true,
     noWarnings: false,
   };

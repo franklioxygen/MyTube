@@ -51,12 +51,12 @@ describe('prepareBilibiliDownloadFlags', () => {
       expect(result.mergeOutputFormat).toBe('mp4');
     });
 
-    it('sets default subtitle options', () => {
+    it('does not ask yt-dlp for subtitles', () => {
       const result = prepareBilibiliDownloadFlags(TEST_URL, TEST_OUTPUT);
 
-      expect(result.flags.writeSubs).toBe(true);
-      expect(result.flags.writeAutoSubs).toBe(true);
-      expect(result.flags.convertSubs).toBe('vtt');
+      expect(result.flags).not.toHaveProperty('writeSubs');
+      expect(result.flags).not.toHaveProperty('writeAutoSubs');
+      expect(result.flags).not.toHaveProperty('convertSubs');
     });
 
     it('sets ignoreErrors and noWarnings', () => {
@@ -206,29 +206,43 @@ describe('prepareBilibiliDownloadFlags', () => {
     });
   });
 
-  describe('user subtitle preferences', () => {
-    it('respects user writeSubs=false', () => {
-      mockGetUserYtDlpConfig.mockReturnValue({ writeSubs: false });
+  describe('user subtitle options', () => {
+    it('drops them, since subtitles come from the Bilibili API instead', () => {
+      mockGetUserYtDlpConfig.mockReturnValue({
+        writeSubs: true,
+        writeAutoSubs: true,
+        convertSubs: 'srt',
+      });
 
       const result = prepareBilibiliDownloadFlags(TEST_URL, TEST_OUTPUT);
 
-      expect(result.flags.writeSubs).toBe(false);
+      expect(result.flags).not.toHaveProperty('writeSubs');
+      expect(result.flags).not.toHaveProperty('writeAutoSubs');
+      expect(result.flags).not.toHaveProperty('convertSubs');
+    });
+  });
+
+  describe('HTTP chunk size', () => {
+    it('downloads in 10M chunks by default so the CDN gets a closed Range', () => {
+      for (const audioOnly of [false, true]) {
+        const { flags } = prepareBilibiliDownloadFlags(TEST_URL, TEST_OUTPUT, {
+          audioOnly,
+          userConfig: {},
+        });
+
+        expect(flags.httpChunkSize).toBe('10M');
+      }
     });
 
-    it('respects user writeAutoSubs=false', () => {
-      mockGetUserYtDlpConfig.mockReturnValue({ writeAutoSubs: false });
+    it('keeps a user-configured chunk size', () => {
+      for (const audioOnly of [false, true]) {
+        const { flags } = prepareBilibiliDownloadFlags(TEST_URL, TEST_OUTPUT, {
+          audioOnly,
+          userConfig: { httpChunkSize: '4M' },
+        });
 
-      const result = prepareBilibiliDownloadFlags(TEST_URL, TEST_OUTPUT);
-
-      expect(result.flags.writeAutoSubs).toBe(false);
-    });
-
-    it('respects user convertSubs override', () => {
-      mockGetUserYtDlpConfig.mockReturnValue({ convertSubs: 'srt' });
-
-      const result = prepareBilibiliDownloadFlags(TEST_URL, TEST_OUTPUT);
-
-      expect(result.flags.convertSubs).toBe('srt');
+        expect(flags.httpChunkSize).toBe('4M');
+      }
     });
   });
 
