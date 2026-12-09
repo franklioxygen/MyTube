@@ -16,3 +16,9 @@ export const RETRYABLE_TWITCH_API_ERROR_CODES = new Set([
   "EAI_AGAIN",
   "ERR_NETWORK",
 ]);
+
+// A subscription stops retrying a video after this many failed downloads and
+// moves its cursor past it, so a video that never downloads (removed,
+// region-locked, blocked) is not retried on every check forever. The failed
+// history rows keep their Retry button.
+export const MAX_SUBSCRIPTION_VIDEO_FAILURES = 5;

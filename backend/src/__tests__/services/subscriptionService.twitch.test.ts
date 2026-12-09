@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
 import { downloadYouTubeVideo } from "../../services/downloadService";
 import { getTwitchChannelVideos } from "../../services/downloaders/ytdlp/ytdlpTwitch";
@@ -30,6 +30,7 @@ vi.mock("../../services/downloadService", () => ({
 vi.mock("../../services/storageService", () => ({
   addDownloadHistoryItem: vi.fn(),
   checkVideoDownloadBySourceId: vi.fn(),
+  countSubscriptionVideoFailures: vi.fn(),
 }));
 
 vi.mock("../../services/telegramService", () => ({
@@ -89,6 +90,7 @@ describe("SubscriptionService Twitch support", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(twitchApiService.isConfigured).mockReturnValue(true);
+    vi.mocked(storageService.countSubscriptionVideoFailures).mockReturnValue(0);
   });
 
   it("creates a Twitch subscription with a seeded marker and disabled shorts", async () => {
@@ -464,6 +466,87 @@ describe("SubscriptionService Twitch support", () => {
       status: "fail",
       sourceUrl: "https://www.twitch.tv/videos/failed",
       error: "twitch download failed",
+    });
+  });
+
+  describe("repeated failures", () => {
+    const sub = {
+      id: "sub-twitch-repeat",
+      author: "Some Channel",
+      lastVideoLink: "",
+      downloadCount: 0,
+    };
+    const videos = [
+      {
+        id: "archive-broken",
+        url: "https://www.twitch.tv/videos/broken",
+        title: "Broken",
+        authorName: "Some Channel",
+      },
+      {
+        id: "archive-newer",
+        url: "https://www.twitch.tv/videos/newer",
+        title: "Newer",
+        authorName: "Some Channel",
+      },
+    ];
+
+    beforeEach(() => {
+      vi.mocked(storageService.checkVideoDownloadBySourceId).mockReturnValue({
+        found: false,
+      } as any);
+      const updateBuilder = createMockBuilder([{ id: sub.id }]);
+      (db.update as any).mockReturnValue(updateBuilder);
+      vi.mocked(downloadYouTubeVideo).mockImplementation((async (
+        url: string
+      ) => {
+        if (url === videos[0].url) {
+          throw new Error("twitch download failed");
+        }
+        return { videoData: { id: "video-newer", title: "Newer" } };
+      }) as any);
+    });
+
+    afterEach(() => {
+      vi.mocked(downloadYouTubeVideo).mockReset();
+    });
+
+    it("stops at a failing video and leaves the newer ones for a later check", async () => {
+      vi.mocked(storageService.countSubscriptionVideoFailures).mockReturnValue(4);
+
+      await (subscriptionService as any).processTwitchSubscriptionVideos(
+        sub,
+        videos
+      );
+
+      expect(storageService.countSubscriptionVideoFailures).toHaveBeenCalledWith(
+        sub.id,
+        videos[0].url
+      );
+      expect(downloadYouTubeVideo).toHaveBeenCalledTimes(1);
+      expect(db.update).not.toHaveBeenCalled();
+    });
+
+    it("moves past a video after it has failed five times and downloads the newer ones", async () => {
+      vi.mocked(storageService.countSubscriptionVideoFailures).mockReturnValue(5);
+
+      await (subscriptionService as any).processTwitchSubscriptionVideos(
+        sub,
+        videos
+      );
+
+      const updateBuilder = (db.update as any).mock.results[0].value;
+      expect(updateBuilder.set).toHaveBeenNthCalledWith(1, {
+        lastTwitchVideoId: "archive-broken",
+        lastVideoLink: "https://www.twitch.tv/videos/broken",
+      });
+      expect(downloadYouTubeVideo).toHaveBeenCalledTimes(2);
+      expect(updateBuilder.set).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          lastTwitchVideoId: "archive-newer",
+          lastVideoLink: "https://www.twitch.tv/videos/newer",
+        })
+      );
     });
   });
 

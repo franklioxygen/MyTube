@@ -124,6 +124,7 @@ describe('SubscriptionService', () => {
     });
 
     backfillOrderMock.mockResolvedValue(null);
+    (storageService.countSubscriptionVideoFailures as any).mockReturnValue(0);
 
     (db.select as any).mockReturnValue(mockBuilder);
     (db.insert as any).mockReturnValue(mockBuilder);
@@ -404,6 +405,72 @@ describe('SubscriptionService', () => {
         expect.objectContaining({ lastVideoLink: expect.anything() })
       );
       expect(downloadService.downloadBilibiliVideo).not.toHaveBeenCalled();
+    });
+
+    describe('a video that keeps failing', () => {
+      const failingSub = {
+        id: 'sub-failing',
+        author: 'Creator',
+        platform: 'YouTube',
+        authorUrl: 'url',
+        lastCheck: 0,
+        interval: 10,
+        lastVideoLink: 'old-link',
+        downloadShorts: 1,
+        lastShortVideoLink: 'old-short',
+      };
+
+      beforeEach(() => {
+        mockBuilder.then = (cb: any) => Promise.resolve([failingSub]).then(cb);
+        (YtDlpDownloader.getLatestVideoUrl as any).mockResolvedValue('broken-link');
+        (YtDlpDownloader.getLatestShortsUrl as any).mockResolvedValue('broken-short');
+        (downloadService.downloadYouTubeVideo as any).mockRejectedValue(
+          new Error('ERROR: [youtube] abc: Video unavailable')
+        );
+      });
+
+      it('leaves the cursors alone until the failure limit is reached', async () => {
+        (storageService.countSubscriptionVideoFailures as any).mockReturnValue(4);
+
+        await subscriptionService.checkSubscriptions();
+
+        expect(storageService.addDownloadHistoryItem).toHaveBeenCalledWith(
+          expect.objectContaining({ status: 'failed', sourceUrl: 'broken-link' })
+        );
+        expect(storageService.countSubscriptionVideoFailures).toHaveBeenCalledWith(
+          'sub-failing',
+          'broken-link'
+        );
+        expect(mockBuilder.set).not.toHaveBeenCalledWith(
+          expect.objectContaining({ lastVideoLink: 'broken-link' })
+        );
+        expect(mockBuilder.set).not.toHaveBeenCalledWith(
+          expect.objectContaining({ lastShortVideoLink: 'broken-short' })
+        );
+      });
+
+      it('moves both cursors past it on the fifth failure', async () => {
+        (storageService.countSubscriptionVideoFailures as any).mockReturnValue(5);
+
+        await subscriptionService.checkSubscriptions();
+
+        // Still recorded as a failure, so the history row keeps its Retry button.
+        expect(storageService.addDownloadHistoryItem).toHaveBeenCalledWith(
+          expect.objectContaining({ status: 'failed', sourceUrl: 'broken-link' })
+        );
+        expect(storageService.addDownloadHistoryItem).toHaveBeenCalledWith(
+          expect.objectContaining({ status: 'failed', sourceUrl: 'broken-short' })
+        );
+        expect(storageService.addDownloadHistoryItem).not.toHaveBeenCalledWith(
+          expect.objectContaining({ status: 'skipped' })
+        );
+        expect(mockBuilder.set).toHaveBeenCalledWith(
+          expect.objectContaining({ lastVideoLink: 'broken-link' })
+        );
+        expect(mockBuilder.set).toHaveBeenCalledWith(
+          expect.objectContaining({ lastShortVideoLink: 'broken-short' })
+        );
+      });
     });
 
     it('skips a members-only video and advances the cursor without failing (issue #393)', async () => {

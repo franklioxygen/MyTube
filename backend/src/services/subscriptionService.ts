@@ -41,6 +41,7 @@ import {
   buildFilenameTemplateSourceOptions,
   getErrorMessage,
   getSubscriptionLogContext,
+  hasExhaustedSubscriptionVideoRetries,
   notifySubscriptionDownloadResult,
 } from "./subscription/helpers";
 import { Subscription } from "./subscription/types";
@@ -1022,8 +1023,16 @@ export class SubscriptionService {
             checkStatus = "fail";
             checkFailureReason = bucketDownloadError(errorMessage);
 
-            // Note: We already updated lastCheck, so we won't retry until next interval.
-            // This acts as a "backoff" preventing retry loops for broken downloads.
+            // lastCheck was updated before the download, so the check interval
+            // is the backoff before the next attempt. A video that keeps
+            // failing is given up on so it is not retried forever.
+            if (hasExhaustedSubscriptionVideoRetries(sub.id, latestVideoUrl)) {
+              logger.warn(
+                "Subscription video kept failing; no longer retrying it",
+                getSubscriptionLogContext(sub, { latestVideoUrl })
+              );
+              await this.advanceVideoCursor(sub, latestVideoUrl);
+            }
           }
         }
       } else {
@@ -1206,6 +1215,14 @@ export class SubscriptionService {
             });
             checkStatus = "fail";
             checkFailureReason = bucketDownloadError(errorMessage);
+
+            if (hasExhaustedSubscriptionVideoRetries(sub.id, latestShortUrl)) {
+              logger.warn(
+                "Subscription short kept failing; no longer retrying it",
+                getSubscriptionLogContext(sub, { latestShortUrl })
+              );
+              await this.advanceVideoCursor(sub, latestShortUrl, "short");
+            }
           }
         }
         } catch (shortsError) {
@@ -1367,14 +1384,19 @@ export class SubscriptionService {
     }
   }
 
-  /** Move the video cursor to `videoUrl` without recording a download. */
+  /** Move the video (or Shorts) cursor to `videoUrl` without recording a download. */
   private async advanceVideoCursor(
     sub: Subscription,
-    videoUrl: string
+    videoUrl: string,
+    kind: "video" | "short" = "video"
   ): Promise<void> {
+    const cursorUpdate =
+      kind === "short"
+        ? { lastShortVideoLink: videoUrl }
+        : { lastVideoLink: videoUrl };
     const updateResult = await db
       .update(subscriptions)
-      .set({ lastVideoLink: videoUrl, lastCheck: Date.now() })
+      .set({ ...cursorUpdate, lastCheck: Date.now() })
       .where(eq(subscriptions.id, sub.id))
       .returning({ id: subscriptions.id });
 

@@ -5,6 +5,7 @@ import { downloadHistory, subscriptions, videos } from "../../db/schema";
 import { logger } from "../../utils/logger";
 import { parseStoredMediaInfo } from "../mediaInfoService";
 import { parseRetryMetadata } from "../downloadRetryMetadata";
+import { MAX_SUBSCRIPTION_VIDEO_FAILURES } from "../subscription/constants";
 import { getSettings } from "./settings";
 import {
   DownloadHistoryItem,
@@ -204,6 +205,36 @@ export function getLatestDeletedHistoryItemBySourceUrl(
   }
 }
 
+/**
+ * Failed attempts history holds for one video of one subscription. Every
+ * attempt the subscription makes (its checks and its backfill task) records
+ * a failed row stamped with the subscription, so this counts them.
+ */
+export function countSubscriptionVideoFailures(
+  subscriptionId: string,
+  sourceUrl: string,
+): number {
+  try {
+    return db
+      .select({ id: downloadHistory.id })
+      .from(downloadHistory)
+      .where(
+        and(
+          eq(downloadHistory.subscriptionId, subscriptionId),
+          eq(downloadHistory.sourceUrl, sourceUrl),
+          eq(downloadHistory.status, "failed"),
+        ),
+      )
+      .all().length;
+  } catch (error) {
+    logger.error(
+      "Error counting subscription video failures",
+      error instanceof Error ? error : new Error(String(error))
+    );
+    return 0;
+  }
+}
+
 export function getPendingRetryHistoryItems(): DownloadHistoryItem[] {
   try {
     const items = db
@@ -331,7 +362,10 @@ export interface DownloadHistoryPruneResult {
  * The cutoff never reaches inside the widest per-subscription retention
  * window (+1 day margin): subscription retention discovers expired videos
  * through their success rows, so pruning those early would silently disable
- * it.
+ * it. Nor inside the failure window of the slowest subscription (+1 day
+ * margin): a subscription gives up on a video once its failed rows, written
+ * one check interval apart, reach MAX_SUBSCRIPTION_VIDEO_FAILURES, so pruning
+ * them early would keep it retrying forever.
  */
 export function pruneDownloadHistory(): DownloadHistoryPruneResult | null {
   try {
@@ -340,19 +374,33 @@ export function pruneDownloadHistory(): DownloadHistoryPruneResult | null {
       return null;
     }
 
-    const subscriptionRetention = db
-      .select({ retentionDays: subscriptions.retentionDays })
+    const subscriptionRows = db
+      .select({
+        retentionDays: subscriptions.retentionDays,
+        interval: subscriptions.interval,
+      })
       .from(subscriptions)
-      .where(isNotNull(subscriptions.retentionDays))
       .all();
-    const maxSubscriptionDays = subscriptionRetention.reduce(
+    const maxSubscriptionDays = subscriptionRows.reduce(
       (max, row) => Math.max(max, row.retentionDays ?? 0),
+      0
+    );
+    const maxFailureWindowDays = subscriptionRows.reduce(
+      (max, row) =>
+        Math.max(
+          max,
+          Math.ceil(
+            (MAX_SUBSCRIPTION_VIDEO_FAILURES * (row.interval ?? 0)) /
+              (24 * 60)
+          )
+        ),
       0
     );
 
     const effectiveRetentionDays = Math.max(
       Math.floor(configured),
-      maxSubscriptionDays > 0 ? maxSubscriptionDays + 1 : 0
+      maxSubscriptionDays > 0 ? maxSubscriptionDays + 1 : 0,
+      maxFailureWindowDays > 0 ? maxFailureWindowDays + 1 : 0
     );
     const cutoff = Date.now() - effectiveRetentionDays * 24 * 60 * 60 * 1000;
 
