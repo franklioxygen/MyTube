@@ -128,6 +128,10 @@ Web 端和浏览器扩展只使用默认外观。
 
 管理员可以在 设置 → 界面与显示 → 应用图标 里替换自己服务器上 Web 端的图标，不需要重新构建：见 [Docker 部署指南](../documents/zh/docker-guide.md#自定义应用图标)里的「自定义应用图标」。
 
+## 旧版图标
+
+`legacy/mytube-classic-512.png` 是 MyTube 换用这个标志之前的小电视图标。它不属于这套品牌素材：所有应用都不再带它，`build.py` 也不生成它。留着它是给喜欢旧图标的人在自己的服务器上用，在 设置 → 界面与显示 → 应用图标 里上传即可。它就是旧的 `favicon.svg` 加上不透明的白色正方形背景，这样 iOS 不会把四角填成黑色。
+
 ## 重新生成
 
 所有文件都由 `source/build.py` 根据开头的常量绘制。需要 Python 3 和 Pillow，以及 Google Chrome 或 Chromium（脚本用无头模式把 SVG 转成 PNG）。如果脚本找不到浏览器，把 `CHROME` 设为浏览器的可执行文件路径。

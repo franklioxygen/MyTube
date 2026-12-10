@@ -284,6 +284,8 @@ You can replace MyTube's icons with your own image: the browser tab icon, the ic
 
 **In Settings.** Go to **Settings → Interface & Display → General → App Icon** and choose **Upload Image**. Use a PNG, JPEG or WebP image up to 5 MiB, square and 512 × 512 or larger, with an opaque background; another shape is cropped to the middle. MyTube saves it as a 512 × 512 PNG and uses it for every icon for as long as it exists. **Restore Default** removes it and brings the MyTube icon back.
 
+To go back to the TV-set icon MyTube used before, download [`mytube-classic-512.png`](../../brand/legacy/mytube-classic-512.png) and upload it here.
+
 **In the data folder.** The upload is stored as `icon.png` in the `custom-icons` folder inside the data folder: `./data/custom-icons` with the compose file above, `/app/data/custom-icons` in the container. You can put the file there yourself instead, or mount that folder on its own:
 
 ```yaml

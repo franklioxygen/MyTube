@@ -128,6 +128,10 @@ After changing the artwork:
 
 An admin can replace the web app's icons on their own server without a rebuild, under Settings → Interface & Display → App Icon: see "Custom app icons" in the [Docker guide](../documents/en/docker-guide.md#custom-app-icons).
 
+## Classic icon
+
+`legacy/mytube-classic-512.png` is the TV-set icon MyTube used before this mark. It is not part of the kit: no app ships it and `build.py` does not draw it. It is kept for anyone who prefers it on their own server, who can upload it under Settings → Interface & Display → App Icon. It is the old `favicon.svg` on an opaque white square, so iOS does not fill the corners with black.
+
 ## Rebuilding
 
 Every file is drawn by `source/build.py` from the constants at its top. It needs Python 3 with Pillow, and Google Chrome or Chromium, which it runs headless to turn SVG into PNG. Set `CHROME` to the browser binary if the script does not find it.

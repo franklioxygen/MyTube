@@ -272,6 +272,8 @@ MyTube 的图标可以换成你自己的图片：浏览器标签页图标、添�
 
 **在设置里上传。** 打开 **设置 → 界面与显示 → 常规 → 应用图标**，点 **上传图片**。图片可以是 PNG、JPEG 或 WebP，不超过 5 MiB，最好是 512 × 512 或更大的正方形，背景不透明；不是正方形的会从中间裁切。MyTube 会把它存成 512 × 512 的 PNG，只要它在，所有图标都用它。点 **恢复默认** 会删除它，换回 MyTube 的图标。
 
+想换回 MyTube 以前的小电视图标，下载 [`mytube-classic-512.png`](../../brand/legacy/mytube-classic-512.png) 在这里上传即可。
+
 **放进数据目录。** 上传的图片存为数据目录里 `custom-icons` 文件夹下的 `icon.png`：按上面的 compose 文件是 `./data/custom-icons`，容器里是 `/app/data/custom-icons`。也可以自己把文件放进去，或者单独挂载这个文件夹：
 
 ```yaml
