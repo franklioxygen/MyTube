@@ -278,6 +278,39 @@ The bundled bgutil POT provider is not part of this update. Its Python plugin is
 loaded from the image ahead of any pip copy, and its Node server ships with the
 image, so bumping the provider requires a new image.
 
+### Custom app icons
+
+You can replace MyTube's icons with your own: the browser tab icon, the icon a phone uses when MyTube is added to its home screen or installed as an app, and the logo in the header and on the login page. Put the images in a `custom-icons` folder inside the data folder: `./data/custom-icons` with the compose file above, `/app/data/custom-icons` in the container. This works in the two-container and the single-container setup alike.
+
+To keep the icons somewhere else, mount that folder on its own:
+
+```yaml
+    volumes:
+      - ./uploads:/app/uploads
+      - ./data:/app/data
+      - ./my-icons:/app/data/custom-icons:ro
+```
+
+One file is enough:
+
+- `icon.png`: a square PNG, 512 × 512 or larger, with an opaque background. It replaces every icon that has no file of its own.
+
+To give one icon its own image, add a file with that icon's name. It is used instead of `icon.png` for that icon:
+
+| File | Where it shows |
+| --- | --- |
+| `favicon.ico`, `favicon-16.png`, `favicon-32.png`, `favicon-48.png` | Browser tab |
+| `favicon.svg` | Header and login page. Must be an SVG: for a PNG there, leave this file out and `icon.png` is used. |
+| `apple-touch-icon.png` (180 × 180) | iPhone and iPad home screen |
+| `icon-192.png`, `favicon.png` (512 × 512) | Installed app on Android and desktop |
+| `icon-maskable-192.png`, `icon-maskable-512.png` | Android home screen. Android crops these to its own shape, so keep the artwork inside the central 80%. |
+
+Other files in the folder are never served. Changes take effect without a restart, but:
+
+- Browsers cache tab icons on their own. If the old one stays, reload the page or clear the site's data.
+- A home-screen icon is copied when it is added. Remove MyTube from the home screen and add it again. An installed app may keep the old icon until the browser refreshes it; reinstall it if it does not.
+- iOS fills transparent parts of the home-screen icon with black.
+
 ### Environment Variables
 
 You can customize the deployment by adding a `.env` file or modifying the `environment` section in `docker-compose.yml`.

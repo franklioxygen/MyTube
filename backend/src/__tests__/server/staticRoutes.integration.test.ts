@@ -42,7 +42,7 @@ describe("server/staticRoutes integration", () => {
     await fs.writeFile(path.join(frontendDist, "index.html"), "SPA");
 
     app = express();
-    registerStaticRoutes(app, frontendDist);
+    registerStaticRoutes(app, frontendDist, path.join(tempDir, "custom-icons"));
     registerSpaFallback(app, frontendDist);
     app.use(errorHandler);
   });
@@ -159,6 +159,98 @@ describe("server/staticRoutes integration", () => {
 
       expect(res.headers["content-encoding"]).toBeUndefined();
       expect(res.status).not.toBe(200);
+    });
+  });
+
+  describe("app icons", () => {
+    let frontendDist: string;
+    let customIconsDir: string;
+
+    // Images come back as a Buffer, not as text.
+    const bodyOf = (res: request.Response): string =>
+      Buffer.isBuffer(res.body) ? res.body.toString("utf8") : res.text;
+
+    beforeEach(async () => {
+      const tempDir = tempDirs[tempDirs.length - 1];
+      frontendDist = path.join(tempDir, "frontend-dist");
+      customIconsDir = path.join(tempDir, "custom-icons");
+      await fs.writeFile(
+        path.join(frontendDist, "favicon.svg"),
+        "<svg>built-in</svg>"
+      );
+      await fs.writeFile(path.join(frontendDist, "icon-192.png"), "built-in");
+    });
+
+    it("should serve the built-in icon when there is no custom icons folder", async () => {
+      const res = await request(app).get("/favicon.svg");
+      expect(res.status).toBe(200);
+      expect(res.headers["content-type"]).toContain("image/svg+xml");
+      expect(bodyOf(res)).toBe("<svg>built-in</svg>");
+    });
+
+    it("should serve a replacement that has the icon's own name", async () => {
+      await fs.ensureDir(customIconsDir);
+      await fs.writeFile(
+        path.join(customIconsDir, "favicon.svg"),
+        "<svg>custom</svg>"
+      );
+
+      const res = await request(app).get("/favicon.svg");
+      expect(res.status).toBe(200);
+      expect(bodyOf(res)).toBe("<svg>custom</svg>");
+
+      const untouched = await request(app).get("/icon-192.png");
+      expect(bodyOf(untouched)).toBe("built-in");
+    });
+
+    it("should serve icon.png for every icon without its own replacement", async () => {
+      await fs.ensureDir(customIconsDir);
+      await fs.writeFile(path.join(customIconsDir, "icon.png"), "one icon");
+      await fs.writeFile(
+        path.join(customIconsDir, "favicon.svg"),
+        "<svg>custom</svg>"
+      );
+
+      const png = await request(app).get("/icon-192.png");
+      expect(png.status).toBe(200);
+      expect(png.headers["content-type"]).toContain("image/png");
+      expect(bodyOf(png)).toBe("one icon");
+
+      // The type follows the file sent, not the name asked for, and the
+      // built-in copy need not exist.
+      const ico = await request(app).get("/favicon.ico?v=3");
+      expect(ico.status).toBe(200);
+      expect(ico.headers["content-type"]).toContain("image/png");
+      expect(bodyOf(ico)).toBe("one icon");
+
+      const svg = await request(app).get("/favicon.svg");
+      expect(bodyOf(svg)).toBe("<svg>custom</svg>");
+    });
+
+    it("should not serve any other file from the custom icons folder", async () => {
+      await fs.ensureDir(customIconsDir);
+      await fs.writeFile(path.join(customIconsDir, "icon.png"), "one icon");
+      await fs.writeFile(path.join(customIconsDir, "notes.txt"), "private");
+
+      const notes = await request(app).get("/notes.txt");
+      expect(notes.status).toBe(404);
+      expect(notes.text).not.toBe("private");
+
+      const fallback = await request(app).get("/icon.png");
+      expect(fallback.status).toBe(404);
+
+      const traversal = await request(app).get("/custom-icons/notes.txt");
+      expect(bodyOf(traversal)).not.toBe("private");
+    });
+
+    it("should serve a replacement when login is required, for the login page", async () => {
+      auth.loginRequired = true;
+      await fs.ensureDir(customIconsDir);
+      await fs.writeFile(path.join(customIconsDir, "icon.png"), "one icon");
+
+      const res = await request(app).get("/favicon.svg");
+      expect(res.status).toBe(200);
+      expect(bodyOf(res)).toBe("one icon");
     });
   });
 

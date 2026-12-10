@@ -266,6 +266,39 @@ docker compose up -d backend
 内置的 bgutil POT provider 不在此次更新范围内：它的 Python 插件会优先于任何 pip 副本从
 镜像中加载，其 Node 服务端也随镜像一起发布，因此升级 provider 需要新的镜像。
 
+### 自定义应用图标
+
+MyTube 的图标可以换成你自己的图片：浏览器标签页图标、添加到手机主屏幕或安装成应用时用的图标，以及页头和登录页的标志。把图片放进数据目录里的 `custom-icons` 文件夹：按上面的 compose 文件是 `./data/custom-icons`，容器里是 `/app/data/custom-icons`。双容器和单容器部署都适用。
+
+如果想把图标放在别处，可以单独挂载这个文件夹：
+
+```yaml
+    volumes:
+      - ./uploads:/app/uploads
+      - ./data:/app/data
+      - ./my-icons:/app/data/custom-icons:ro
+```
+
+最简单的做法只需要一个文件：
+
+- `icon.png`：正方形 PNG，512 × 512 或更大，背景不透明。所有没有单独提供文件的图标都会用它。
+
+想给某个图标单独配图，就放一个和它同名的文件，这个图标会用它代替 `icon.png`：
+
+| 文件 | 显示位置 |
+| --- | --- |
+| `favicon.ico`、`favicon-16.png`、`favicon-32.png`、`favicon-48.png` | 浏览器标签页 |
+| `favicon.svg` | 页头和登录页。必须是 SVG；想在这里用 PNG，就不要放这个文件，会改用 `icon.png`。 |
+| `apple-touch-icon.png`（180 × 180） | iPhone 和 iPad 主屏幕 |
+| `icon-192.png`、`favicon.png`（512 × 512） | Android 和桌面上安装的应用 |
+| `icon-maskable-192.png`、`icon-maskable-512.png` | Android 主屏幕。Android 会把它裁成自己的形状，图案要放在中间 80% 以内。 |
+
+文件夹里的其他文件不会被访问到。替换后不需要重启，但要注意：
+
+- 浏览器会单独缓存标签页图标。如果还是旧图标，刷新页面或清除这个网站的数据。
+- 主屏幕图标是在添加时复制的。把 MyTube 从主屏幕删掉再重新添加。已安装的应用可能要等浏览器刷新后才换图标，一直不换就重新安装。
+- iOS 会把主屏幕图标的透明部分填成黑色。
+
 ### 环境变量
 
 您可以通过添加  `.env`  文件或修改  `docker-compose.yml`  中的  `environment`  部分来自定义部署。

@@ -25,6 +25,10 @@ else
   NGINX_BACKEND="http://backend:5551"
   echo "Using default backend service name: backend:5551"
 fi
+# nginx.conf appends paths such as /api to this. The app icon location passes
+# it on its own, and nginx refuses to start when a regex location's
+# proxy_pass ends in "/".
+NGINX_BACKEND="${NGINX_BACKEND%/}"
 
 # Runtime values from docker-compose environment variables for JavaScript.
 #

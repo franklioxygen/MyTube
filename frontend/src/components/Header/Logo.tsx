@@ -1,9 +1,9 @@
 import { Box, Typography } from '@mui/material';
 import { Link } from 'react-router';
-import logo from '../../assets/logo.svg';
 import { useCloudflareStatus } from '../../hooks/useCloudflareStatus';
 import { useSettings } from '../../hooks/useSettings';
 import { shadow, status } from '../../theme/colors';
+import { APP_LOGO_URL } from '../../utils/constants';
 
 interface LogoProps {
     websiteName: string;
@@ -19,7 +19,13 @@ const Logo: React.FC<LogoProps> = ({ websiteName, onResetSearch }) => {
     return (
         <Link to="/" onClick={onResetSearch} style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', color: 'inherit' }}>
             <Box sx={{ position: 'relative' }}>
-                <img src={logo} alt="MyTube Logo" height={40} style={{ display: 'block' }} />
+                <img
+                    src={APP_LOGO_URL}
+                    alt="MyTube Logo"
+                    width={40}
+                    height={40}
+                    style={{ display: 'block', objectFit: 'contain' }}
+                />
                 {cloudflaredStatus?.isRunning && (
                     <Box
                         sx={{

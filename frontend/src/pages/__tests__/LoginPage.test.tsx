@@ -7,9 +7,6 @@ import LoginPage from '../LoginPage';
 
 // --- Mocks ---
 
-// Mock logo SVG import
-vi.mock('../../assets/logo.svg', () => ({ default: 'logo.svg' }));
-
 // Mock theme - must return a real MUI theme for ThemeProvider/CssBaseline
 vi.mock('../../theme', async () => {
     const { createTheme } = await import('@mui/material/styles');

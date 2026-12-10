@@ -5,7 +5,7 @@
 
 export type ThemeMode = "light" | "dark";
 
-/** Core brand palette (also used in logo.svg / favicon.svg gradients). */
+/** Core brand palette (also used in the favicon.svg gradient). */
 export const brand = {
   primaryDark: "#2dd4bf",
   primaryLight: "#0f766e",

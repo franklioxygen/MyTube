@@ -4,6 +4,7 @@ import path from "path";
 import {
   AVATARS_DIR,
   CLOUD_THUMBNAIL_CACHE_DIR,
+  CUSTOM_ICONS_DIR,
   IMAGES_DIR,
   IMAGES_SMALL_DIR,
   SUBTITLES_DIR,
@@ -138,6 +139,62 @@ const servePrecompressedFrontendAsset = (
   };
 };
 
+// The icons the frontend links from the site root (frontend/public). favicon.svg
+// is also the logo in the header and on the login page.
+const APP_ICON_NAMES = new Set([
+  "apple-touch-icon.png",
+  "favicon-16.png",
+  "favicon-32.png",
+  "favicon-48.png",
+  "favicon.ico",
+  "favicon.png",
+  "favicon.svg",
+  "icon-192.png",
+  "icon-maskable-192.png",
+  "icon-maskable-512.png",
+]);
+
+// Stands in for every icon the admin has not replaced one by one.
+const CUSTOM_ICON_FALLBACK_NAME = "icon.png";
+
+// Answers an app icon request with the admin's replacement from
+// customIconsDir: a file with the icon's own name, or else icon.png. With
+// neither, the request goes on to the built-in icon. Only the names above are
+// looked up, so nothing else in the folder is reachable.
+const serveCustomAppIcon = (
+  customIconsDir: string,
+): express.RequestHandler => {
+  const serve = express.static(customIconsDir, {
+    dotfiles: "ignore",
+    index: false,
+    redirect: false,
+  });
+
+  return (req, res, next) => {
+    if (
+      (req.method !== "GET" && req.method !== "HEAD") ||
+      !APP_ICON_NAMES.has(req.path.slice(1))
+    ) {
+      next();
+      return;
+    }
+
+    serve(req, res, (error?: unknown) => {
+      if (error != null) {
+        next(error);
+        return;
+      }
+
+      const originalUrl = req.url;
+      req.url = `/${CUSTOM_ICON_FALLBACK_NAME}`;
+      serve(req, res, (fallbackError?: unknown) => {
+        req.url = originalUrl;
+        next(fallbackError);
+      });
+    });
+  };
+};
+
 const isReservedBackendPath = (requestPath: string): boolean =>
   requestPath.startsWith("/api") ||
   requestPath.startsWith("/cloud") ||
@@ -210,7 +267,8 @@ const ensureSmallThumbnail = async (
 
 export const registerStaticRoutes = (
   app: Express,
-  frontendDist: string
+  frontendDist: string,
+  customIconsDir: string = CUSTOM_ICONS_DIR
 ): void => {
   const safeFrontendDist = normalizeSafeAbsolutePath(frontendDist);
   const safeFrontendAssetsDir = resolveSafeChildPath(safeFrontendDist, "assets");
@@ -345,6 +403,7 @@ export const registerStaticRoutes = (
     })
   );
 
+  app.use(serveCustomAppIcon(normalizeSafeAbsolutePath(customIconsDir)));
   app.use(express.static(safeFrontendDist));
 };
 

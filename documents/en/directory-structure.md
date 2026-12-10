@@ -58,7 +58,7 @@ mytube/
 ├── frontend/                          # React frontend (Vite + TypeScript)
 │   ├── src/
 │   │   ├── __tests__/                 # App-level tests
-│   │   ├── assets/                    # Static assets (logo, sounds, etc.)
+│   │   ├── assets/                    # Static assets (sounds)
 │   │   ├── components/                # UI components (Header, Settings, VideoPlayer...)
 │   │   ├── contexts/                  # Global state providers
 │   │   ├── hooks/                     # Data-fetching and UI logic hooks
