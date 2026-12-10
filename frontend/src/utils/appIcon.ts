@@ -7,7 +7,7 @@ import { useSyncExternalStore } from 'react';
  * index.html: earlier nginx.conf versions let browsers keep /favicon.svg, then
  * the old TV-set logo, for a year.
  */
-export const APP_LOGO_URL = '/favicon.svg?v=3';
+export const APP_LOGO_URL = '/favicon.svg?v=4';
 
 // Raised when the app icon is uploaded or removed, so that this page fetches
 // its icons again: their URLs stay the same. Other tabs and other people get

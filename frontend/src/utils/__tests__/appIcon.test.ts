@@ -26,18 +26,18 @@ describe('appIcon', () => {
 
     it('serves the logo from the URL the backend can replace', async () => {
         const { APP_LOGO_URL } = await loadAppIcon();
-        expect(APP_LOGO_URL).toBe('/favicon.svg?v=3');
+        expect(APP_LOGO_URL).toBe('/favicon.svg?v=4');
     });
 
     it('keeps icon URLs as they are until an icon changes', async () => {
         const { APP_LOGO_URL, useAppIconUrl } = await loadAppIcon();
         const { result } = renderHook(() => useAppIconUrl(APP_LOGO_URL));
-        expect(result.current).toBe('/favicon.svg?v=3');
+        expect(result.current).toBe('/favicon.svg?v=4');
     });
 
     it('gives every icon on the page a new URL when an icon changes', async () => {
         const { APP_LOGO_URL, refreshAppIcons, useAppIconUrl } = await loadAppIcon();
-        const ico = addLink('icon', '/favicon.ico?v=3');
+        const ico = addLink('icon', '/favicon.ico?v=4');
         const png = addLink('icon', '/favicon-32.png');
         const touch = addLink('apple-touch-icon', '/apple-touch-icon.png');
         const manifest = addLink('manifest', '/site.webmanifest');
@@ -48,9 +48,9 @@ describe('appIcon', () => {
             refreshAppIcons();
         });
 
-        expect(logo.result.current).toBe('/favicon.svg?v=3&r=1');
+        expect(logo.result.current).toBe('/favicon.svg?v=4&r=1');
         expect(preview.result.current).toBe('/icon-192.png?r=1');
-        expect(ico.getAttribute('href')).toBe('/favicon.ico?v=3&r=1');
+        expect(ico.getAttribute('href')).toBe('/favicon.ico?v=4&r=1');
         expect(png.getAttribute('href')).toBe('/favicon-32.png?r=1');
         expect(touch.getAttribute('href')).toBe('/apple-touch-icon.png?r=1');
         expect(manifest.getAttribute('href')).toBe('/site.webmanifest');
@@ -59,7 +59,7 @@ describe('appIcon', () => {
             refreshAppIcons();
         });
 
-        expect(logo.result.current).toBe('/favicon.svg?v=3&r=2');
-        expect(ico.getAttribute('href')).toBe('/favicon.ico?v=3&r=2');
+        expect(logo.result.current).toBe('/favicon.svg?v=4&r=2');
+        expect(ico.getAttribute('href')).toBe('/favicon.ico?v=4&r=2');
     });
 });

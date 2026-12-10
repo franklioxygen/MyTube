@@ -218,7 +218,7 @@ describe("server/staticRoutes integration", () => {
 
       // The type follows the file sent, not the name asked for, and the
       // built-in copy need not exist.
-      const ico = await request(app).get("/favicon.ico?v=3");
+      const ico = await request(app).get("/favicon.ico?v=4");
       expect(ico.status).toBe(200);
       expect(ico.headers["content-type"]).toContain("image/png");
       expect(bodyOf(ico)).toBe("one icon");
