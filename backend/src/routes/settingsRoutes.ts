@@ -15,6 +15,12 @@ import {
     restoreFromLastBackup,
 } from "../controllers/databaseBackupController";
 import {
+    customIconUpload,
+    deleteCustomIcon,
+    getCustomIcon,
+    uploadCustomIcon,
+} from "../controllers/customIconController";
+import {
     deleteHook,
     getHookStatus,
     uploadHook,
@@ -136,6 +142,11 @@ router.post("/tmdb/test", asyncHandler(testTMDBCredential));
 router.post("/hooks/:name", uploadHookFile, asyncHandler(uploadHook));
 router.delete("/hooks/:name", asyncHandler(deleteHook));
 router.get("/hooks/status", asyncHandler(getHookStatus));
+
+// App icon: an uploaded image replaces the built-in icons (staticRoutes).
+router.get("/custom-icon", asyncHandler(getCustomIcon));
+router.post("/custom-icon", customIconUpload, asyncHandler(uploadCustomIcon));
+router.delete("/custom-icon", asyncHandler(deleteCustomIcon));
 
 // Database backup routes
 router.get("/export-database", asyncHandler(exportDatabase));

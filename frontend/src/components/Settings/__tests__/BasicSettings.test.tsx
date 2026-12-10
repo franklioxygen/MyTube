@@ -7,8 +7,13 @@ vi.mock('../../../contexts/LanguageContext', () => ({
     useLanguage: () => ({ t: (key: string) => key }),
 }));
 
+const auth = vi.hoisted(() => ({ userRole: 'admin' }));
 vi.mock('../../../contexts/AuthContext', () => ({
-    useAuth: () => ({ userRole: 'admin' }),
+    useAuth: () => auth,
+}));
+
+vi.mock('../AppIconSettings', () => ({
+    default: () => <div data-testid="app-icon-settings" />,
 }));
 
 describe('BasicSettings', () => {
@@ -16,6 +21,17 @@ describe('BasicSettings', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
+        auth.userRole = 'admin';
+    });
+
+    it('offers the app icon upload to the admin only', () => {
+        const { unmount } = render(<BasicSettings language="en" onChange={onChange} />);
+        expect(screen.getByTestId('app-icon-settings')).toBeInTheDocument();
+        unmount();
+
+        auth.userRole = 'visitor';
+        render(<BasicSettings language="en" onChange={onChange} />);
+        expect(screen.queryByTestId('app-icon-settings')).not.toBeInTheDocument();
     });
 
     it('shows the audio download button toggle enabled by default', () => {

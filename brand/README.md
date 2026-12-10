@@ -126,7 +126,7 @@ After changing the artwork:
 1. Rebuild the kit and copy the files in the table to their places.
 2. Run `npm run package` in `chrome-extension` to rebuild the extension archive.
 
-An admin can replace the web app's icons on their own server without a rebuild: see "Custom app icons" in the [Docker guide](../documents/en/docker-guide.md#custom-app-icons).
+An admin can replace the web app's icons on their own server without a rebuild, under Settings → Interface & Display → App Icon: see "Custom app icons" in the [Docker guide](../documents/en/docker-guide.md#custom-app-icons).
 
 ## Rebuilding
 

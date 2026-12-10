@@ -126,7 +126,7 @@ Web 端和浏览器扩展只使用默认外观。
 1. 重新生成套件，并把上表中的文件复制到对应位置。
 2. 在 `chrome-extension` 目录运行 `npm run package`，重新打包扩展。
 
-管理员可以在自己的服务器上替换 Web 端的图标，不需要重新构建：见 [Docker 部署指南](../documents/zh/docker-guide.md#自定义应用图标)里的「自定义应用图标」。
+管理员可以在 设置 → 界面与显示 → 应用图标 里替换自己服务器上 Web 端的图标，不需要重新构建：见 [Docker 部署指南](../documents/zh/docker-guide.md#自定义应用图标)里的「自定义应用图标」。
 
 ## 重新生成
 

@@ -4,6 +4,7 @@ import path from "path";
 import {
   AVATARS_DIR,
   CLOUD_THUMBNAIL_CACHE_DIR,
+  CUSTOM_ICON_FILENAME,
   CUSTOM_ICONS_DIR,
   IMAGES_DIR,
   IMAGES_SMALL_DIR,
@@ -154,13 +155,11 @@ const APP_ICON_NAMES = new Set([
   "icon-maskable-512.png",
 ]);
 
-// Stands in for every icon the admin has not replaced one by one.
-const CUSTOM_ICON_FALLBACK_NAME = "icon.png";
-
 // Answers an app icon request with the admin's replacement from
-// customIconsDir: a file with the icon's own name, or else icon.png. With
-// neither, the request goes on to the built-in icon. Only the names above are
-// looked up, so nothing else in the folder is reachable.
+// customIconsDir: a file with the icon's own name, or else icon.png (the image
+// uploaded in Settings). With neither, the request goes on to the built-in
+// icon. Only the names above are looked up, so nothing else in the folder is
+// reachable.
 const serveCustomAppIcon = (
   customIconsDir: string,
 ): express.RequestHandler => {
@@ -186,7 +185,7 @@ const serveCustomAppIcon = (
       }
 
       const originalUrl = req.url;
-      req.url = `/${CUSTOM_ICON_FALLBACK_NAME}`;
+      req.url = `/${CUSTOM_ICON_FILENAME}`;
       serve(req, res, (fallbackError?: unknown) => {
         req.url = originalUrl;
         next(fallbackError);

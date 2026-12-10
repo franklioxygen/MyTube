@@ -25,7 +25,7 @@ import VersionInfo from '../components/VersionInfo';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { api, ensureCsrfToken, getErrorMessage, getWaitTime, isAuthError, isRateLimitError } from '../utils/apiClient';
-import { APP_LOGO_URL } from '../utils/constants';
+import { APP_LOGO_URL } from '../utils/appIcon';
 import { authSettingsQueryOptions } from '../utils/settingsQueries';
 import { createTranslateOrFallback } from '../utils/translateOrFallback';
 import { getWebAuthnErrorTranslationKey } from '../utils/translations';

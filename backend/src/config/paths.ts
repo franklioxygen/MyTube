@@ -38,6 +38,9 @@ export const COOKIES_FILENAME = "cookies.txt";
 // Files an admin puts here replace the app icons the frontend ships: the tab
 // icon, the home-screen icons and the header logo (registerStaticRoutes).
 export const CUSTOM_ICONS_DIR: string = path.join(DATA_DIR, "custom-icons");
+// Stands in for every icon without a file of its own in CUSTOM_ICONS_DIR. The
+// image uploaded in Settings is saved under this name.
+export const CUSTOM_ICON_FILENAME = "icon.png";
 
 export const VIDEOS_DATA_PATH: string = path.join(DATA_DIR, "videos.json");
 export const STATUS_DATA_PATH: string = path.join(DATA_DIR, "status.json");
