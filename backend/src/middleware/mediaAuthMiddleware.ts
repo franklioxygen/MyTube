@@ -1,7 +1,16 @@
 import { NextFunction, Request, Response } from "express";
+import fs from "fs";
+import path from "path";
+import {
+  IMAGES_DIR,
+  IMAGES_SMALL_DIR,
+  SUBTITLES_DIR,
+  VIDEOS_DIR,
+} from "../config/paths";
 import { isLoginRequired } from "../services/passwordService";
 import { getRssToken } from "../services/rssService";
 import * as storageService from "../services/storageService";
+import { getThumbnailRelativePath } from "../services/thumbnailMirrorService";
 import { getStringParam, getWildcardParam } from "../utils/paramUtils";
 import { logger } from "../utils/logger";
 
@@ -129,13 +138,67 @@ const safeDecode = (value: string): string => {
 const isSubtitlePath = (value: string): boolean =>
   /\.(ass|srt|ssa|vtt)$/i.test(value);
 
+const isCloudMediaKind = (kind: MediaKind): boolean =>
+  kind === "cloud-video" || kind === "cloud-image";
+
+// The path a local media route reads, decoded the way the handler that serves
+// it decodes it: express.static decodes req.path once. Express has already
+// decoded the explicit images-small route's wildcard segments, and that route
+// finds the original through getThumbnailRelativePath, which drops a "?"
+// suffix, blank segments and padding and reads "\" as "/".
+const getLocalMediaRequestPath = (kind: MediaKind, req: Request): string => {
+  if (kind === "images-small") {
+    const wildcardPath = getWildcardParam(req.params);
+    if (wildcardPath) {
+      const relativePath = getThumbnailRelativePath(wildcardPath);
+      return `/${
+        relativePath ? relativePath.split(path.sep).join("/") : wildcardPath
+      }`;
+    }
+  }
+  return safeDecode(req.path);
+};
+
+// Where each local media route reads files. A small thumbnail is made on
+// demand from an original under /images or /videos.
+const LOCAL_MEDIA_ROOTS: Partial<Record<MediaKind, readonly string[]>> = {
+  videos: [VIDEOS_DIR],
+  images: [IMAGES_DIR],
+  "images-small": [IMAGES_SMALL_DIR, IMAGES_DIR, VIDEOS_DIR],
+  subtitles: [SUBTITLES_DIR],
+};
+
+// Whether the file a request reaches under a media root is named on disk
+// exactly as requested. A filesystem that ignores case or Unicode form (macOS,
+// Windows, many NAS shares) and a symlink each open one file under several
+// names, and only the name the library stored matches a video.
+const isSpelledAsOnDisk = (root: string, requestPath: string): boolean => {
+  try {
+    return (
+      fs.realpathSync.native(path.join(root, requestPath)) ===
+      path.join(fs.realpathSync.native(root), requestPath)
+    );
+  } catch {
+    // No such file: there is nothing to serve.
+    return true;
+  }
+};
+
 const classifyMediaRequest = (
   kind: MediaKind,
   req: Request
 ): storageService.MediaVisibility => {
+  if (isCloudMediaKind(kind)) {
+    const filename = getStringParam(req.params.filename) ?? "";
+    return storageService.classifyMediaVisibility({
+      exactPaths: [`cloud:${filename}`],
+    });
+  }
+
+  const requestPath = getLocalMediaRequestPath(kind, req);
   switch (kind) {
     case "videos": {
-      const mediaPath = `/videos${safeDecode(req.path)}`;
+      const mediaPath = `/videos${requestPath}`;
       const opts: {
         exactPaths: string[];
         subtitlePaths?: string[];
@@ -149,35 +212,49 @@ const classifyMediaRequest = (
     }
     case "images":
       return storageService.classifyMediaVisibility({
-        exactPaths: [`/images${safeDecode(req.path)}`],
+        exactPaths: [`/images${requestPath}`],
       });
-    case "images-small": {
+    case "images-small":
       // Small thumbnails mirror the original thumbnail, which may live under
       // either /images or /videos. Check both candidate originals.
-      const wildcardPath = getWildcardParam(req.params);
-      const sub = safeDecode(wildcardPath ? `/${wildcardPath}` : req.path);
       return storageService.classifyMediaVisibility({
-        exactPaths: [`/images${sub}`, `/videos${sub}`],
+        exactPaths: [`/images${requestPath}`, `/videos${requestPath}`],
       });
-    }
     case "subtitles":
       return storageService.classifyMediaVisibility({
-        subtitlePaths: [`/subtitles${safeDecode(req.path)}`],
+        subtitlePaths: [`/subtitles${requestPath}`],
       });
-    case "cloud-video":
-    case "cloud-image": {
-      const filename = getStringParam(req.params.filename) ?? "";
-      return storageService.classifyMediaVisibility({
-        exactPaths: [`cloud:${filename}`],
-      });
-    }
     case "cloud-thumbnail-cache":
       return storageService.classifyMediaVisibility({
-        cloudThumbnailCacheKeys: [safeDecode(req.path)],
+        cloudThumbnailCacheKeys: [requestPath],
       });
     default:
       return "unknown";
   }
+};
+
+/**
+ * Whether a non-admin may be served media that no video references. Orphan
+ * files and shared assets have no video to check, so they stay reachable, but
+ * only when the request names the file exactly as the library stores paths.
+ * express.static resolves "//", "./" and "x/.." before reading a file, the
+ * filesystem may resolve another case or a symlink, and the cloud resolver
+ * strips a leading slash and searches subfolders for a bare filename, so any
+ * other spelling could reach a hidden video's file without matching its
+ * stored path.
+ */
+const mayServeUnreferencedMedia = (kind: MediaKind, req: Request): boolean => {
+  if (isCloudMediaKind(kind)) {
+    // Every cloud file a visitor is sent comes from a stored `cloud:` path.
+    return false;
+  }
+  const requestPath = getLocalMediaRequestPath(kind, req);
+  return (
+    path.posix.normalize(requestPath) === requestPath &&
+    (LOCAL_MEDIA_ROOTS[kind] ?? []).every((root) =>
+      isSpelledAsOnDisk(root, requestPath)
+    )
+  );
 };
 
 /**
@@ -188,8 +265,9 @@ const classifyMediaRequest = (
  * still fetch a hidden video's file by a known path. This guard closes that gap
  * by classifying the requested media against the videos that reference it and
  * blocking non-admin callers from media that belongs solely to hidden videos.
- * Public/unknown (orphan, shared, frontend asset) media stays reachable, so RSS
- * clients keep working. Part of GHSA-hcm6-w6x8-6jhr.
+ * Public media stays reachable, so RSS clients keep working, and so does
+ * unreferenced local media requested by its plain path (see
+ * mayServeUnreferencedMedia). Part of GHSA-hcm6-w6x8-6jhr.
  *
  * Must be mounted AFTER `authMiddleware` (so `req.user` / `req.apiKeyAuthenticated`
  * are populated) and AFTER `requireAuthenticatedMediaAccess`.
@@ -214,9 +292,13 @@ export const requireVisibleMediaForVisitors =
       return;
     }
 
-    // Visitors and RSS-token callers: serve public/unknown media, but never
-    // media that belongs solely to a hidden video.
-    if (classifyMediaRequest(kind, req) === "hidden") {
+    // Visitors and RSS-token callers: never media that belongs solely to a
+    // hidden video, nor unreferenced media that may resolve to one.
+    const visibility = classifyMediaRequest(kind, req);
+    if (
+      visibility === "hidden" ||
+      (visibility === "unknown" && !mayServeUnreferencedMedia(kind, req))
+    ) {
       res.status(404).send("Not Found");
       return;
     }
