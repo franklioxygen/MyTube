@@ -8,6 +8,7 @@ import * as storageService from "../services/storageService";
 import { Collection } from "../services/storageService";
 import { getStringParam } from "../utils/paramUtils";
 import { successMessage } from "../utils/response";
+import { getVisibilityScopedRole } from "./video/visibility";
 
 /**
  * Get all collections
@@ -15,12 +16,27 @@ import { successMessage } from "../utils/response";
  * Note: Returns array directly for backward compatibility with frontend
  */
 export const getCollections = async (
-  _req: Request,
+  req: Request,
   res: Response
 ): Promise<void> => {
   const collections = storageService.getCollections();
-  // Return array directly for backward compatibility (frontend expects response.data to be Collection[])
-  res.json(collections);
+  if (getVisibilityScopedRole(req) !== "visitor") {
+    // Return array directly for backward compatibility (frontend expects response.data to be Collection[])
+    res.json(collections);
+    return;
+  }
+
+  // A visitor sees only the videos they may watch, and no collection that
+  // holds none of them: its name alone could describe hidden videos.
+  const visibleIds = storageService.getVisitorVisibleVideoIds();
+  res.json(
+    collections
+      .map((collection) => ({
+        ...collection,
+        videos: collection.videos.filter((id) => visibleIds.has(id)),
+      }))
+      .filter((collection) => collection.videos.length > 0)
+  );
 };
 
 /**

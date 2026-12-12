@@ -289,7 +289,7 @@ const apiRouteDefinitions: ApiRouteDefinition[] = [
   {
     method: "get",
     path: "/downloads/history",
-    handlers: [asyncHandler(downloadController.getDownloadHistory)],
+    handlers: [requireAdmin, asyncHandler(downloadController.getDownloadHistory)],
   },
   {
     method: "delete",

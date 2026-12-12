@@ -126,6 +126,106 @@ describe('SettingsController', () => {
       expect(responsePayload.apiKeyEnabled).toBeUndefined();
     });
 
+    it('should hide server configuration from visitor users', async () => {
+      req.user = { role: 'visitor' } as any;
+      (storageService.getSettings as any).mockReturnValue({
+        loginEnabled: true,
+        websiteName: 'Family Tube',
+        ytDlpConfig: '--proxy http://user:pass@proxy.local:8080',
+        ytDlpProxyBypassHosts: 'nas.local',
+        mountDirectories: '/mnt/media',
+        openListApiUrl: 'http://openlist.local/api/fs/put',
+        openListPublicUrl: 'https://files.example.com',
+        cloudDrivePath: '/mytube',
+        cloudDriveScanPaths: '/movies',
+        allowedHosts: 'tube.example.com',
+        telegramChatId: '123456',
+      });
+
+      await getSettings(req as Request, res as Response);
+
+      const responsePayload = json.mock.calls[0][0];
+      for (const key of [
+        'ytDlpConfig',
+        'ytDlpProxyBypassHosts',
+        'mountDirectories',
+        'openListApiUrl',
+        'openListPublicUrl',
+        'cloudDrivePath',
+        'cloudDriveScanPaths',
+        'allowedHosts',
+        'telegramChatId',
+      ]) {
+        expect(responsePayload[key], key).toBeUndefined();
+      }
+      expect(responsePayload.websiteName).toBe('Family Tube');
+    });
+
+    it('should send visitors only the author and collection tags of videos they can see', async () => {
+      req.user = { role: 'visitor' } as any;
+      (storageService.getSettings as any).mockReturnValue({
+        loginEnabled: true,
+        authorTags: { ' Public Author ': ['music'], 'Hidden Author': ['private'] },
+        collectionTags: { 'c-public': ['live'], 'c-hidden': ['private'] },
+      });
+      const authorsSpy = vi
+        .spyOn(storageService, 'getVisitorVisibleAuthors')
+        .mockReturnValue(['public author']);
+      const idsSpy = vi
+        .spyOn(storageService, 'getVisitorVisibleVideoIds')
+        .mockReturnValue(new Set(['v-public']));
+      const collectionsSpy = vi.spyOn(storageService, 'getCollections').mockReturnValue([
+        { id: 'c-public', title: 'Public', videos: ['v-hidden', 'v-public'] },
+        { id: 'c-hidden', title: 'Hidden', videos: ['v-hidden'] },
+      ] as any);
+
+      try {
+        await getSettings(req as Request, res as Response);
+      } finally {
+        authorsSpy.mockRestore();
+        idsSpy.mockRestore();
+        collectionsSpy.mockRestore();
+      }
+
+      const responsePayload = json.mock.calls[0][0];
+      expect(responsePayload.authorTags).toEqual({ ' Public Author ': ['music'] });
+      expect(responsePayload.collectionTags).toEqual({ 'c-public': ['live'] });
+    });
+
+    it('should send admins every author and collection tag', async () => {
+      req.user = { role: 'admin' } as any;
+      const authorTags = { 'Hidden Author': ['private'] };
+      const collectionTags = { 'c-hidden': ['private'] };
+      (storageService.getSettings as any).mockReturnValue({
+        loginEnabled: true,
+        authorTags,
+        collectionTags,
+      });
+
+      await getSettings(req as Request, res as Response);
+
+      const responsePayload = json.mock.calls[0][0];
+      expect(responsePayload.authorTags).toEqual(authorTags);
+      expect(responsePayload.collectionTags).toEqual(collectionTags);
+    });
+
+    it('should return server configuration to admins', async () => {
+      req.user = { role: 'admin' } as any;
+      (storageService.getSettings as any).mockReturnValue({
+        loginEnabled: true,
+        ytDlpConfig: '--proxy http://user:pass@proxy.local:8080',
+        mountDirectories: '/mnt/media',
+        telegramChatId: '123456',
+      });
+
+      await getSettings(req as Request, res as Response);
+
+      const responsePayload = json.mock.calls[0][0];
+      expect(responsePayload.ytDlpConfig).toBe('--proxy http://user:pass@proxy.local:8080');
+      expect(responsePayload.mountDirectories).toBe('/mnt/media');
+      expect(responsePayload.telegramChatId).toBe('123456');
+    });
+
     it('should expose admin-only settings when login is disabled', async () => {
       (storageService.getSettings as any).mockReturnValue({
         loginEnabled: false,
