@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Security
+
+- Keep hidden videos and server settings away from visitors ([#606](https://github.com/franklioxygen/MyTube/pull/606)). The visitor guard on media routes (GHSA-hcm6-w6x8-6jhr) could be skipped by asking for a hidden video's file under another spelling of its path, such as `//`, `./`, another letter case on a case-insensitive disk, a symlink, or a cloud file name with a leading slash. A visitor now gets media no video references only under its exact stored name, and a cloud file only when a visible video stores it. Download history is admin-only, a visitor's download queue is empty, and a visitor's collections and favorited collections show only videos they can see. Settings no longer send visitors yt-dlp options, mount and cloud drive paths, OpenList addresses, allowed hosts or the Telegram chat ID, nor tags of authors and collections with only hidden videos.
+
 ## v1.11.31 (2026-12-09)
 
 ### Feature
