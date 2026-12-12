@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render as rtlRender, screen, waitFor } from '@testing-library/react';
+import { act, render as rtlRender, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -115,6 +115,77 @@ describe('AppIconSettings', () => {
 
         expect(await screen.findByText('Image dimensions must be between 1 and 4096 pixels')).toBeInTheDocument();
         expect(screen.getByText('appIconDefault')).toBeInTheDocument();
+    });
+
+    it('opens the file chooser from the keyboard', async () => {
+        const user = userEvent.setup();
+        render(<AppIconSettings />);
+        await screen.findByText('appIconDefault');
+        const click = vi.spyOn(getFileInput(), 'click');
+
+        screen.getByRole('button', { name: 'uploadAppIcon' }).focus();
+        await user.keyboard('{Enter}');
+        await user.keyboard(' ');
+
+        expect(click).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps the uploaded status when an earlier status read answers late', async () => {
+        const user = userEvent.setup();
+        let answerStatusRead: (value: any) => void = () => undefined;
+        vi.mocked(api.get).mockImplementation(
+            () => new Promise<any>((resolve) => { answerStatusRead = resolve; })
+        );
+        vi.mocked(api.post).mockImplementation(() => statusResponse(true));
+        render(<AppIconSettings />);
+
+        await user.upload(getFileInput(), new File(['png'], 'logo.png', { type: 'image/png' }));
+        await waitFor(() => {
+            expect(screen.getByText('appIconCustom')).toBeInTheDocument();
+        });
+        // Give the late answer time to land: React Query hands results to
+        // the page on a timer.
+        await act(async () => {
+            answerStatusRead({ data: { exists: false } });
+            await new Promise((resolve) => setTimeout(resolve, 50));
+        });
+        expect(screen.getByText('appIconCustom')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'restoreDefaultAppIcon' })).toBeInTheDocument();
+    });
+
+    it('cannot restore while an upload is still on its way', async () => {
+        const user = userEvent.setup();
+        vi.mocked(api.get).mockImplementation(() => statusResponse(true));
+        vi.mocked(api.post).mockImplementation(() => new Promise(() => undefined));
+        render(<AppIconSettings />);
+        const restore = await screen.findByRole('button', { name: 'restoreDefaultAppIcon' });
+        expect(restore).toBeEnabled();
+
+        await user.upload(getFileInput(), new File(['png'], 'logo.png', { type: 'image/png' }));
+
+        await waitFor(() => {
+            expect(restore).toBeDisabled();
+        });
+    });
+
+    it('closes the dialog to show why a restore failed', async () => {
+        const user = userEvent.setup();
+        vi.mocked(api.get).mockImplementation(() => statusResponse(true));
+        vi.mocked(api.delete).mockRejectedValue({
+            isAxiosError: true,
+            message: 'Request failed',
+            response: { status: 500, data: { error: 'Disk is read-only' } },
+        });
+        render(<AppIconSettings />);
+
+        await user.click(await screen.findByRole('button', { name: 'restoreDefaultAppIcon' }));
+        await user.click(screen.getByText('Confirm restore'));
+
+        expect(await screen.findByText('Disk is read-only')).toBeInTheDocument();
+        expect(screen.queryByTestId('confirmation-modal')).not.toBeInTheDocument();
+        // Still there to try again.
+        expect(screen.getByText('appIconCustom')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'restoreDefaultAppIcon' })).toBeEnabled();
     });
 
     it('restores the built-in icon after confirmation', async () => {

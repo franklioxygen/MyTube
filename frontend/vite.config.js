@@ -91,6 +91,44 @@ const inlineEntryCss = () => ({
 
 const MUI_MODULE_PATTERN = /node_modules[\\/](@mui|@emotion)[\\/]/;
 
+// The app icons the backend can replace: APP_ICON_NAMES in
+// backend/src/server/staticRoutes.ts.
+const APP_ICON_PATH =
+  /^\/(favicon\.(ico|png|svg)|favicon-(16|32|48)\.png|apple-touch-icon\.png|icon-(192|maskable-192|maskable-512)\.png)$/;
+
+// The dev server would answer the app icon paths from public/, so an icon
+// uploaded in Settings never showed. Asks the backend first, which sends the
+// uploaded icon, and falls back to public/ when it has none to send: a backend
+// run from source often has no frontend build with the built-in icons.
+const devAppIcons = (backendUrl) => ({
+  name: "mytube:dev-app-icons",
+  apply: "serve",
+  configureServer(server) {
+    server.middlewares.use(async (req, res, next) => {
+      const pathname = (req.url ?? "").split("?")[0];
+      if (req.method !== "GET" || !APP_ICON_PATH.test(pathname)) {
+        next();
+        return;
+      }
+      try {
+        const upstream = await fetch(new URL(pathname, backendUrl));
+        if (!upstream.ok) {
+          next();
+          return;
+        }
+        res.setHeader(
+          "Content-Type",
+          upstream.headers.get("content-type") ?? "application/octet-stream"
+        );
+        res.setHeader("Cache-Control", "no-cache");
+        res.end(Buffer.from(await upstream.arrayBuffer()));
+      } catch {
+        next();
+      }
+    });
+  },
+});
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   // Load env file based on `mode` in the frontend directory.
@@ -104,7 +142,12 @@ export default defineConfig(({ mode }) => {
   // const isDev = mode === "development";
 
   return {
-    plugins: [react(), inlineEntryCss(), precompressAssets()],
+    plugins: [
+      react(),
+      inlineEntryCss(),
+      precompressAssets(),
+      devAppIcons(env.VITE_BACKEND_URL || "http://127.0.0.1:5551"),
+    ],
     build: {
       // Enable CSS code splitting for better performance
       cssCodeSplit: true,

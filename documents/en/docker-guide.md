@@ -295,6 +295,12 @@ To go back to the TV-set icon MyTube used before, download [`mytube-classic-512.
       - ./my-icons:/app/data/custom-icons
 ```
 
+Create that folder before you start the stack and give it to the user MyTube runs as, or uploads fail: Docker creates a missing folder as root, and the startup ownership fix does not reach a folder mounted on its own. With the default `PUID`/`PGID`:
+
+```bash
+mkdir -p ./my-icons && sudo chown 1000:1000 ./my-icons
+```
+
 A file placed there by hand is used as it is, without resizing. To give one icon its own image, add a file with that icon's name; it is used instead of `icon.png` for that icon:
 
 | File | Where it shows |

@@ -2,7 +2,7 @@ import { CheckCircle, CloudUpload, RestartAlt } from '@mui/icons-material';
 import { Alert, Box, Button, Chip, Paper, Typography } from '@mui/material';
 import { visuallyHidden } from '@mui/utils';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { api, getApiErrorMessage } from '../../utils/apiClient';
 import { refreshAppIcons, useAppIconUrl } from '../../utils/appIcon';
@@ -28,6 +28,7 @@ const AppIconSettings: React.FC = () => {
     const queryClient = useQueryClient();
     const [error, setError] = useState<string | null>(null);
     const [confirmRestore, setConfirmRestore] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement>(null);
     // The icon in use, uploaded or built-in.
     const previewUrl = useAppIconUrl('/icon-192.png');
 
@@ -39,7 +40,10 @@ const AppIconSettings: React.FC = () => {
         },
     });
 
-    const onChanged = (nextStatus: CustomIconStatus) => {
+    const onChanged = async (nextStatus: CustomIconStatus) => {
+        // A status read still on its way would otherwise land after this and
+        // put back what it saw before the change.
+        await queryClient.cancelQueries({ queryKey: CUSTOM_ICON_QUERY_KEY });
         queryClient.setQueryData(CUSTOM_ICON_QUERY_KEY, nextStatus);
         setError(null);
         refreshAppIcons();
@@ -65,11 +69,13 @@ const AppIconSettings: React.FC = () => {
             const response = await api.delete('/settings/custom-icon');
             return response.data as CustomIconStatus;
         },
-        onSuccess: (nextStatus) => {
+        onSuccess: async (nextStatus) => {
             setConfirmRestore(false);
-            onChanged(nextStatus);
+            await onChanged(nextStatus);
         },
         onError: async (restoreError: unknown) => {
+            // The reason shows on the page, which the dialog would cover.
+            setConfirmRestore(false);
             setError(await getApiErrorMessage(restoreError, t) || t('deleteFailed'));
         },
     });
@@ -138,22 +144,24 @@ const AppIconSettings: React.FC = () => {
             )}
 
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                {/* A real button, so Enter and Space open the file chooser too. */}
                 <Button
                     variant="outlined"
-                    component="label"
                     size="small"
                     startIcon={<CloudUpload />}
                     loading={uploadMutation.isPending}
                     loadingPosition="start"
+                    onClick={() => { fileInputRef.current?.click(); }}
                 >
                     {t('uploadAppIcon')}
-                    <input
-                        type="file"
-                        hidden
-                        accept={ACCEPTED_TYPES.join(',')}
-                        onChange={handleFileChange}
-                    />
                 </Button>
+                <input
+                    ref={fileInputRef}
+                    type="file"
+                    hidden
+                    accept={ACCEPTED_TYPES.join(',')}
+                    onChange={handleFileChange}
+                />
                 {isCustom && (
                     <Button
                         variant="outlined"
@@ -161,6 +169,8 @@ const AppIconSettings: React.FC = () => {
                         size="small"
                         startIcon={<RestartAlt />}
                         onClick={() => { setConfirmRestore(true); }}
+                        // Until a pending upload answers, it could still put an icon back.
+                        disabled={uploadMutation.isPending}
                         loading={restoreMutation.isPending}
                         loadingPosition="start"
                     >

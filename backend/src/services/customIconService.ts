@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto";
 import fs from "fs-extra";
 import os from "os";
 import path from "path";
@@ -99,7 +100,19 @@ export const saveCustomIcon = async (
     }
 
     ensureDirSafeSync(CUSTOM_ICONS_DIR, CUSTOM_ICONS_DIR);
-    await fs.move(output, getCustomIconPath(), { overwrite: true });
+    // Copy next to icon.png, then rename over it. A rename within one folder
+    // swaps the file in one step, so a failed save keeps the current icon and
+    // no request reads half a file. The temp folder is often on another disk,
+    // where fs.move would delete icon.png before copying. The dot keeps the
+    // copy out of reach while it is written (serveCustomAppIcon).
+    const staged = resolveSafeChildPath(CUSTOM_ICONS_DIR, `.${randomUUID()}.png`);
+    try {
+      await fs.copyFile(output, staged);
+      await fs.rename(staged, getCustomIconPath());
+    } catch (error) {
+      await fs.remove(staged);
+      throw error;
+    }
   } finally {
     await fs.remove(tempDir);
   }

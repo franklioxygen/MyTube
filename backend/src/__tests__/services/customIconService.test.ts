@@ -90,6 +90,7 @@ describe("customIconService", () => {
     await saveCustomIcon(PNG);
 
     expect(await fs.readFile(iconPath, "utf8")).toBe("resized");
+    expect(await fs.readdir(paths.customIconsDir)).toEqual(["icon.png"]);
   });
 
   it("should reject a file that is not an image", async () => {
@@ -123,6 +124,25 @@ describe("customIconService", () => {
 
     await expect(saveCustomIcon(PNG)).rejects.toThrow("Image processing failed");
     expect(await fs.readFile(iconPath, "utf8")).toBe("earlier");
+  });
+
+  it("should keep the current icon when the new one cannot be put in place", async () => {
+    await fs.ensureDir(paths.customIconsDir);
+    await fs.writeFile(iconPath, "earlier");
+    const rename = vi
+      .spyOn(fs, "rename")
+      .mockRejectedValueOnce(Object.assign(new Error("EIO: i/o error"), { code: "EIO" }));
+
+    await expect(saveCustomIcon(PNG)).rejects.toThrow("EIO");
+
+    expect(rename).toHaveBeenCalledWith(
+      expect.stringMatching(/custom-icons[\\/]\.[0-9a-f-]+\.png$/),
+      iconPath
+    );
+    expect(await fs.readFile(iconPath, "utf8")).toBe("earlier");
+    // The copy staged next to it is cleaned up.
+    expect(await fs.readdir(paths.customIconsDir)).toEqual(["icon.png"]);
+    rename.mockRestore();
   });
 
   it("should remove the icon, and do nothing when there is none", async () => {
