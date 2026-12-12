@@ -124,7 +124,10 @@ const devAppIcons = (backendUrl) => ({
         return;
       }
       try {
-        const upstream = await fetch(new URL(`/${iconName}`, backendUrl));
+        // Relative to the backend URL, so a path in it (/mytube) is kept.
+        const upstream = await fetch(
+          new URL(iconName, `${backendUrl.replace(/\/+$/, "")}/`)
+        );
         if (!upstream.ok) {
           next();
           return;
