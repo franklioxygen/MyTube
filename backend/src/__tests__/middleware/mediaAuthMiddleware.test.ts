@@ -456,6 +456,18 @@ describe("middleware/requireVisibleMediaForVisitors", () => {
       expect(next).not.toHaveBeenCalled();
     });
 
+    // An exists check follows the link and reports a dangling one as missing;
+    // the images-small route would then write a thumbnail through it.
+    it("404s a dangling symlink", () => {
+      stubDisk(["dangling.mp4"], ["dangling.mp4"]);
+      pathExistsSafeSyncMock.mockReturnValue(false);
+
+      const { res, next } = visit("/dangling.mp4");
+
+      expect(res.status).toHaveBeenCalledWith(404);
+      expect(next).not.toHaveBeenCalled();
+    });
+
     it("serves an unreferenced file named exactly as on disk", () => {
       stubDisk(["nested", "orphan.mp4"]);
 
@@ -466,7 +478,9 @@ describe("middleware/requireVisibleMediaForVisitors", () => {
     });
 
     it("leaves a missing file to the static handler", () => {
-      pathExistsSafeSyncMock.mockReturnValue(false);
+      lstatSafeSyncMock.mockImplementation(() => {
+        throw Object.assign(new Error("missing"), { code: "ENOENT" });
+      });
 
       const { next } = visit("/missing.mp4");
 
