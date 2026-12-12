@@ -316,6 +316,24 @@ describe('roleBasedSettingsMiddleware Security', () => {
     expect(status).toHaveBeenCalledWith(403);
   });
 
+  it('should BLOCK visitor reading, uploading and removing the custom app icon', () => {
+    for (const method of ['GET', 'POST', 'DELETE']) {
+      vi.mocked(next).mockClear();
+      status.mockClear();
+      req = {
+        method,
+        path: '/custom-icon',
+        url: '/custom-icon',
+        user: { role: 'visitor' } as any,
+      };
+
+      roleBasedSettingsMiddleware(req as Request, res as Response, next);
+
+      expect(next).not.toHaveBeenCalled();
+      expect(status).toHaveBeenCalledWith(403);
+    }
+  });
+
   it('should BLOCK visitor non-GET/POST/PATCH methods', () => {
     req = {
       method: 'DELETE',

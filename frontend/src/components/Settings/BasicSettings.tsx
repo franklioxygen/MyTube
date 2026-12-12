@@ -3,6 +3,7 @@ import React from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { ThemePreference } from '../../contexts/ThemeContext';
+import AppIconSettings from './AppIconSettings';
 import { SETTINGS_CONTROL_MAX_WIDTH } from './settingsLayout';
 
 interface BasicSettingsProps {
@@ -107,6 +108,7 @@ const BasicSettings: React.FC<BasicSettingsProps> = ({
                             })}
                             slotProps={{ htmlInput: { maxLength: 15 } }}
                         />
+                        <AppIconSettings />
                     </>
                 )}
             </Box>

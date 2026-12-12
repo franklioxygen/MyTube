@@ -58,7 +58,7 @@ mytube/
 ├── frontend/                          # React 前端 (Vite + TypeScript)
 │   ├── src/                           # 源代码
 │   │   ├── __tests__/                 # 应用级测试
-│   │   ├── assets/                    # 静态资源 (Logo、声音等)
+│   │   ├── assets/                    # 静态资源 (声音)
 │   │   ├── components/                # UI 组件 (Header、Settings、VideoPlayer...)
 │   │   ├── contexts/                  # 全局状态提供者
 │   │   ├── hooks/                     # 数据获取和 UI 逻辑 Hook

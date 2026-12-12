@@ -4,10 +4,12 @@
     <meta charset="UTF-8" />
     <!--
       The tab icon is a PNG drawn for each size rather than the SVG, which goes
-      soft at 16px. nginx.conf caches /favicon.ico for a year, so its URL
-      carries a version: raise it when the artwork changes.
+      soft at 16px. An admin can replace these icons (custom-icons in the
+      backend's data folder), so browsers revalidate them on every load. The
+      ?v= moves browsers off the year-long cache earlier nginx.conf versions
+      gave /favicon.ico; APP_LOGO_URL carries the same number.
     -->
-    <link rel="icon" href="/favicon.ico?v=2" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="/favicon.ico?v=4" sizes="16x16 32x32 48x48" />
     <link rel="icon" type="image/png" href="/favicon-16.png" sizes="16x16" />
     <link rel="icon" type="image/png" href="/favicon-32.png" sizes="32x32" />
     <link rel="icon" type="image/png" href="/favicon-48.png" sizes="48x48" />

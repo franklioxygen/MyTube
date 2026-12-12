@@ -91,6 +91,60 @@ const inlineEntryCss = () => ({
 
 const MUI_MODULE_PATTERN = /node_modules[\\/](@mui|@emotion)[\\/]/;
 
+// The app icons the backend can replace: APP_ICON_NAMES in
+// backend/src/server/staticRoutes.ts.
+const APP_ICON_NAMES = [
+  "apple-touch-icon.png",
+  "favicon-16.png",
+  "favicon-32.png",
+  "favicon-48.png",
+  "favicon.ico",
+  "favicon.png",
+  "favicon.svg",
+  "icon-192.png",
+  "icon-maskable-192.png",
+  "icon-maskable-512.png",
+];
+
+// The dev server would answer the app icon paths from public/, so an icon
+// uploaded in Settings never showed. Asks the backend first, which sends the
+// uploaded icon, and falls back to public/ when it has none to send: a backend
+// run from source often has no frontend build with the built-in icons.
+const devAppIcons = (backendUrl) => ({
+  name: "mytube:dev-app-icons",
+  apply: "serve",
+  configureServer(server) {
+    server.middlewares.use(async (req, res, next) => {
+      const pathname = (req.url ?? "").split("?")[0];
+      // The backend is asked only for a name from the list, never for the
+      // path the browser sent.
+      const iconName = APP_ICON_NAMES.find((name) => pathname === `/${name}`);
+      if (req.method !== "GET" || !iconName) {
+        next();
+        return;
+      }
+      try {
+        // Relative to the backend URL, so a path in it (/mytube) is kept.
+        const upstream = await fetch(
+          new URL(iconName, `${backendUrl.replace(/\/+$/, "")}/`)
+        );
+        if (!upstream.ok) {
+          next();
+          return;
+        }
+        res.setHeader(
+          "Content-Type",
+          upstream.headers.get("content-type") ?? "application/octet-stream"
+        );
+        res.setHeader("Cache-Control", "no-cache");
+        res.end(Buffer.from(await upstream.arrayBuffer()));
+      } catch {
+        next();
+      }
+    });
+  },
+});
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   // Load env file based on `mode` in the frontend directory.
@@ -104,7 +158,12 @@ export default defineConfig(({ mode }) => {
   // const isDev = mode === "development";
 
   return {
-    plugins: [react(), inlineEntryCss(), precompressAssets()],
+    plugins: [
+      react(),
+      inlineEntryCss(),
+      precompressAssets(),
+      devAppIcons(env.VITE_BACKEND_URL || "http://127.0.0.1:5551"),
+    ],
     build: {
       // Enable CSS code splitting for better performance
       cssCodeSplit: true,

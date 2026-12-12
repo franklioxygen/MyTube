@@ -67,7 +67,7 @@ describe("server/staticRoutes", () => {
     const app = { use, get } as any;
     registerStaticRoutes(app, "/frontend-dist");
 
-    expect(use).toHaveBeenCalledTimes(8);
+    expect(use).toHaveBeenCalledTimes(9);
     // /images-small/{*splat} now carries the media auth stack + visibility
     // guard before its handler.
     expect(get).toHaveBeenCalledWith(
@@ -165,11 +165,13 @@ describe("server/staticRoutes", () => {
       expect(call[call.length - 1]).toBeTruthy();
     });
 
-    // /assets (index 6) and the SPA dist (index 7) are NOT auth-gated.
+    // /assets (index 6), the app icon replacements (index 7) and the SPA dist
+    // (index 8) are NOT auth-gated: the login page shows them.
     // /assets carries one extra handler, which picks a precompressed copy of
     // the file and checks no credentials.
     expect(use.mock.calls[6][0]).toBe("/assets");
     expect(use.mock.calls[6]).toHaveLength(3);
+    expect(use.mock.calls[7]).toEqual([expect.any(Function)]);
   });
 
   it("should set subtitle content-type headers by extension", () => {

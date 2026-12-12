@@ -25,6 +25,13 @@ else
   NGINX_BACKEND="http://backend:5551"
   echo "Using default backend service name: backend:5551"
 fi
+# nginx.conf appends paths such as /api to this, so drop a trailing "/".
+NGINX_BACKEND="${NGINX_BACKEND%/}"
+# The app icon location is a regex location, where nginx refuses a proxy_pass
+# that carries a path. It gets the origin, and puts any path in front of the
+# request itself, so a backend behind a path prefix still works.
+NGINX_BACKEND_ORIGIN=$(printf '%s' "$NGINX_BACKEND" | sed -E 's#^([A-Za-z][A-Za-z0-9+.-]*://[^/]+).*#\1#')
+NGINX_BACKEND_PATH="${NGINX_BACKEND#"$NGINX_BACKEND_ORIGIN"}"
 
 # Runtime values from docker-compose environment variables for JavaScript.
 #
@@ -52,7 +59,11 @@ echo "Backend URL (Nginx): $NGINX_BACKEND"
 
 # Replace backend URL placeholder in nginx.conf
 ESCAPED_NGINX_BACKEND=$(echo $NGINX_BACKEND | sed 's/\//\\\//g')
-sed -i "s/__BACKEND_URL__/$ESCAPED_NGINX_BACKEND/g" /etc/nginx/conf.d/default.conf
+ESCAPED_NGINX_BACKEND_ORIGIN=$(echo $NGINX_BACKEND_ORIGIN | sed 's/\//\\\//g')
+ESCAPED_NGINX_BACKEND_PATH=$(echo $NGINX_BACKEND_PATH | sed 's/\//\\\//g')
+sed -i -e "s/__BACKEND_URL__/$ESCAPED_NGINX_BACKEND/g" \
+  -e "s/__BACKEND_ORIGIN__/$ESCAPED_NGINX_BACKEND_ORIGIN/g" \
+  -e "s/__BACKEND_PATH__/$ESCAPED_NGINX_BACKEND_PATH/g" /etc/nginx/conf.d/default.conf
 echo "Updated nginx.conf with backend URL: $NGINX_BACKEND"
 
 # Replace environment variables in the JavaScript files

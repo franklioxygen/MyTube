@@ -444,6 +444,13 @@ While a gesture credential exists, a settings update that disables password logi
   - Valid `:name`: `task_before_start`, `task_success`, `task_fail`, `task_cancel`
 - `DELETE /api/settings/hooks/:name` - Delete hook script
 
+## App Icon
+
+- `GET /api/settings/custom-icon` - Whether an uploaded app icon replaces the built-in icons: `{ "exists": boolean }`
+- `POST /api/settings/custom-icon` - Upload the app icon; it is saved as a 512 × 512 PNG, cropped to the middle
+  - Multipart form-data: `file` (PNG, JPEG or WebP, up to 5 MiB)
+- `DELETE /api/settings/custom-icon` - Remove the uploaded icon and go back to the built-in icons
+
 ## Database Backups
 
 - `GET /api/settings/export-database` - Download current DB backup file

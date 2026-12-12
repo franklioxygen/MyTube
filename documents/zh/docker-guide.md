@@ -266,6 +266,45 @@ docker compose up -d backend
 内置的 bgutil POT provider 不在此次更新范围内：它的 Python 插件会优先于任何 pip 副本从
 镜像中加载，其 Node 服务端也随镜像一起发布，因此升级 provider 需要新的镜像。
 
+### 自定义应用图标
+
+MyTube 的图标可以换成你自己的图片：浏览器标签页图标、添加到手机主屏幕或安装成应用时用的图标，以及页头和登录页的标志。
+
+**在设置里上传。** 打开 **设置 → 界面与显示 → 常规 → 应用图标**，点 **上传图片**。图片可以是 PNG、JPEG 或 WebP，不超过 5 MiB，最好是 512 × 512 或更大的正方形，背景不透明；不是正方形的会从中间裁切。MyTube 会把它存成 512 × 512 的 PNG，只要它在，所有图标都用它。点 **恢复默认** 会删除它，换回 MyTube 的图标。
+
+想换回 MyTube 以前的小电视图标，下载 [`mytube-classic-512.png`](../../brand/legacy/mytube-classic-512.png) 在这里上传即可。
+
+**放进数据目录。** 上传的图片存为数据目录里 `custom-icons` 文件夹下的 `icon.png`：按上面的 compose 文件是 `./data/custom-icons`，容器里是 `/app/data/custom-icons`。也可以自己把文件放进去，或者单独挂载这个文件夹：
+
+```yaml
+    volumes:
+      - ./uploads:/app/uploads
+      - ./data:/app/data
+      - ./my-icons:/app/data/custom-icons
+```
+
+启动前先建好这个文件夹，并交给 MyTube 运行时的用户，否则上传会失败：Docker 会以 root 身份创建不存在的文件夹，而启动时的属主修正不会处理单独挂载的文件夹。使用默认的 `PUID`/`PGID` 时：
+
+```bash
+mkdir -p ./my-icons && sudo chown 1000:1000 ./my-icons
+```
+
+手动放进去的文件按原样使用，不会缩放。想给某个图标单独配图，就放一个和它同名的文件，这个图标会用它代替 `icon.png`：
+
+| 文件 | 显示位置 |
+| --- | --- |
+| `favicon.ico`、`favicon-16.png`、`favicon-32.png`、`favicon-48.png` | 浏览器标签页 |
+| `favicon.svg` | 页头和登录页。必须是 SVG；想在这里用 PNG，就不要放这个文件，会改用 `icon.png`。 |
+| `apple-touch-icon.png`（180 × 180） | iPhone 和 iPad 主屏幕 |
+| `icon-192.png`、`favicon.png`（512 × 512） | Android 和桌面上安装的应用 |
+| `icon-maskable-192.png`、`icon-maskable-512.png` | Android 主屏幕。Android 会把它裁成自己的形状，图案要放在中间 80% 以内。 |
+
+文件夹里的其他文件不会被访问到。双容器和单容器部署读的是同一个文件夹，替换后不需要重启，但要注意：
+
+- 浏览器会单独缓存标签页图标。如果还是旧图标，刷新页面或清除这个网站的数据。
+- 主屏幕图标是在添加时复制的。把 MyTube 从主屏幕删掉再重新添加。已安装的应用可能要等浏览器刷新后才换图标，一直不换就重新安装。
+- iOS 会把主屏幕图标的透明部分填成黑色。
+
 ### 环境变量
 
 您可以通过添加  `.env`  文件或修改  `docker-compose.yml`  中的  `environment`  部分来自定义部署。

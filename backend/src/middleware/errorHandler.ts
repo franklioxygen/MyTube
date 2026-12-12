@@ -78,6 +78,8 @@ export function errorHandler(
           ? "File too large. Maximum avatar size is 2 MiB."
           : req.path.includes("/subtitles")
           ? "File too large. Maximum size is 10 MB."
+          : req.path.endsWith("/settings/custom-icon")
+          ? "File too large. Maximum icon size is 5 MiB."
           : "File too large. Maximum size is 100 GB per file."
         : err.message;
     res.status(status).json({ error: message, type: "validation" });

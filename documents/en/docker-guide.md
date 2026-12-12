@@ -278,6 +278,45 @@ The bundled bgutil POT provider is not part of this update. Its Python plugin is
 loaded from the image ahead of any pip copy, and its Node server ships with the
 image, so bumping the provider requires a new image.
 
+### Custom app icons
+
+You can replace MyTube's icons with your own image: the browser tab icon, the icon a phone uses when MyTube is added to its home screen or installed as an app, and the logo in the header and on the login page.
+
+**In Settings.** Go to **Settings → Interface & Display → General → App Icon** and choose **Upload Image**. Use a PNG, JPEG or WebP image up to 5 MiB, square and 512 × 512 or larger, with an opaque background; another shape is cropped to the middle. MyTube saves it as a 512 × 512 PNG and uses it for every icon for as long as it exists. **Restore Default** removes it and brings the MyTube icon back.
+
+To go back to the TV-set icon MyTube used before, download [`mytube-classic-512.png`](../../brand/legacy/mytube-classic-512.png) and upload it here.
+
+**In the data folder.** The upload is stored as `icon.png` in the `custom-icons` folder inside the data folder: `./data/custom-icons` with the compose file above, `/app/data/custom-icons` in the container. You can put the file there yourself instead, or mount that folder on its own:
+
+```yaml
+    volumes:
+      - ./uploads:/app/uploads
+      - ./data:/app/data
+      - ./my-icons:/app/data/custom-icons
+```
+
+Create that folder before you start the stack and give it to the user MyTube runs as, or uploads fail: Docker creates a missing folder as root, and the startup ownership fix does not reach a folder mounted on its own. With the default `PUID`/`PGID`:
+
+```bash
+mkdir -p ./my-icons && sudo chown 1000:1000 ./my-icons
+```
+
+A file placed there by hand is used as it is, without resizing. To give one icon its own image, add a file with that icon's name; it is used instead of `icon.png` for that icon:
+
+| File | Where it shows |
+| --- | --- |
+| `favicon.ico`, `favicon-16.png`, `favicon-32.png`, `favicon-48.png` | Browser tab |
+| `favicon.svg` | Header and login page. Must be an SVG: for a PNG there, leave this file out and `icon.png` is used. |
+| `apple-touch-icon.png` (180 × 180) | iPhone and iPad home screen |
+| `icon-192.png`, `favicon.png` (512 × 512) | Installed app on Android and desktop |
+| `icon-maskable-192.png`, `icon-maskable-512.png` | Android home screen. Android crops these to its own shape, so keep the artwork inside the central 80%. |
+
+Other files in the folder are never served. Both setups, two containers and single container, read the same folder, and changes take effect without a restart, but:
+
+- Browsers cache tab icons on their own. If the old one stays, reload the page or clear the site's data.
+- A home-screen icon is copied when it is added. Remove MyTube from the home screen and add it again. An installed app may keep the old icon until the browser refreshes it; reinstall it if it does not.
+- iOS fills transparent parts of the home-screen icon with black.
+
 ### Environment Variables
 
 You can customize the deployment by adding a `.env` file or modifying the `environment` section in `docker-compose.yml`.

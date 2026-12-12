@@ -20,12 +20,12 @@ import {
 import { startAuthentication } from '@simplewebauthn/browser';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useEffect, useState } from 'react';
-import logo from '../assets/logo.svg';
 import AlertModal from '../components/AlertModal';
 import VersionInfo from '../components/VersionInfo';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { api, ensureCsrfToken, getErrorMessage, getWaitTime, isAuthError, isRateLimitError } from '../utils/apiClient';
+import { APP_LOGO_URL } from '../utils/appIcon';
 import { authSettingsQueryOptions } from '../utils/settingsQueries';
 import { createTranslateOrFallback } from '../utils/translateOrFallback';
 import { getWebAuthnErrorTranslationKey } from '../utils/translations';
@@ -589,7 +589,7 @@ const LoginPage: React.FC = () => {
                         // Normal login form
                         <>
                             <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
-                                <img src={logo} alt="Logo" height={48} />
+                                <img src={APP_LOGO_URL} alt="Logo" width={48} height={48} style={{ objectFit: 'contain' }} />
                                 <Box sx={{ ml: 1.5, display: 'flex', flexDirection: 'column' }}>
                                     <Typography variant="h4" sx={{ fontWeight: 'bold', lineHeight: 1 }}>
                                         {websiteName}

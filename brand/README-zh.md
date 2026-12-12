@@ -111,7 +111,7 @@ Web 端和浏览器扩展只使用默认外观。
 | 套件文件 | 副本 |
 | --- | --- |
 | `png/favicon.ico` | `frontend/public/favicon.ico` |
-| `svg/favicon.svg` | `frontend/public/favicon.svg` 和 `frontend/src/assets/logo.svg`（页头与登录页） |
+| `svg/favicon.svg` | `frontend/public/favicon.svg`（也是页头与登录页的标志） |
 | `png/favicon-{16,32,48}.png` | `frontend/public/favicon-{16,32,48}.png` 和 `chrome-extension/icons/icon{16,32,48}.png` |
 | `png/icon-512.png` | `frontend/public/favicon.png` |
 | `png/icon-192.png` | `frontend/public/icon-192.png` |
@@ -124,8 +124,13 @@ Web 端和浏览器扩展只使用默认外观。
 修改图形之后：
 
 1. 重新生成套件，并把上表中的文件复制到对应位置。
-2. 把 `frontend/index.html` 里 `favicon.ico` 链接上的 `?v=` 数字加一。`nginx.conf` 会把这个文件缓存一年。
-3. 在 `chrome-extension` 目录运行 `npm run package`，重新打包扩展。
+2. 在 `chrome-extension` 目录运行 `npm run package`，重新打包扩展。
+
+管理员可以在 设置 → 界面与显示 → 应用图标 里替换自己服务器上 Web 端的图标，不需要重新构建：见 [Docker 部署指南](../documents/zh/docker-guide.md#自定义应用图标)里的「自定义应用图标」。
+
+## 旧版图标
+
+`legacy/mytube-classic-512.png` 是 MyTube 换用这个标志之前的小电视图标。它不属于这套品牌素材：所有应用都不再带它，`build.py` 也不生成它。留着它是给喜欢旧图标的人在自己的服务器上用，在 设置 → 界面与显示 → 应用图标 里上传即可。它就是旧的 `favicon.svg` 加上不透明的白色正方形背景，这样 iOS 不会把四角填成黑色。
 
 ## 重新生成
 

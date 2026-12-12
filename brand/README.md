@@ -111,7 +111,7 @@ The apps keep copies of these files. The copies are identical to the kit, byte f
 | Kit file | Copy |
 | --- | --- |
 | `png/favicon.ico` | `frontend/public/favicon.ico` |
-| `svg/favicon.svg` | `frontend/public/favicon.svg` and `frontend/src/assets/logo.svg` (header and login page) |
+| `svg/favicon.svg` | `frontend/public/favicon.svg` (also the header and login page logo) |
 | `png/favicon-{16,32,48}.png` | `frontend/public/favicon-{16,32,48}.png` and `chrome-extension/icons/icon{16,32,48}.png` |
 | `png/icon-512.png` | `frontend/public/favicon.png` |
 | `png/icon-192.png` | `frontend/public/icon-192.png` |
@@ -124,8 +124,13 @@ The apps keep copies of these files. The copies are identical to the kit, byte f
 After changing the artwork:
 
 1. Rebuild the kit and copy the files in the table to their places.
-2. Raise the `?v=` number on the `favicon.ico` link in `frontend/index.html`. `nginx.conf` caches that file for a year.
-3. Run `npm run package` in `chrome-extension` to rebuild the extension archive.
+2. Run `npm run package` in `chrome-extension` to rebuild the extension archive.
+
+An admin can replace the web app's icons on their own server without a rebuild, under Settings → Interface & Display → App Icon: see "Custom app icons" in the [Docker guide](../documents/en/docker-guide.md#custom-app-icons).
+
+## Classic icon
+
+`legacy/mytube-classic-512.png` is the TV-set icon MyTube used before this mark. It is not part of the kit: no app ships it and `build.py` does not draw it. It is kept for anyone who prefers it on their own server, who can upload it under Settings → Interface & Display → App Icon. It is the old `favicon.svg` on an opaque white square, so iOS does not fill the corners with black.
 
 ## Rebuilding
 

@@ -429,6 +429,13 @@
   - 有效的 `:name`: `task_before_start`, `task_success`, `task_fail`, `task_cancel`
 - `DELETE /api/settings/hooks/:name` - 删除钩子脚本
 
+## 应用图标
+
+- `GET /api/settings/custom-icon` - 是否有上传的应用图标替代内置图标：`{ "exists": boolean }`
+- `POST /api/settings/custom-icon` - 上传应用图标，保存为从中间裁切的 512 × 512 PNG
+  - 多部分表单数据: `file`（PNG、JPEG 或 WebP，不超过 5 MiB）
+- `DELETE /api/settings/custom-icon` - 删除上传的图标，恢复内置图标
+
 ## 数据库备份
 
 - `GET /api/settings/export-database` - 下载当前数据库备份文件
