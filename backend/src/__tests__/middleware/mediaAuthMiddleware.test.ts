@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Request, Response } from "express";
-import fs from "fs";
+import type { Stats } from "fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { isLoginRequiredMock, getRssTokenMock, classifyMediaVisibilityMock } =
@@ -26,10 +26,24 @@ vi.mock("../../utils/logger", () => ({
   logger: { warn: vi.fn() },
 }));
 
+// The real disk by default; single tests stub what the disk holds.
+vi.mock("../../utils/security", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../utils/security")>();
+  return {
+    ...actual,
+    lstatSafeSync: vi.fn(actual.lstatSafeSync),
+    readdirSafeSync: vi.fn(actual.readdirSafeSync),
+  };
+});
+
 import {
   requireAuthenticatedMediaAccess,
   requireVisibleMediaForVisitors,
 } from "../../middleware/mediaAuthMiddleware";
+import { lstatSafeSync, readdirSafeSync } from "../../utils/security";
+
+const lstatSafeSyncMock = vi.mocked(lstatSafeSync);
+const readdirSafeSyncMock = vi.mocked(readdirSafeSync);
 
 describe("middleware/mediaAuthMiddleware", () => {
   beforeEach(() => {
@@ -372,10 +386,16 @@ describe("middleware/requireVisibleMediaForVisitors", () => {
   });
 
   describe("unreferenced files named differently on disk", () => {
-    const entry = (name: string, symlink = false) => ({
-      name,
-      isSymbolicLink: () => symlink,
-    });
+    const stats = (symlink = false) =>
+      ({ isSymbolicLink: () => symlink }) as Stats;
+
+    // Lists `entries` for every folder; `symlinks` names entries that are links.
+    const stubDisk = (entries: string[], symlinks: string[] = []) => {
+      lstatSafeSyncMock.mockImplementation((filePath) =>
+        stats(symlinks.some((name) => filePath.endsWith(`/${name}`)))
+      );
+      readdirSafeSyncMock.mockReturnValue(entries);
+    };
 
     const visit = (requestPath: string) => {
       const res = createRes();
@@ -394,14 +414,14 @@ describe("middleware/requireVisibleMediaForVisitors", () => {
     });
 
     afterEach(() => {
-      vi.restoreAllMocks();
+      lstatSafeSyncMock.mockReset();
+      readdirSafeSyncMock.mockReset();
     });
 
     // A case-insensitive Linux mount opens "secret.mp4" as "Secret.mp4", and
     // realpath there keeps the requested case, so only the entry name differs.
     it("404s a request that opens a file stored under another case", () => {
-      vi.spyOn(fs, "lstatSync").mockReturnValue({} as fs.Stats);
-      vi.spyOn(fs, "readdirSync").mockReturnValue([entry("Secret.mp4")] as any);
+      stubDisk(["Secret.mp4"]);
 
       const { res, next } = visit("/secret.mp4");
 
@@ -411,8 +431,7 @@ describe("middleware/requireVisibleMediaForVisitors", () => {
 
     // On Windows a backslash separates folders, so this opens nested/secret.mp4.
     it("404s a backslash name that opens a file in a subfolder", () => {
-      vi.spyOn(fs, "lstatSync").mockReturnValue({} as fs.Stats);
-      vi.spyOn(fs, "readdirSync").mockReturnValue([entry("nested")] as any);
+      stubDisk(["nested"]);
 
       const { res, next } = visit("/nested%5Csecret.mp4");
 
@@ -421,8 +440,7 @@ describe("middleware/requireVisibleMediaForVisitors", () => {
     });
 
     it("404s a request through a symlink", () => {
-      vi.spyOn(fs, "lstatSync").mockReturnValue({} as fs.Stats);
-      vi.spyOn(fs, "readdirSync").mockReturnValue([entry("alias.mp4", true)] as any);
+      stubDisk(["alias.mp4"], ["alias.mp4"]);
 
       const { res, next } = visit("/alias.mp4");
 
@@ -431,11 +449,7 @@ describe("middleware/requireVisibleMediaForVisitors", () => {
     });
 
     it("serves an unreferenced file named exactly as on disk", () => {
-      vi.spyOn(fs, "lstatSync").mockReturnValue({} as fs.Stats);
-      vi.spyOn(fs, "readdirSync").mockImplementation(((directory: fs.PathLike) =>
-        String(directory).endsWith("nested")
-          ? [entry("orphan.mp4")]
-          : [entry("nested")]) as any);
+      stubDisk(["nested", "orphan.mp4"]);
 
       const { res, next } = visit("/nested/orphan.mp4");
 
@@ -444,15 +458,14 @@ describe("middleware/requireVisibleMediaForVisitors", () => {
     });
 
     it("leaves a missing file to the static handler", () => {
-      vi.spyOn(fs, "lstatSync").mockImplementation(() => {
+      lstatSafeSyncMock.mockImplementation(() => {
         throw Object.assign(new Error("missing"), { code: "ENOENT" });
       });
-      const readdir = vi.spyOn(fs, "readdirSync");
 
       const { next } = visit("/missing.mp4");
 
       expect(next).toHaveBeenCalledTimes(1);
-      expect(readdir).not.toHaveBeenCalled();
+      expect(readdirSafeSyncMock).not.toHaveBeenCalled();
     });
   });
 

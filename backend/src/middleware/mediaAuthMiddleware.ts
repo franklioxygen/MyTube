@@ -1,5 +1,4 @@
 import { NextFunction, Request, Response } from "express";
-import fs from "fs";
 import path from "path";
 import {
   IMAGES_DIR,
@@ -13,7 +12,11 @@ import * as storageService from "../services/storageService";
 import { getThumbnailRelativePath } from "../services/thumbnailMirrorService";
 import { getStringParam, getWildcardParam } from "../utils/paramUtils";
 import { logger } from "../utils/logger";
-import { resolveSafeChildPath } from "../utils/security";
+import {
+  lstatSafeSync,
+  readdirSafeSync,
+  resolveSafeChildPath,
+} from "../utils/security";
 
 declare global {
   namespace Express {
@@ -184,7 +187,7 @@ const isMissingFileError = (error: unknown): boolean => {
 const isSpelledAsOnDisk = (root: string, requestPath: string): boolean => {
   const relativePath = requestPath.replace(/^\/+/, "");
   try {
-    fs.lstatSync(resolveSafeChildPath(root, relativePath));
+    lstatSafeSync(relativePath, root);
   } catch (error) {
     // No file under any name: there is nothing to serve from this root.
     return isMissingFileError(error);
@@ -193,13 +196,16 @@ const isSpelledAsOnDisk = (root: string, requestPath: string): boolean => {
   try {
     let directory = root;
     for (const segment of relativePath.split("/")) {
-      const entry = fs
-        .readdirSync(directory, { withFileTypes: true })
-        .find((candidate) => candidate.name === segment);
-      if (!entry || entry.isSymbolicLink()) {
+      const name = readdirSafeSync(directory, root).find(
+        (entry) => entry === segment,
+      );
+      if (name === undefined) {
         return false;
       }
-      directory = resolveSafeChildPath(directory, entry.name);
+      directory = resolveSafeChildPath(directory, name);
+      if (lstatSafeSync(directory, root).isSymbolicLink()) {
+        return false;
+      }
     }
     return true;
   } catch {
