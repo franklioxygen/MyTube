@@ -32,6 +32,7 @@ vi.mock("../../utils/security", async (importOriginal) => {
   return {
     ...actual,
     lstatSafeSync: vi.fn(actual.lstatSafeSync),
+    pathExistsSafeSync: vi.fn(actual.pathExistsSafeSync),
     readdirSafeSync: vi.fn(actual.readdirSafeSync),
   };
 });
@@ -40,9 +41,14 @@ import {
   requireAuthenticatedMediaAccess,
   requireVisibleMediaForVisitors,
 } from "../../middleware/mediaAuthMiddleware";
-import { lstatSafeSync, readdirSafeSync } from "../../utils/security";
+import {
+  lstatSafeSync,
+  pathExistsSafeSync,
+  readdirSafeSync,
+} from "../../utils/security";
 
 const lstatSafeSyncMock = vi.mocked(lstatSafeSync);
+const pathExistsSafeSyncMock = vi.mocked(pathExistsSafeSync);
 const readdirSafeSyncMock = vi.mocked(readdirSafeSync);
 
 describe("middleware/mediaAuthMiddleware", () => {
@@ -391,6 +397,7 @@ describe("middleware/requireVisibleMediaForVisitors", () => {
 
     // Lists `entries` for every folder; `symlinks` names entries that are links.
     const stubDisk = (entries: string[], symlinks: string[] = []) => {
+      pathExistsSafeSyncMock.mockReturnValue(true);
       lstatSafeSyncMock.mockImplementation((filePath) =>
         stats(symlinks.some((name) => filePath.endsWith(`/${name}`)))
       );
@@ -415,6 +422,7 @@ describe("middleware/requireVisibleMediaForVisitors", () => {
 
     afterEach(() => {
       lstatSafeSyncMock.mockReset();
+      pathExistsSafeSyncMock.mockReset();
       readdirSafeSyncMock.mockReset();
     });
 
@@ -458,9 +466,7 @@ describe("middleware/requireVisibleMediaForVisitors", () => {
     });
 
     it("leaves a missing file to the static handler", () => {
-      lstatSafeSyncMock.mockImplementation(() => {
-        throw Object.assign(new Error("missing"), { code: "ENOENT" });
-      });
+      pathExistsSafeSyncMock.mockReturnValue(false);
 
       const { next } = visit("/missing.mp4");
 

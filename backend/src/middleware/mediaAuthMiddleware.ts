@@ -14,6 +14,7 @@ import { getStringParam, getWildcardParam } from "../utils/paramUtils";
 import { logger } from "../utils/logger";
 import {
   lstatSafeSync,
+  pathExistsSafeSync,
   readdirSafeSync,
   resolveSafeChildPath,
 } from "../utils/security";
@@ -172,11 +173,6 @@ const LOCAL_MEDIA_ROOTS: Partial<Record<MediaKind, readonly string[]>> = {
   subtitles: [SUBTITLES_DIR],
 };
 
-const isMissingFileError = (error: unknown): boolean => {
-  const code = (error as NodeJS.ErrnoException | undefined)?.code;
-  return code === "ENOENT" || code === "ENOTDIR";
-};
-
 // Whether the file a request reaches under a media root is named on disk
 // exactly as requested. A filesystem that ignores case or Unicode form (macOS,
 // Windows, many NAS shares), a Windows backslash or short name, and a symlink
@@ -187,13 +183,11 @@ const isMissingFileError = (error: unknown): boolean => {
 const isSpelledAsOnDisk = (root: string, requestPath: string): boolean => {
   const relativePath = requestPath.replace(/^\/+/, "");
   try {
-    lstatSafeSync(relativePath, root);
-  } catch (error) {
-    // No file under any name: there is nothing to serve from this root.
-    return isMissingFileError(error);
-  }
+    if (!pathExistsSafeSync(relativePath, root)) {
+      // No file under any name: there is nothing to serve from this root.
+      return true;
+    }
 
-  try {
     let directory = root;
     for (const segment of relativePath.split("/")) {
       const name = readdirSafeSync(directory, root).find(
