@@ -7,9 +7,12 @@ import { ValidationError } from "../errors/DownloadErrors";
 import { resizeAvatar } from "../utils/avatarUtils";
 import { logger } from "../utils/logger";
 import {
+  copySafe,
   ensureDirSafeSync,
   execFileSafe,
   pathExistsSafeSync,
+  removeSafe,
+  renameSafeSync,
   resolveSafeChildPath,
   unlinkSafeSync,
   writeFileSafe,
@@ -107,10 +110,10 @@ export const saveCustomIcon = async (
     // copy out of reach while it is written (serveCustomAppIcon).
     const staged = resolveSafeChildPath(CUSTOM_ICONS_DIR, `.${randomUUID()}.png`);
     try {
-      await fs.copyFile(output, staged);
-      await fs.rename(staged, getCustomIconPath());
+      await copySafe(output, tempDir, staged, CUSTOM_ICONS_DIR);
+      renameSafeSync(staged, CUSTOM_ICONS_DIR, getCustomIconPath(), CUSTOM_ICONS_DIR);
     } catch (error) {
-      await fs.remove(staged);
+      await removeSafe(staged, CUSTOM_ICONS_DIR);
       throw error;
     }
   } finally {

@@ -129,9 +129,9 @@ describe("customIconService", () => {
   it("should keep the current icon when the new one cannot be put in place", async () => {
     await fs.ensureDir(paths.customIconsDir);
     await fs.writeFile(iconPath, "earlier");
-    const rename = vi
-      .spyOn(fs, "rename")
-      .mockRejectedValueOnce(Object.assign(new Error("EIO: i/o error"), { code: "EIO" }));
+    const rename = vi.spyOn(fs, "renameSync").mockImplementationOnce(() => {
+      throw Object.assign(new Error("EIO: i/o error"), { code: "EIO" });
+    });
 
     await expect(saveCustomIcon(PNG)).rejects.toThrow("EIO");
 

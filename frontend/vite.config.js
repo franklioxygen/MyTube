@@ -93,8 +93,18 @@ const MUI_MODULE_PATTERN = /node_modules[\\/](@mui|@emotion)[\\/]/;
 
 // The app icons the backend can replace: APP_ICON_NAMES in
 // backend/src/server/staticRoutes.ts.
-const APP_ICON_PATH =
-  /^\/(favicon\.(ico|png|svg)|favicon-(16|32|48)\.png|apple-touch-icon\.png|icon-(192|maskable-192|maskable-512)\.png)$/;
+const APP_ICON_NAMES = [
+  "apple-touch-icon.png",
+  "favicon-16.png",
+  "favicon-32.png",
+  "favicon-48.png",
+  "favicon.ico",
+  "favicon.png",
+  "favicon.svg",
+  "icon-192.png",
+  "icon-maskable-192.png",
+  "icon-maskable-512.png",
+];
 
 // The dev server would answer the app icon paths from public/, so an icon
 // uploaded in Settings never showed. Asks the backend first, which sends the
@@ -106,12 +116,15 @@ const devAppIcons = (backendUrl) => ({
   configureServer(server) {
     server.middlewares.use(async (req, res, next) => {
       const pathname = (req.url ?? "").split("?")[0];
-      if (req.method !== "GET" || !APP_ICON_PATH.test(pathname)) {
+      // The backend is asked only for a name from the list, never for the
+      // path the browser sent.
+      const iconName = APP_ICON_NAMES.find((name) => pathname === `/${name}`);
+      if (req.method !== "GET" || !iconName) {
         next();
         return;
       }
       try {
-        const upstream = await fetch(new URL(pathname, backendUrl));
+        const upstream = await fetch(new URL(`/${iconName}`, backendUrl));
         if (!upstream.ok) {
           next();
           return;
