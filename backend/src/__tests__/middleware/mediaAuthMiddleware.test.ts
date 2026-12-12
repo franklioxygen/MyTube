@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Request, Response } from "express";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import fs from "fs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { isLoginRequiredMock, getRssTokenMock, classifyMediaVisibilityMock } =
   vi.hoisted(() => ({
@@ -368,6 +369,91 @@ describe("middleware/requireVisibleMediaForVisitors", () => {
 
     expect(res.status).toHaveBeenCalledWith(404);
     expect(next).not.toHaveBeenCalled();
+  });
+
+  describe("unreferenced files named differently on disk", () => {
+    const entry = (name: string, symlink = false) => ({
+      name,
+      isSymbolicLink: () => symlink,
+    });
+
+    const visit = (requestPath: string) => {
+      const res = createRes();
+      const next = vi.fn();
+      requireVisibleMediaForVisitors("videos")(
+        createReq({ user: { role: "visitor" } as any, path: requestPath }),
+        res,
+        next
+      );
+      return { res, next };
+    };
+
+    beforeEach(() => {
+      isLoginRequiredMock.mockReturnValue(true);
+      classifyMediaVisibilityMock.mockReturnValue("unknown");
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    // A case-insensitive Linux mount opens "secret.mp4" as "Secret.mp4", and
+    // realpath there keeps the requested case, so only the entry name differs.
+    it("404s a request that opens a file stored under another case", () => {
+      vi.spyOn(fs, "lstatSync").mockReturnValue({} as fs.Stats);
+      vi.spyOn(fs, "readdirSync").mockReturnValue([entry("Secret.mp4")] as any);
+
+      const { res, next } = visit("/secret.mp4");
+
+      expect(res.status).toHaveBeenCalledWith(404);
+      expect(next).not.toHaveBeenCalled();
+    });
+
+    // On Windows a backslash separates folders, so this opens nested/secret.mp4.
+    it("404s a backslash name that opens a file in a subfolder", () => {
+      vi.spyOn(fs, "lstatSync").mockReturnValue({} as fs.Stats);
+      vi.spyOn(fs, "readdirSync").mockReturnValue([entry("nested")] as any);
+
+      const { res, next } = visit("/nested%5Csecret.mp4");
+
+      expect(res.status).toHaveBeenCalledWith(404);
+      expect(next).not.toHaveBeenCalled();
+    });
+
+    it("404s a request through a symlink", () => {
+      vi.spyOn(fs, "lstatSync").mockReturnValue({} as fs.Stats);
+      vi.spyOn(fs, "readdirSync").mockReturnValue([entry("alias.mp4", true)] as any);
+
+      const { res, next } = visit("/alias.mp4");
+
+      expect(res.status).toHaveBeenCalledWith(404);
+      expect(next).not.toHaveBeenCalled();
+    });
+
+    it("serves an unreferenced file named exactly as on disk", () => {
+      vi.spyOn(fs, "lstatSync").mockReturnValue({} as fs.Stats);
+      vi.spyOn(fs, "readdirSync").mockImplementation(((directory: fs.PathLike) =>
+        String(directory).endsWith("nested")
+          ? [entry("orphan.mp4")]
+          : [entry("nested")]) as any);
+
+      const { res, next } = visit("/nested/orphan.mp4");
+
+      expect(next).toHaveBeenCalledTimes(1);
+      expect(res.status).not.toHaveBeenCalled();
+    });
+
+    it("leaves a missing file to the static handler", () => {
+      vi.spyOn(fs, "lstatSync").mockImplementation(() => {
+        throw Object.assign(new Error("missing"), { code: "ENOENT" });
+      });
+      const readdir = vi.spyOn(fs, "readdirSync");
+
+      const { next } = visit("/missing.mp4");
+
+      expect(next).toHaveBeenCalledTimes(1);
+      expect(readdir).not.toHaveBeenCalled();
+    });
   });
 
   // The route that makes a small thumbnail finds its original through

@@ -13,6 +13,7 @@ import * as storageService from "../services/storageService";
 import { getThumbnailRelativePath } from "../services/thumbnailMirrorService";
 import { getStringParam, getWildcardParam } from "../utils/paramUtils";
 import { logger } from "../utils/logger";
+import { resolveSafeChildPath } from "../utils/security";
 
 declare global {
   namespace Express {
@@ -168,19 +169,41 @@ const LOCAL_MEDIA_ROOTS: Partial<Record<MediaKind, readonly string[]>> = {
   subtitles: [SUBTITLES_DIR],
 };
 
+const isMissingFileError = (error: unknown): boolean => {
+  const code = (error as NodeJS.ErrnoException | undefined)?.code;
+  return code === "ENOENT" || code === "ENOTDIR";
+};
+
 // Whether the file a request reaches under a media root is named on disk
 // exactly as requested. A filesystem that ignores case or Unicode form (macOS,
-// Windows, many NAS shares) and a symlink each open one file under several
-// names, and only the name the library stored matches a video.
+// Windows, many NAS shares), a Windows backslash or short name, and a symlink
+// each open one file under several names, and only the name the library
+// stored matches a video. Every segment is looked up among its directory's
+// entries: realpath keeps the requested case on some case-insensitive Linux
+// mounts, so it cannot tell the names apart.
 const isSpelledAsOnDisk = (root: string, requestPath: string): boolean => {
+  const relativePath = requestPath.replace(/^\/+/, "");
   try {
-    return (
-      fs.realpathSync.native(path.join(root, requestPath)) ===
-      path.join(fs.realpathSync.native(root), requestPath)
-    );
-  } catch {
-    // No such file: there is nothing to serve.
+    fs.lstatSync(resolveSafeChildPath(root, relativePath));
+  } catch (error) {
+    // No file under any name: there is nothing to serve from this root.
+    return isMissingFileError(error);
+  }
+
+  try {
+    let directory = root;
+    for (const segment of relativePath.split("/")) {
+      const entry = fs
+        .readdirSync(directory, { withFileTypes: true })
+        .find((candidate) => candidate.name === segment);
+      if (!entry || entry.isSymbolicLink()) {
+        return false;
+      }
+      directory = resolveSafeChildPath(directory, entry.name);
+    }
     return true;
+  } catch {
+    return false;
   }
 };
 
