@@ -123,6 +123,20 @@ describe('videoDownloadController', () => {
 
             expect(mockRes.json).toHaveBeenCalledWith({ activeDownloads: [], queuedDownloads: [] });
         });
+
+        it('sends a visitor an empty queue without reading the real one', async () => {
+            (storageService.getSettings as any).mockReturnValue({ loginEnabled: true });
+            (storageService.getDownloadStatus as any).mockReturnValue({
+                activeDownloads: [{ id: 'd1', title: 'Private download', sourceUrl: 'https://example.com/v' }],
+                queuedDownloads: [],
+            });
+            mockReq = { ...mockReq, user: { role: 'visitor' } } as any;
+
+            await videoDownloadController.getDownloadStatus(mockReq as Request, mockRes as Response);
+
+            expect(mockRes.json).toHaveBeenCalledWith({ activeDownloads: [], queuedDownloads: [] });
+            expect(storageService.getDownloadStatus).not.toHaveBeenCalled();
+        });
     });
 
     // Add more tests for downloadVideo, checkBilibiliParts, checkPlaylist, etc.

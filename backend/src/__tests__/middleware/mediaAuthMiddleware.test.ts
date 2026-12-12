@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Request, Response } from "express";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Stats } from "fs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { isLoginRequiredMock, getRssTokenMock, classifyMediaVisibilityMock } =
   vi.hoisted(() => ({
@@ -25,10 +26,24 @@ vi.mock("../../utils/logger", () => ({
   logger: { warn: vi.fn() },
 }));
 
+// The real disk by default; single tests stub what the disk holds.
+vi.mock("../../utils/security", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../utils/security")>();
+  return {
+    ...actual,
+    lstatSafeSync: vi.fn(actual.lstatSafeSync),
+    readdirSafeSync: vi.fn(actual.readdirSafeSync),
+  };
+});
+
 import {
   requireAuthenticatedMediaAccess,
   requireVisibleMediaForVisitors,
 } from "../../middleware/mediaAuthMiddleware";
+import { lstatSafeSync, readdirSafeSync } from "../../utils/security";
+
+const lstatSafeSyncMock = vi.mocked(lstatSafeSync);
+const readdirSafeSyncMock = vi.mocked(readdirSafeSync);
 
 describe("middleware/mediaAuthMiddleware", () => {
   beforeEach(() => {
@@ -328,6 +343,215 @@ describe("middleware/requireVisibleMediaForVisitors", () => {
     expect(classifyMediaVisibilityMock).toHaveBeenCalledWith({
       subtitlePaths: ["/subtitles/x.vtt"],
     });
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["//secret.mp4", "/./secret.mp4", "/x/../secret.mp4", "/%2Fsecret.mp4"])(
+    "404s a visitor's unreferenced request spelled %s, which express.static would normalize",
+    (requestPath) => {
+      isLoginRequiredMock.mockReturnValue(true);
+      classifyMediaVisibilityMock.mockReturnValue("unknown");
+      const res = createRes();
+      const next = vi.fn();
+
+      requireVisibleMediaForVisitors("videos")(
+        createReq({ user: { role: "visitor" } as any, path: requestPath }),
+        res,
+        next
+      );
+
+      expect(res.status).toHaveBeenCalledWith(404);
+      expect(next).not.toHaveBeenCalled();
+    }
+  );
+
+  it("404s a visitor's unreferenced images-small request with a dot segment", () => {
+    isLoginRequiredMock.mockReturnValue(true);
+    classifyMediaVisibilityMock.mockReturnValue("unknown");
+    const res = createRes();
+    const next = vi.fn();
+
+    requireVisibleMediaForVisitors("images-small")(
+      createReq({
+        user: { role: "visitor" } as any,
+        path: "/images-small/./poster.jpg",
+        params: { splat: [".", "poster.jpg"] },
+      } as any),
+      res,
+      next
+    );
+
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  describe("unreferenced files named differently on disk", () => {
+    const stats = (symlink = false) =>
+      ({ isSymbolicLink: () => symlink }) as Stats;
+
+    // Lists `entries` for every folder; `symlinks` names entries that are links.
+    const stubDisk = (entries: string[], symlinks: string[] = []) => {
+      lstatSafeSyncMock.mockImplementation((filePath) =>
+        stats(symlinks.some((name) => filePath.endsWith(`/${name}`)))
+      );
+      readdirSafeSyncMock.mockReturnValue(entries);
+    };
+
+    const visit = (requestPath: string) => {
+      const res = createRes();
+      const next = vi.fn();
+      requireVisibleMediaForVisitors("videos")(
+        createReq({ user: { role: "visitor" } as any, path: requestPath }),
+        res,
+        next
+      );
+      return { res, next };
+    };
+
+    beforeEach(() => {
+      isLoginRequiredMock.mockReturnValue(true);
+      classifyMediaVisibilityMock.mockReturnValue("unknown");
+    });
+
+    afterEach(() => {
+      lstatSafeSyncMock.mockReset();
+      readdirSafeSyncMock.mockReset();
+    });
+
+    // A case-insensitive Linux mount opens "secret.mp4" as "Secret.mp4", and
+    // realpath there keeps the requested case, so only the entry name differs.
+    it("404s a request that opens a file stored under another case", () => {
+      stubDisk(["Secret.mp4"]);
+
+      const { res, next } = visit("/secret.mp4");
+
+      expect(res.status).toHaveBeenCalledWith(404);
+      expect(next).not.toHaveBeenCalled();
+    });
+
+    // On Windows a backslash separates folders, so this opens nested/secret.mp4.
+    it("404s a backslash name that opens a file in a subfolder", () => {
+      stubDisk(["nested"]);
+
+      const { res, next } = visit("/nested%5Csecret.mp4");
+
+      expect(res.status).toHaveBeenCalledWith(404);
+      expect(next).not.toHaveBeenCalled();
+    });
+
+    it("404s a request through a symlink", () => {
+      stubDisk(["alias.mp4"], ["alias.mp4"]);
+
+      const { res, next } = visit("/alias.mp4");
+
+      expect(res.status).toHaveBeenCalledWith(404);
+      expect(next).not.toHaveBeenCalled();
+    });
+
+    it("serves an unreferenced file named exactly as on disk", () => {
+      stubDisk(["nested", "orphan.mp4"]);
+
+      const { res, next } = visit("/nested/orphan.mp4");
+
+      expect(next).toHaveBeenCalledTimes(1);
+      expect(res.status).not.toHaveBeenCalled();
+    });
+
+    it("leaves a missing file to the static handler", () => {
+      lstatSafeSyncMock.mockImplementation(() => {
+        throw Object.assign(new Error("missing"), { code: "ENOENT" });
+      });
+
+      const { next } = visit("/missing.mp4");
+
+      expect(next).toHaveBeenCalledTimes(1);
+      expect(readdirSafeSyncMock).not.toHaveBeenCalled();
+    });
+  });
+
+  // The route that makes a small thumbnail finds its original through
+  // getThumbnailRelativePath, so the guard has to read the request the same way.
+  it.each([
+    ["a padded name", ["poster.jpg "]],
+    ["a query suffix", ["poster.jpg?x"]],
+    ["a backslash separator", ["nested\\poster.jpg"]],
+  ])("classifies an images-small request with %s as its original", (_label, splat) => {
+    isLoginRequiredMock.mockReturnValue(true);
+    classifyMediaVisibilityMock.mockReturnValue("hidden");
+    const res = createRes();
+    const next = vi.fn();
+
+    requireVisibleMediaForVisitors("images-small")(
+      createReq({
+        user: { role: "visitor" } as any,
+        path: `/images-small/${splat.join("/")}`,
+        params: { splat },
+      } as any),
+      res,
+      next
+    );
+
+    const original = splat[0].startsWith("nested")
+      ? "/nested/poster.jpg"
+      : "/poster.jpg";
+    expect(classifyMediaVisibilityMock).toHaveBeenCalledWith({
+      exactPaths: [`/images${original}`, `/videos${original}`],
+    });
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it("lets admins use any path spelling", () => {
+    isLoginRequiredMock.mockReturnValue(true);
+    const next = vi.fn();
+
+    requireVisibleMediaForVisitors("videos")(
+      createReq({ user: { role: "admin" } as any, path: "//secret.mp4" }),
+      createRes(),
+      next
+    );
+
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a visitor a cloud file that no visible video stores", () => {
+    isLoginRequiredMock.mockReturnValue(true);
+    classifyMediaVisibilityMock.mockReturnValue("unknown");
+    const res = createRes();
+    const next = vi.fn();
+
+    // The cloud resolver strips the leading slash, so this would reach a
+    // hidden video's `cloud:secret.mp4`.
+    requireVisibleMediaForVisitors("cloud-video")(
+      createReq({
+        user: { role: "visitor" } as any,
+        params: { filename: "/secret.mp4" },
+      } as any),
+      res,
+      next
+    );
+
+    expect(classifyMediaVisibilityMock).toHaveBeenCalledWith({
+      exactPaths: ["cloud:/secret.mp4"],
+    });
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it("serves a visitor a cloud file that a visible video stores", () => {
+    isLoginRequiredMock.mockReturnValue(true);
+    classifyMediaVisibilityMock.mockReturnValue("public");
+    const next = vi.fn();
+
+    requireVisibleMediaForVisitors("cloud-image")(
+      createReq({
+        user: { role: "visitor" } as any,
+        params: { filename: "posters/pub.jpg" },
+      } as any),
+      createRes(),
+      next
+    );
+
     expect(next).toHaveBeenCalledTimes(1);
   });
 

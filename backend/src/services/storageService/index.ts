@@ -67,6 +67,8 @@ export {
     getArtifactOwners,
     getVideoSummaries,
     getVideosListETag,
+    getVisitorVisibleAuthors,
+    getVisitorVisibleVideoIds,
     isCloudFileVisibleToVisitor,
     isThumbnailReferencedByOtherVideo,
     isVideoFileReferencedByOtherVideo,

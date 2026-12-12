@@ -102,7 +102,9 @@ export function classifyMediaVisibility(opts: {
 
   for (const candidate of opts.subtitlePaths ?? []) {
     if (!candidate) continue;
-    const pattern = `%"${escapeLikePattern(candidate)}"%`;
+    // Quoted and escaped the way the subtitles column stores it, so a name
+    // holding a quote or backslash still matches.
+    const pattern = `%${escapeLikePattern(JSON.stringify(candidate))}%`;
     conditions.push(sql`${videos.subtitles} LIKE ${pattern} ESCAPE '\\'`);
   }
 
@@ -140,15 +142,16 @@ export function classifyMediaVisibility(opts: {
 }
 
 /**
- * Whether a visitor may access a cloud-stored file. Shared by the cloud
- * redirect routes and the signed-url controller so the "is this `cloud:` ref
- * hidden?" rule lives in exactly one place. A file is visitor-accessible unless
- * every video referencing it is hidden; orphan files (no match) stay reachable
- * so cached thumbnails keep resolving. Part of GHSA-hcm6-w6x8-6jhr.
+ * Whether a visitor may access a cloud-stored file: only when a visible video
+ * stores exactly this `cloud:` path. An unmatched name is refused rather than
+ * treated as an orphan, because the cloud resolver strips a leading slash and
+ * searches subfolders for a bare filename, so `/a.mp4` or `a.mp4` can reach a
+ * hidden video's `cloud:sub/a.mp4`. Every cloud file a visitor is sent comes
+ * from a stored path. Matches the cloud routes' media guard.
+ * Part of GHSA-hcm6-w6x8-6jhr.
  */
 export function isCloudFileVisibleToVisitor(filename: string): boolean {
-  if (!filename) return true;
   return (
-    classifyMediaVisibility({ exactPaths: [`cloud:${filename}`] }) !== "hidden"
+    classifyMediaVisibility({ exactPaths: [`cloud:${filename}`] }) === "public"
   );
 }

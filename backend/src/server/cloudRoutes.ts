@@ -38,8 +38,8 @@ const redirectCloudFile = async (
     }
 
     // Visitor scoping (GHSA-hcm6-w6x8-6jhr) is enforced by the
-    // requireVisibleMediaForVisitors guard on the route, which blocks non-admin
-    // callers from cloud files that belong solely to hidden videos.
+    // requireVisibleMediaForVisitors guard on the route, which serves non-admin
+    // callers only cloud files that a visible video stores.
 
     if (fileType === "image") {
       const cloudPath = `cloud:${filename}`;

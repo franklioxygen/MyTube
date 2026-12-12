@@ -32,6 +32,34 @@ describe('CollectionController', () => {
       expect(json).toHaveBeenCalledWith(mockCollections);
     });
 
+    it('shows a visitor only the videos they may watch and no collection without any', () => {
+      (storageService.getSettings as any).mockReturnValue({ loginEnabled: true });
+      (storageService.getCollections as any).mockReturnValue([
+        { id: 'mixed', title: 'Mixed', videos: ['hidden-1', 'public-1'] },
+        { id: 'secret', title: 'Secret', videos: ['hidden-2'] },
+      ]);
+      (storageService.getVisitorVisibleVideoIds as any).mockReturnValue(new Set(['public-1']));
+      req = { user: { role: 'visitor' } } as any;
+
+      getCollections(req as Request, res as Response);
+
+      expect(json).toHaveBeenCalledWith([
+        { id: 'mixed', title: 'Mixed', videos: ['public-1'] },
+      ]);
+    });
+
+    it('gives an admin every collection unfiltered', () => {
+      const mockCollections = [{ id: 'secret', title: 'Secret', videos: ['hidden-2'] }];
+      (storageService.getSettings as any).mockReturnValue({ loginEnabled: true });
+      (storageService.getCollections as any).mockReturnValue(mockCollections);
+      req = { user: { role: 'admin' } } as any;
+
+      getCollections(req as Request, res as Response);
+
+      expect(json).toHaveBeenCalledWith(mockCollections);
+      expect(storageService.getVisitorVisibleVideoIds).not.toHaveBeenCalled();
+    });
+
     it('should handle errors', async () => {
       (storageService.getCollections as any).mockImplementation(() => {
         throw new Error('Error');

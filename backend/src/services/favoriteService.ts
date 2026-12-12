@@ -155,15 +155,20 @@ export const listFavoriteCollections = (
     .orderBy(desc(favoriteCollections.createdAt))
     .all();
 
-  return rows.map((row) => ({
-    collectionId: row.collectionId,
-    name: row.name,
-    title: row.title ?? undefined,
-    sourcePlatform: row.sourcePlatform ?? undefined,
-    videoCount: countVisibleVideosInCollection(row.collectionId, role),
-    thumbnailVideoId: firstVisibleVideoIdInCollection(row.collectionId, role),
-    favoritedAt: row.favoritedAt,
-  }));
+  return rows
+    .map((row) => ({
+      collectionId: row.collectionId,
+      name: row.name,
+      title: row.title ?? undefined,
+      sourcePlatform: row.sourcePlatform ?? undefined,
+      videoCount: countVisibleVideosInCollection(row.collectionId, role),
+      thumbnailVideoId: firstVisibleVideoIdInCollection(row.collectionId, role),
+      favoritedAt: row.favoritedAt,
+    }))
+    // A visitor may favorite any collection ID, and IDs are timestamps a
+    // visitor can guess, so a collection with no video they can see must not
+    // send its name back.
+    .filter((item) => role !== "visitor" || item.videoCount > 0);
 };
 
 export const addFavoriteCollection = (
