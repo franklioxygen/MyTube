@@ -6,6 +6,10 @@
 
 - Keep hidden videos and server settings away from visitors ([#606](https://github.com/franklioxygen/MyTube/pull/606)). The visitor guard on media routes (GHSA-hcm6-w6x8-6jhr) could be skipped by asking for a hidden video's file under another spelling of its path, such as `//`, `./`, another letter case on a case-insensitive disk, a symlink, or a cloud file name with a leading slash. A visitor now gets media no video references only under its exact stored name, and a cloud file only when a visible video stores it. Download history is admin-only, a visitor's download queue is empty, and a visitor's collections and favorited collections show only videos they can see. Settings no longer send visitors yt-dlp options, mount and cloud drive paths, OpenList addresses, allowed hosts or the Telegram chat ID, nor tags of authors and collections with only hidden videos. Reported by Madhava of Qohere, [@qedix](https://github.com/qedix) (GHSA-x6pr-m8w5-m8m5).
 
+### Feature
+
+- Replace the app icon with your own image ([#605](https://github.com/franklioxygen/MyTube/pull/605), [#604](https://github.com/franklioxygen/MyTube/issues/604)). The admin can upload a PNG, JPEG or WebP image of up to 5 MiB under Settings → Interface & Display → General → App Icon. It replaces the browser tab icon, the home-screen and installed-app icons, and the logo in the header and on the login page, and Restore Default brings the built-in icons back. The image is kept as `custom-icons/icon.png` in the data folder, where a file named after one icon, such as `favicon.svg`, replaces only that icon. The old TV-set icon is in `brand/legacy/mytube-classic-512.png` for anyone who wants it back.
+
 ## v1.11.31 (2026-12-09)
 
 ### Feature
