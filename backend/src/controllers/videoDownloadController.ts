@@ -681,9 +681,17 @@ export const downloadVideo = async (
  * Note: Returns status object directly for backward compatibility with frontend
  */
 export const getDownloadStatus = async (
-  _req: Request,
+  req: Request,
   res: Response,
 ): Promise<void> => {
+  // Visitors cannot download and the UI shows them no download menu, but every
+  // page still polls this. Answer with an empty queue rather than a 403 so the
+  // poll stays quiet, and never send them titles or source URLs of downloads.
+  if (getVisibilityScopedRole(req) === "visitor") {
+    sendData(res, { activeDownloads: [], queuedDownloads: [] });
+    return;
+  }
+
   const status = storageService.getDownloadStatus();
   // Debug log to verify progress data is included
   if (status.activeDownloads.length > 0) {

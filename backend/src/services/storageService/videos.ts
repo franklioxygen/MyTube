@@ -11,6 +11,8 @@ export {
   getVideoBySourceUrl,
   getVideoById,
   getVideoPartBySourceUrl,
+  getVisitorVisibleAuthors,
+  getVisitorVisibleVideoIds,
 } from "./videoQueries";
 
 export {

@@ -317,6 +317,21 @@ export function lstatSafeSync(
   allowedDirOrDirs: string | readonly string[],
 ): Stats {
   const safePath = resolveTrustedPathForOperation(filePath, allowedDirOrDirs);
+  // An inline guard CodeQL recognizes, like the one in pathExistsSafeSync;
+  // resolveTrustedPathForOperation already keeps safePath inside.
+  // path.relative resolves both paths itself.
+  let relative = "..";
+  for (const allowedDir of normalizeAllowedDirectories(allowedDirOrDirs)) {
+    relative = path.relative(allowedDir, safePath);
+    if (!relative.startsWith("..") && !path.isAbsolute(relative)) {
+      break;
+    }
+  }
+  if (relative.startsWith("..") || path.isAbsolute(relative)) {
+    throw new Error(
+      `Path traversal detected: ${filePath} is outside allowed directories`,
+    );
+  }
   // safePath is constrained by resolveSafePathForOperation before lstat.
   // nosemgrep: javascript.pathtraversal.rule-non-literal-fs-filename
   return fs.lstatSync(safePath);

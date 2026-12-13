@@ -96,6 +96,19 @@ describe("favoriteService", () => {
     ]);
   });
 
+  it("does not tell a visitor the name of a favorited collection with no video they can see", () => {
+    sqlite.exec(`
+      INSERT INTO collections (id, name, title, source_platform) VALUES ('c2', 'Hidden only', 'Hidden only', 'youtube');
+      INSERT INTO collection_videos (collection_id, video_id, "order") VALUES ('c2', 'v2', 1);
+    `);
+    favoriteService.addFavoriteCollection("visitor-1", "c2");
+
+    expect(favoriteService.listFavoriteCollections("visitor-1", "visitor")).toEqual([]);
+    expect(favoriteService.listFavoriteCollections("visitor-1", "admin")).toEqual([
+      expect.objectContaining({ collectionId: "c2", name: "Hidden only", videoCount: 1 }),
+    ]);
+  });
+
   it("upserts author metadata without crossing owner boundaries", () => {
     favoriteService.addFavoriteAuthor("visitor-1", {
       author: "AC/DC",

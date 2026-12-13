@@ -33,8 +33,8 @@ export const getSignedUrl = async (
 
   const fileType = (type as "video" | "audio" | "thumbnail") || "video";
 
-  // Visitor scoping (GHSA-hcm6-w6x8-6jhr): do not hand a visitor a signed URL
-  // (or a local cache URL) for a cloud file that belongs to a hidden video.
+  // Visitor scoping (GHSA-hcm6-w6x8-6jhr): hand a visitor a signed URL (or a
+  // local cache URL) only for a cloud file that a visible video stores.
   // Uses the same shared rule as the cloud redirect routes.
   if (
     isLoginRequired() &&

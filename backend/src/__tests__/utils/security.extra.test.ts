@@ -13,6 +13,7 @@ import {
   isPathWithinDirectories,
   isPathWithinDirectory,
   linkSafeSync,
+  lstatSafeSync,
   pathExistsSafe,
   pathExistsSafeSync,
   resolveSafePath,
@@ -134,6 +135,24 @@ describe("security extra", () => {
       });
       expect(await fs.readFile(path.join(allowedRoot, "streamed.txt"), "utf8")).toBe(
         "streamed"
+      );
+
+      await fs.remove(tempRoot);
+    });
+
+    it("lstats a dangling symlink inside the allowed directory without following it", async () => {
+      const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "security-extra-"));
+      const allowedRoot = path.join(tempRoot, "allowed");
+      await fs.ensureDir(allowedRoot);
+      await fs.symlink(path.join(tempRoot, "missing-target"), path.join(allowedRoot, "dangling"));
+
+      expect(lstatSafeSync("dangling", allowedRoot).isSymbolicLink()).toBe(true);
+      expect(pathExistsSafeSync("dangling", allowedRoot)).toBe(false);
+      expect(() => lstatSafeSync("missing", allowedRoot)).toThrow(
+        expect.objectContaining({ code: "ENOENT" })
+      );
+      expect(() => lstatSafeSync(path.join(tempRoot, "missing-target"), allowedRoot)).toThrow(
+        "outside"
       );
 
       await fs.remove(tempRoot);

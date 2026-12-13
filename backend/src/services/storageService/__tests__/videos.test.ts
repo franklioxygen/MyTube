@@ -1,6 +1,7 @@
 import fs from "fs-extra";
 import crypto from "crypto";
 import path from "path";
+import { SQLiteSyncDialect } from "drizzle-orm/sqlite-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AVATARS_DIR, IMAGES_DIR, SUBTITLES_DIR, VIDEOS_DIR } from "../../../config/paths";
 import { db } from "../../../db";
@@ -697,6 +698,27 @@ describe("storageService videos", () => {
       ).toBe("public");
     });
 
+    // The subtitles column is JSON, so a quote or backslash in a file name is
+    // stored escaped; an unescaped pattern would miss it and call it orphan.
+    it("matches a subtitle path the way JSON stores it", () => {
+      const whereMock = vi.fn().mockReturnValue({
+        all: vi.fn().mockReturnValue([{ visibility: 0 }]),
+      });
+      vi.mocked(db.select).mockReturnValue({
+        from: vi.fn().mockReturnValue({ where: whereMock }),
+      } as any);
+
+      expect(
+        classifyMediaVisibility({ subtitlePaths: ['/subtitles/a "b".vtt'] })
+      ).toBe("hidden");
+
+      const { params } = new SQLiteSyncDialect().sqlToQuery(
+        whereMock.mock.calls[0][0]
+      );
+      // LIKE's own escape doubles each JSON backslash.
+      expect(params).toContain('%"/subtitles/a \\\\"b\\\\".vtt"%');
+    });
+
     it("fails closed to 'hidden' on a database error", () => {
       vi.mocked(db.select).mockImplementation(() => {
         throw new Error("db down");
@@ -766,8 +788,9 @@ describe("storageService videos", () => {
       } as any);
     };
 
-    it("allows an empty filename (non-blocking)", () => {
-      expect(isCloudFileVisibleToVisitor("")).toBe(true);
+    it("refuses an empty filename", () => {
+      mockClassifyRows([]);
+      expect(isCloudFileVisibleToVisitor("")).toBe(false);
     });
 
     it("blocks a cloud file that belongs solely to a hidden video", () => {
@@ -780,9 +803,11 @@ describe("storageService videos", () => {
       expect(isCloudFileVisibleToVisitor("pub.mp4")).toBe(true);
     });
 
-    it("allows an orphan cloud file (no matching video)", () => {
+    // The cloud resolver strips a leading slash and searches subfolders for a
+    // bare filename, so an unmatched name may still reach a hidden video's file.
+    it("refuses a cloud file that no video stores", () => {
       mockClassifyRows([]);
-      expect(isCloudFileVisibleToVisitor("orphan.jpg")).toBe(true);
+      expect(isCloudFileVisibleToVisitor("/secret.mp4")).toBe(false);
     });
   });
 });

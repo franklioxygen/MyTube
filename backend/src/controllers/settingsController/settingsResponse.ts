@@ -26,6 +26,18 @@ const ADMIN_ONLY_SETTINGS_KEYS = new Set([
   "twitchClientSecret",
   // Players need only the switch; a self-hosted server's address stays with admins.
   "bilibiliSponsorBlockServerUrl",
+  // Server configuration no visitor screen reads. yt-dlp options can carry
+  // proxy or site credentials; the rest are host paths, internal addresses
+  // and the owner's Telegram chat.
+  "ytDlpConfig",
+  "ytDlpProxyBypassHosts",
+  "mountDirectories",
+  "openListApiUrl",
+  "openListPublicUrl",
+  "cloudDrivePath",
+  "cloudDriveScanPaths",
+  "allowedHosts",
+  "telegramChatId",
   // Statistics settings: hidden from visitor-safe responses
   "statisticsEnabled",
   "statisticsRetentionDays",
@@ -41,6 +53,52 @@ const RESPONSE_VISIBLE_SETTINGS_KEYS =
       !RESPONSE_HIDDEN_SETTINGS_KEYS.has(key) &&
       !ADMIN_ONLY_SETTINGS_KEYS.has(key)
   );
+
+// Matches the frontend's tag filter, which looks authors up trimmed and
+// case-insensitively (normalizeTagKey).
+const toAuthorTagKey = (author: string): string => author.trim().toLowerCase();
+
+/**
+ * authorTags is keyed by author name and collectionTags by collection ID, so a
+ * visitor would learn authors and collections that have only hidden videos.
+ * The visitor's tag filters need only the entries of an author or collection
+ * with a video they can see, so only those are kept.
+ */
+const getVisitorTagMaps = (
+  settings: PersistedSettingsResponse
+): Pick<Settings, "authorTags" | "collectionTags"> => {
+  const result: Pick<Settings, "authorTags" | "collectionTags"> = {};
+
+  if (settings.authorTags) {
+    const visibleAuthors = new Set(
+      storageService.getVisitorVisibleAuthors().map(toAuthorTagKey)
+    );
+    result.authorTags = Object.fromEntries(
+      Object.entries(settings.authorTags).filter(([author]) =>
+        visibleAuthors.has(toAuthorTagKey(author))
+      )
+    );
+  }
+
+  if (settings.collectionTags) {
+    const visibleVideoIds = storageService.getVisitorVisibleVideoIds();
+    const visibleCollectionIds = new Set(
+      storageService
+        .getCollections()
+        .filter((collection) =>
+          collection.videos.some((id) => visibleVideoIds.has(id))
+        )
+        .map((collection) => collection.id)
+    );
+    result.collectionTags = Object.fromEntries(
+      Object.entries(settings.collectionTags).filter(([collectionId]) =>
+        visibleCollectionIds.has(collectionId)
+      )
+    );
+  }
+
+  return result;
+};
 
 export const buildSafeSettingsPayload = (
   req: Request,
@@ -72,6 +130,7 @@ export const buildSafeSettingsPayload = (
   return {
     ...safeSettings,
     ...adminOnlySettings,
+    ...(canExposeAdminOnlySettings ? {} : getVisitorTagMaps(settings)),
     // Gate the configured flag behind the same admin/login check used for
     // adminOnlySettings so visitors do not learn whether a key is configured.
     ...(canExposeAdminOnlySettings

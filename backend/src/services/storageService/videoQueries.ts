@@ -90,6 +90,33 @@ export function getArtifactOwners(): import("./types").Video[] {
 const publicOnlyVisitorFilter = () =>
   or(eq(videos.visibility, 1), isNull(videos.visibility));
 
+/**
+ * IDs of the videos a visitor may see, by the same rule as the list query.
+ * Reads only the id column, so one damaged record cannot empty the result the
+ * way it empties getVideos. A failed read throws rather than answering "none".
+ */
+export function getVisitorVisibleVideoIds(): Set<string> {
+  return new Set(
+    db
+      .select({ id: videos.id })
+      .from(videos)
+      .where(publicOnlyVisitorFilter())
+      .all()
+      .map((row) => row.id)
+  );
+}
+
+/** Authors of the videos a visitor may see, by the same rule as the list query. */
+export function getVisitorVisibleAuthors(): string[] {
+  return db
+    .selectDistinct({ author: videos.author })
+    .from(videos)
+    .where(publicOnlyVisitorFilter())
+    .all()
+    .map((row) => row.author)
+    .filter((author): author is string => typeof author === "string");
+}
+
 export function getVideos(
   role?: VideoCallerRole
 ): import("./types").Video[] {
