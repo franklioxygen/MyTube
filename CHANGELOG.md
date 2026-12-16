@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Security
+
+- Dependency updates for security alerts in the backend and the bundled PO-token provider ([#609](https://github.com/franklioxygen/MyTube/pull/609)). semver 7.8.6 (GHSA-rfgr-cjwv-66j6) fixes a version range that took very long to parse. css-what 8.1.0 (GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff, GHSA-4x64-245j-54h4) no longer crashes on deeply nested selectors and no longer passes raw CSS delimiters through. cheerio uses css-what to read MissAV pages, and an override pulls in the fixed version, because the cheerio packages still ask for 6.x.
+
 ### Chore
 
 - Keep the Docker Hub token in a `dockerhub` environment that only `v*` tags may deploy to, and let only the admin create, move or delete a `v*` tag, so a workflow on another branch or a collaborator with Write access can neither read the token nor publish images with it ([#607](https://github.com/franklioxygen/MyTube/pull/607)). Suggested by [@MuriloDPV](https://github.com/MuriloDPV).
