@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Chore
+
+- Keep the Docker Hub token in a `dockerhub` environment that only `v*` tags may deploy to, and let only the admin create, move or delete a `v*` tag, so a workflow on another branch or a collaborator with Write access can neither read the token nor publish images with it ([#607](https://github.com/franklioxygen/MyTube/pull/607)). Suggested by [@MuriloDPV](https://github.com/MuriloDPV).
+
 ## v1.11.32 (2026-12-12)
 
 ### Security
