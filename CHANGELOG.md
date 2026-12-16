@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.11.33 (2026-12-16)
+
 ### Security
 
 - Dependency updates for security alerts in the backend and the bundled PO-token provider ([#609](https://github.com/franklioxygen/MyTube/pull/609)). semver 7.8.6 (GHSA-rfgr-cjwv-66j6) fixes a version range that took very long to parse. css-what 8.1.0 (GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff, GHSA-4x64-245j-54h4) no longer crashes on deeply nested selectors and no longer passes raw CSS delimiters through. cheerio uses css-what to read MissAV pages, and an override pulls in the fixed version, because the cheerio packages still ask for 6.x.
