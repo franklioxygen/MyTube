@@ -19,6 +19,8 @@ permissions:
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
+    # The Docker Hub secrets live in this environment, which only v* tags may deploy to.
+    environment: dockerhub
     permissions:
       contents: read
     steps:
