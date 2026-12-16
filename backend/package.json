@@ -79,6 +79,7 @@
   },
   "overrides": {
     "basic-ftp": "^6.2.4",
+    "css-what": "^8.1.0",
     "esbuild": "0.28.1",
     "qs": "^6.17.1",
     "undici": "^7.30.1",
