@@ -88,7 +88,7 @@ export const usePlayerSelection = ({ video, getVideoUrl }: UsePlayerSelectionPro
                 handlePlayerMenuClose();
                 return;
             } else {
-                playerUrl = getPlayerUrl(player, resolvedVideoUrl);
+                playerUrl = getPlayerUrl(player, resolvedVideoUrl, video.mediaType);
             }
 
             // Try to open the player URL using a hidden anchor element

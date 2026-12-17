@@ -890,6 +890,7 @@ export const ar = {
   searchCancelled: "تم إلغاء البحث",
   openInExternalPlayer: "فتح في مشغل خارجي",
   playWith: "تشغيل بواسطة...",
+  systemPlayer: "مشغل النظام",
   deleteAllFilteredVideos: "حذف جميع الفيديوهات المصفاة",
   confirmDeleteFilteredVideos:
     "هل أنت متأكد أنك تريد حذف {count} فيديو مصفى بواسطة العلامات المحددة؟",

@@ -7,7 +7,9 @@ const mockShowSnackbar = vi.fn();
 const mockIncrementView = vi.fn();
 const mockT = vi.fn((key: string) => key);
 const mockGetAvailablePlayers = vi.fn(() => [{ id: "vlc", name: "VLC" }]);
-const mockGetPlayerUrl = vi.fn((player: string, url: string) => `${player}://${url}`);
+const mockGetPlayerUrl = vi.fn<
+  (player: string, url: string, mediaType?: "video" | "audio") => string
+>((player, url) => `${player}://${url}`);
 
 vi.mock("../../contexts/LanguageContext", () => ({
   useLanguage: () => ({ t: mockT }),
@@ -23,7 +25,8 @@ vi.mock("../../contexts/VideoContext", () => ({
 
 vi.mock("../../utils/playerUtils", () => ({
   getAvailablePlayers: () => mockGetAvailablePlayers(),
-  getPlayerUrl: (player: string, url: string) => mockGetPlayerUrl(player, url),
+  getPlayerUrl: (player: string, url: string, mediaType?: "video" | "audio") =>
+    mockGetPlayerUrl(player, url, mediaType),
 }));
 
 describe("usePlayerSelection", () => {
@@ -187,13 +190,35 @@ describe("usePlayerSelection", () => {
     });
 
     expect(mockIncrementView).toHaveBeenCalledWith("video-1");
-    expect(mockGetPlayerUrl).toHaveBeenCalledWith("vlc", "https://video.test");
+    expect(mockGetPlayerUrl).toHaveBeenCalledWith("vlc", "https://video.test", undefined);
     expect(clickSpy).toHaveBeenCalledTimes(1);
 
     act(() => {
       vi.advanceTimersByTime(500);
     });
     expect(mockShowSnackbar).toHaveBeenCalledWith("openInExternalPlayer", "info");
+
+    clickSpy.mockRestore();
+  });
+
+  it("passes an audio item's media type to the player URL", async () => {
+    vi.useFakeTimers();
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
+
+    const { result } = renderHook(() =>
+      usePlayerSelection({
+        video: { ...video, mediaType: "audio" },
+        getVideoUrl: vi.fn().mockResolvedValue("https://video.test/song.mp3"),
+      })
+    );
+
+    await act(async () => {
+      await result.current.handlePlayerSelect("system");
+    });
+
+    expect(mockGetPlayerUrl).toHaveBeenCalledWith("system", "https://video.test/song.mp3", "audio");
 
     clickSpy.mockRestore();
   });

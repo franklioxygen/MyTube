@@ -1,6 +1,10 @@
+import type { TranslationKey } from "./translations";
+
 export interface PlayerOption {
   id: string;
   name: string;
+  // Set for entries that are not a product name and need translating.
+  labelKey?: TranslationKey;
 }
 
 // Platform detection functions
@@ -60,6 +64,7 @@ const PLAYERS = {
   KMPLAYER: { id: "kmplayer", name: "KMPlayer" },
   GOMPLAYER: { id: "gomplayer", name: "GOM Player" },
   NPLAYER: { id: "nplayer", name: "nPlayer" },
+  SYSTEM: { id: "system", name: "System player", labelKey: "systemPlayer" },
 } as const;
 
 /**
@@ -104,6 +109,7 @@ export const getAvailablePlayers = (): PlayerOption[] => {
     if (isAndroid()) {
       players.push(PLAYERS.MXPLAYER);
       players.push(PLAYERS.KMPLAYER);
+      players.push(PLAYERS.SYSTEM);
     }
   }
 
@@ -127,9 +133,14 @@ export const getAvailablePlayers = (): PlayerOption[] => {
  * Generate a player URL scheme for the given player ID and video URL
  * @param playerId - The ID of the player (e.g., 'vlc', 'iina', 'mpv')
  * @param videoUrl - The URL of the video to play
+ * @param mediaType - The item's media type; picks the system player's MIME type
  * @returns The player URL scheme, or empty string if playerId is invalid
  */
-export const getPlayerUrl = (playerId: string, videoUrl: string): string => {
+export const getPlayerUrl = (
+  playerId: string,
+  videoUrl: string,
+  mediaType?: "video" | "audio"
+): string => {
   // Validate inputs
   if (!playerId || !videoUrl) {
     return "";
@@ -161,6 +172,10 @@ export const getPlayerUrl = (playerId: string, videoUrl: string): string => {
     case "nplayer":
       // nPlayer iOS URL scheme
       return `nplayer://${encodedUrl}`;
+    case "system":
+      // Android intent with no package: Android opens the default player
+      // for the media type, or asks which installed player to use.
+      return `intent:${videoUrl}#Intent;action=android.intent.action.VIEW;type=${mediaType === "audio" ? "audio" : "video"}/*;end`;
     default:
       return "";
   }
