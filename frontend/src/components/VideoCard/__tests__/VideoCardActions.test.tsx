@@ -304,4 +304,20 @@ describe('VideoCardActions', () => {
         await user.click(screen.getByText('MPV'));
         expect(mockHandlePlayerSelect).toHaveBeenCalledWith('mpv');
     });
+
+    it('should translate a player label that has a labelKey', async () => {
+        const user = userEvent.setup();
+        const anchor = document.createElement('div');
+        render(
+            <VideoCardActions
+                {...defaultProps}
+                playerMenuAnchor={anchor}
+                getAvailablePlayers={() => [{ id: 'system', name: 'System player', labelKey: 'systemPlayer' }]}
+            />
+        );
+
+        expect(screen.queryByText('System player')).not.toBeInTheDocument();
+        await user.click(screen.getByText('systemPlayer'));
+        expect(mockHandlePlayerSelect).toHaveBeenCalledWith('system');
+    });
 });

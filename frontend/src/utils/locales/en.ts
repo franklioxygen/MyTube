@@ -876,6 +876,7 @@ export const en = {
   searchCancelled: "Search was cancelled",
   openInExternalPlayer: "Open in external player",
   playWith: "Play with...",
+  systemPlayer: "System player",
   deleteAllFilteredVideos: "Delete All Filtered Videos",
   confirmDeleteFilteredVideos:
     "Are you sure you want to delete {count} videos filtered by the selected tags?",

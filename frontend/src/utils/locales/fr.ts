@@ -917,6 +917,7 @@ export const fr = {
   searchCancelled: "Recherche annulée",
   openInExternalPlayer: "Ouvrir dans un lecteur externe",
   playWith: "Lire avec...",
+  systemPlayer: "Lecteur du système",
   deleteAllFilteredVideos: "Supprimer toutes les vidéos filtrées",
   confirmDeleteFilteredVideos:
     "Êtes-vous sûr de vouloir supprimer {count} vidéos filtrées par les tags sélectionnés ?",

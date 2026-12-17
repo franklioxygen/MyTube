@@ -860,6 +860,7 @@ export const zh = {
   searchCancelled: "搜索已取消",
   openInExternalPlayer: "在外部播放器中打开",
   playWith: "使用此应用播放...",
+  systemPlayer: "系统播放器",
   deleteAllFilteredVideos: "删除所有过滤后的视频",
   confirmDeleteFilteredVideos:
     "您确定要删除通过选定标签过滤的 {count} 个视频吗？",

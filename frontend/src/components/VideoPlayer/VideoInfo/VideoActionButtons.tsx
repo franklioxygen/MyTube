@@ -195,7 +195,7 @@ const VideoActionButtons: React.FC<VideoActionButtonsProps> = ({
         if (videoCan(video, 'canRecordView')) await incrementView(video.id);
 
         try {
-            const playerUrl = getPlayerUrl(player, resolvedVideoUrl);
+            const playerUrl = getPlayerUrl(player, resolvedVideoUrl, mediaType);
 
             // Try to open the player URL using a hidden anchor element
             // This prevents navigation away from the page
@@ -249,7 +249,7 @@ const VideoActionButtons: React.FC<VideoActionButtonsProps> = ({
             >
                 {getAvailablePlayers().map((player) => (
                     <MenuItem key={player.id} onClick={() => handlePlayerSelect(player.id)}>
-                        {player.name}
+                        {player.labelKey ? t(player.labelKey) : player.name}
                     </MenuItem>
                 ))}
                 <MenuItem onClick={() => handlePlayerSelect('copy')}>{t('copyUrl')}</MenuItem>
@@ -356,7 +356,7 @@ const VideoActionButtons: React.FC<VideoActionButtonsProps> = ({
                 >
                     {getAvailablePlayers().map((player) => (
                         <MenuItem key={player.id} onClick={() => handlePlayerSelect(player.id)}>
-                            {player.name}
+                            {player.labelKey ? t(player.labelKey) : player.name}
                         </MenuItem>
                     ))}
                     <MenuItem onClick={() => handlePlayerSelect('copy')}>{t('copyUrl')}</MenuItem>

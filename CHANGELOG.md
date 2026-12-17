@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Feature
+
+- Open a video in any Android player with System player under "Play with..." ([#612](https://github.com/franklioxygen/MyTube/pull/612)). It hands the video to Android without naming an app, so Android opens the default video player or asks which installed player to use. The entry is shown only on Android.
+
 ## v1.11.33 (2026-12-16)
 
 ### Security

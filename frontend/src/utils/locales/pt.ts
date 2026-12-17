@@ -911,6 +911,7 @@ export const pt = {
   searchCancelled: "Pesquisa cancelada",
   openInExternalPlayer: "Abrir no player externo",
   playWith: "Reproduzir com...",
+  systemPlayer: "Player do sistema",
   deleteAllFilteredVideos: "Excluir todos os vídeos filtrados",
   confirmDeleteFilteredVideos:
     "Tem certeza de que deseja excluir {count} vídeos filtrados pelas tags selecionadas?",

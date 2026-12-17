@@ -921,6 +921,7 @@ export const de = {
   searchCancelled: "Suche abgebrochen",
   openInExternalPlayer: "In externem Player öffnen",
   playWith: "Abspielen mit...",
+  systemPlayer: "System-Player",
   deleteAllFilteredVideos: "Alle gefilterten Videos löschen",
   confirmDeleteFilteredVideos:
     "Sind Sie sicher, dass Sie {count} Videos löschen möchten, die nach den ausgewählten Tags gefiltert wurden?",
