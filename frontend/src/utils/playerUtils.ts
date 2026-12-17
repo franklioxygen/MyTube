@@ -60,6 +60,7 @@ const PLAYERS = {
   KMPLAYER: { id: "kmplayer", name: "KMPlayer" },
   GOMPLAYER: { id: "gomplayer", name: "GOM Player" },
   NPLAYER: { id: "nplayer", name: "nPlayer" },
+  MOVENTO: { id: "movento", name: "Movento" },
 } as const;
 
 /**
@@ -80,6 +81,7 @@ export const getAvailablePlayers = (): PlayerOption[] => {
     if (isMac()) {
       players.push(PLAYERS.IINA);
       players.push(PLAYERS.INFUSE);
+      players.push(PLAYERS.MOVENTO);
     }
 
     // Windows-specific players
@@ -98,12 +100,14 @@ export const getAvailablePlayers = (): PlayerOption[] => {
     if (isIOS()) {
       players.push(PLAYERS.INFUSE);
       players.push(PLAYERS.NPLAYER);
+      players.push(PLAYERS.MOVENTO);
     }
 
     // Android-specific players
     if (isAndroid()) {
       players.push(PLAYERS.MXPLAYER);
       players.push(PLAYERS.KMPLAYER);
+      players.push(PLAYERS.MOVENTO);
     }
   }
 
@@ -161,6 +165,12 @@ export const getPlayerUrl = (playerId: string, videoUrl: string): string => {
     case "nplayer":
       // nPlayer iOS URL scheme
       return `nplayer://${encodedUrl}`;
+    case "movento":
+      // Movento: Android intent, x-callback-url scheme (same as Infuse) on Apple platforms
+      if (isAndroid()) {
+        return `intent:${videoUrl}#Intent;package=com.apexsolutionslab.movento;action=android.intent.action.VIEW;type=video/*;end`;
+      }
+      return `movento://x-callback-url/play?url=${encodedUrl}`;
     default:
       return "";
   }
