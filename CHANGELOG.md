@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Security
+
+- Update the frontend build tool Vite to 8.4.4 ([#613](https://github.com/franklioxygen/MyTube/pull/613)). Vite 8.3.0 to 8.3.6 let anyone who could reach a running development server (`npm run dev`) run code on that machine (GHSA-p4f5-76q4-ffq7). The Docker images serve the built frontend and never run the development server, so they were not exposed.
+
 ### Feature
 
 - Open a video in any Android player with System player under "Play with..." ([#612](https://github.com/franklioxygen/MyTube/pull/612)). It hands the video to Android without naming an app, so Android opens the default video player or asks which installed player to use. The entry is shown only on Android.
