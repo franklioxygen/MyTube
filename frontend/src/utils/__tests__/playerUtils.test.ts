@@ -108,6 +108,13 @@ describe('playerUtils', () => {
             expect(getPlayerUrl('system', videoUrl)).toBe(
                 `intent:${videoUrl}#Intent;action=android.intent.action.VIEW;type=video/*;end`
             );
+            expect(getPlayerUrl('system', videoUrl, 'video')).toContain('type=video/*;');
+        });
+
+        it('should ask for an audio player for audio items', () => {
+            expect(getPlayerUrl('system', videoUrl, 'audio')).toBe(
+                `intent:${videoUrl}#Intent;action=android.intent.action.VIEW;type=audio/*;end`
+            );
         });
 
         it('should return empty string for invalid inputs', () => {

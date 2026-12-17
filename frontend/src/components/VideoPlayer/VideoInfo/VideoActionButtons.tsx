@@ -195,7 +195,7 @@ const VideoActionButtons: React.FC<VideoActionButtonsProps> = ({
         if (videoCan(video, 'canRecordView')) await incrementView(video.id);
 
         try {
-            const playerUrl = getPlayerUrl(player, resolvedVideoUrl);
+            const playerUrl = getPlayerUrl(player, resolvedVideoUrl, mediaType);
 
             // Try to open the player URL using a hidden anchor element
             // This prevents navigation away from the page
