@@ -916,6 +916,7 @@ export const es = {
   searchCancelled: "Búsqueda cancelada",
   openInExternalPlayer: "Abrir en reproductor externo",
   playWith: "Reproducir con...",
+  systemPlayer: "Reproductor del sistema",
   deleteAllFilteredVideos: "Eliminar todos los videos filtrados",
   confirmDeleteFilteredVideos:
     "¿Está seguro de que desea eliminar {count} videos filtrados por las etiquetas seleccionadas?",

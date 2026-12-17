@@ -11,7 +11,7 @@ UPDATE_KEY_LIST=1 npx vitest run src/utils/locales/__tests__/localeParity.test.t
 
 This list is intentionally unnumbered. When new keys are inserted, only the local section order changes.
 
-Total keys: 1697
+Total keys: 1698
 
 ## Summary
 
@@ -30,7 +30,7 @@ Total keys: 1697
 | Cloud Drive | 39 | `cloudDriveSettings` | `clearThumbnailCacheConfirmMessage` |
 | Manage | 46 | `manageContent` | `confirmBulkDelete` |
 | Video Player | 35 | `playing` | `loadingVideo` |
-| D Mode (canvas + WebCodecs playback, no media element) | 36 | `compatibilityMode` | `deletingVideos` |
+| D Mode (canvas + WebCodecs playback, no media element) | 37 | `compatibilityMode` | `deletingVideos` |
 | Login | 23 | `signIn` | `tooManyAttempts` |
 | Passkeys | 19 | `createPasskey` | `copyUrl` |
 | Collection Page | 4 | `loadingCollection` | `back` |
@@ -864,6 +864,7 @@ Total keys: 1697
 | `searchCancelled` |
 | `openInExternalPlayer` |
 | `playWith` |
+| `systemPlayer` |
 | `deleteAllFilteredVideos` |
 | `confirmDeleteFilteredVideos` |
 | `deleteFilteredVideosSuccess` |

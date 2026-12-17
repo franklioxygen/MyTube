@@ -249,7 +249,7 @@ const VideoActionButtons: React.FC<VideoActionButtonsProps> = ({
             >
                 {getAvailablePlayers().map((player) => (
                     <MenuItem key={player.id} onClick={() => handlePlayerSelect(player.id)}>
-                        {player.name}
+                        {player.labelKey ? t(player.labelKey) : player.name}
                     </MenuItem>
                 ))}
                 <MenuItem onClick={() => handlePlayerSelect('copy')}>{t('copyUrl')}</MenuItem>
@@ -356,7 +356,7 @@ const VideoActionButtons: React.FC<VideoActionButtonsProps> = ({
                 >
                     {getAvailablePlayers().map((player) => (
                         <MenuItem key={player.id} onClick={() => handlePlayerSelect(player.id)}>
-                            {player.name}
+                            {player.labelKey ? t(player.labelKey) : player.name}
                         </MenuItem>
                     ))}
                     <MenuItem onClick={() => handlePlayerSelect('copy')}>{t('copyUrl')}</MenuItem>

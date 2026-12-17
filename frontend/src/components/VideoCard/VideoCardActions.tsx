@@ -7,6 +7,7 @@ import { useVideoActions, useVideoTags } from '../../contexts/VideoContext';
 import { useShareVideo } from '../../hooks/useShareVideo';
 import { Video } from '../../types';
 import { videoCan } from '../../utils/libraryItem';
+import type { PlayerOption } from '../../utils/playerUtils';
 import { neutral, overlay } from '../../theme/colors';
 import CollectionModal from '../CollectionModal';
 import ConfirmationModal from '../ConfirmationModal';
@@ -18,7 +19,7 @@ interface VideoCardActionsProps {
     playerMenuAnchor: HTMLElement | null;
     setPlayerMenuAnchor: (anchor: HTMLElement | null) => void;
     handlePlayerSelect: (player: string) => void;
-    getAvailablePlayers: () => Array<{ id: string; name: string }>;
+    getAvailablePlayers: () => PlayerOption[];
     showDeleteModal: boolean;
     setShowDeleteModal: (show: boolean) => void;
     confirmDelete: () => void;
@@ -158,7 +159,7 @@ export const VideoCardActions: React.FC<VideoCardActionsProps> = ({
             >
                 {getAvailablePlayers().map((player) => (
                     <MenuItem key={player.id} onClick={() => handlePlayerSelect(player.id)}>
-                        {player.name}
+                        {player.labelKey ? t(player.labelKey) : player.name}
                     </MenuItem>
                 ))}
                 <MenuItem onClick={() => handlePlayerSelect('copy')}>{t('copyUrl')}</MenuItem>

@@ -907,6 +907,7 @@ export const ru = {
   searchCancelled: "Поиск отменен",
   openInExternalPlayer: "Открыть во внешнем плеере",
   playWith: "Воспроизвести с помощью...",
+  systemPlayer: "Системный плеер",
   deleteAllFilteredVideos: "Удалить все отфильтрованные видео",
   confirmDeleteFilteredVideos:
     "Вы уверены, что хотите удалить {count} видео, отфильтрованных по выбранным тегам?",

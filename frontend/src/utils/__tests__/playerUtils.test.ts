@@ -70,6 +70,22 @@ describe('playerUtils', () => {
             expect(playerIds).toContain('vlc');
             expect(playerIds).toContain('potplayer');
         });
+
+        it('should offer the system player on Android only', () => {
+            mockUserAgent('Mozilla/5.0 (Linux; Android 10; SM-G960U)');
+            const system = getAvailablePlayers().find(p => p.id === 'system');
+            expect(system?.labelKey).toBe('systemPlayer');
+
+            for (const userAgent of [
+                'Mozilla/5.0 (iPhone; CPU iPhone OS 14_0 like Mac OS X)',
+                'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
+                'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+                'Mozilla/5.0 (X11; Linux x86_64)',
+            ]) {
+                mockUserAgent(userAgent);
+                expect(getAvailablePlayers().map(p => p.id)).not.toContain('system');
+            }
+        });
     });
 
     describe('getPlayerUrl', () => {
@@ -86,6 +102,12 @@ describe('playerUtils', () => {
 
         it('should return correct Infuse url', () => {
             expect(getPlayerUrl('infuse', videoUrl)).toBe(`infuse://x-callback-url/play?url=${encodedUrl}`);
+        });
+
+        it('should return a system player intent url with no package', () => {
+            expect(getPlayerUrl('system', videoUrl)).toBe(
+                `intent:${videoUrl}#Intent;action=android.intent.action.VIEW;type=video/*;end`
+            );
         });
 
         it('should return empty string for invalid inputs', () => {

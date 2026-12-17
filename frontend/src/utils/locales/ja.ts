@@ -898,6 +898,7 @@ export const ja = {
   searchCancelled: "検索がキャンセルされました",
   openInExternalPlayer: "外部プレーヤーで開く",
   playWith: "で再生...",
+  systemPlayer: "システムプレーヤー",
   deleteAllFilteredVideos: "フィルタリングされた動画をすべて削除",
   confirmDeleteFilteredVideos:
     "選択されたタグでフィルタリングされた {count} 本の動画を削除してもよろしいですか？",
