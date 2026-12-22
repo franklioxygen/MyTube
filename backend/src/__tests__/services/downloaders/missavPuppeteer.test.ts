@@ -1,9 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   configureMissAvPage,
   deriveNonHeadlessUserAgent,
   getMissAvPuppeteerLaunchOptions,
   navigateMissAvPage,
+  readMissAvPageMetadata,
 } from "../../../services/downloaders/missav/puppeteer";
 
 vi.mock("../../../services/downloaders/ytdlp/ytdlpHelpers", () => ({
@@ -141,5 +142,50 @@ describe("navigateMissAvPage", () => {
     );
 
     expect(result).toEqual({ status: null, clearedChallenge: false });
+  });
+});
+
+describe("readMissAvPageMetadata", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  // Runs the page function here, against a document holding only these tags.
+  const pageWith = (tags: Record<string, string>) => {
+    vi.stubGlobal("document", {
+      querySelector: (selector: string) =>
+        selector in tags ? { getAttribute: () => tags[selector] } : null,
+    });
+    return { evaluate: async <T>(fn: () => T) => fn() };
+  };
+
+  it("reads the title and image tags", async () => {
+    const page = pageWith({
+      'meta[property="og:title"]': "NHDTC-234",
+      'meta[property="og:image"]': "https://example.com/cover.jpg",
+    });
+
+    expect(await readMissAvPageMetadata(page)).toEqual({
+      title: "NHDTC-234",
+      thumbnailUrl: "https://example.com/cover.jpg",
+    });
+  });
+
+  it("returns nulls when the tags are missing", async () => {
+    expect(await readMissAvPageMetadata(pageWith({}))).toEqual({
+      title: null,
+      thumbnailUrl: null,
+    });
+  });
+
+  it("returns nulls instead of throwing when the page cannot be read", async () => {
+    const page = {
+      evaluate: vi.fn().mockRejectedValue(new Error("Target closed")),
+    };
+
+    expect(await readMissAvPageMetadata(page)).toEqual({
+      title: null,
+      thumbnailUrl: null,
+    });
   });
 });

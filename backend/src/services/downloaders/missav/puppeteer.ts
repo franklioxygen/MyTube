@@ -250,3 +250,38 @@ export async function navigateMissAvPage(
 
   return { status: clearedChallenge ? null : status, clearedChallenge };
 }
+
+export interface MissAvPageMetadata {
+  title: string | null;
+  thumbnailUrl: string | null;
+}
+
+/**
+ * Read the og: title and image from the live page, first matching tag wins.
+ *
+ * Best-effort: every caller has a fallback for missing metadata, so a page that
+ * navigates away or crashes mid-read costs the title and thumbnail rather than
+ * a download whose stream URL is already in hand.
+ */
+export async function readMissAvPageMetadata(page: {
+  evaluate: (fn: () => MissAvPageMetadata) => Promise<MissAvPageMetadata>;
+}): Promise<MissAvPageMetadata> {
+  try {
+    return await page.evaluate(() => ({
+      title:
+        document
+          .querySelector('meta[property="og:title"]')
+          ?.getAttribute("content") ?? null,
+      thumbnailUrl:
+        document
+          .querySelector('meta[property="og:image"]')
+          ?.getAttribute("content") ?? null,
+    }));
+  } catch (error: unknown) {
+    logger.warn(
+      "Could not read the MissAV page metadata; continuing without it:",
+      error,
+    );
+    return { title: null, thumbnailUrl: null };
+  }
+}
