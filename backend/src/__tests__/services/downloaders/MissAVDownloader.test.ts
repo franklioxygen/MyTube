@@ -169,6 +169,7 @@ describe('MissAVDownloader', () => {
       const mockPage = {
         goto: vi.fn(),
         title: vi.fn().mockResolvedValue('Test Title'),
+        evaluate: vi.fn().mockResolvedValue({ title: 'Test Title', thumbnailUrl: null }),
         content: vi.fn().mockResolvedValue('<html><head><meta property="og:title" content="Test Title"><meta property="og:image" content="http://test.com/img.jpg"></head><body></body></html>'),
         close: vi.fn(),
       };
@@ -182,6 +183,45 @@ describe('MissAVDownloader', () => {
       const info = await MissAVDownloader.getVideoInfo(url);
 
       expect(info.author).toBe('missav.com');
+    });
+
+    it.each([
+      [
+        'uses both tags when present',
+        async () => ({ title: 'Page Title', thumbnailUrl: 'https://example.com/cover.jpg' }),
+        { title: 'Page Title', thumbnailUrl: 'https://example.com/cover.jpg' },
+      ],
+      [
+        'falls back when the tags are missing',
+        async () => ({ title: null, thumbnailUrl: null }),
+        { title: getMissAVPlaceholderTitle('https://missav.com/test-video'), thumbnailUrl: null },
+      ],
+      [
+        'falls back when the tags are empty',
+        async () => ({ title: '', thumbnailUrl: '' }),
+        { title: getMissAVPlaceholderTitle('https://missav.com/test-video'), thumbnailUrl: null },
+      ],
+      [
+        'falls back when the metadata read fails',
+        async () => { throw new Error('Execution context was destroyed'); },
+        { title: getMissAVPlaceholderTitle('https://missav.com/test-video'), thumbnailUrl: null },
+      ],
+    ])('page metadata: %s', async (_name, evaluate, expected) => {
+      const mockBrowser = {
+        newPage: vi.fn().mockResolvedValue({
+          goto: vi.fn(),
+          title: vi.fn().mockResolvedValue('Test Title'),
+          content: vi.fn().mockResolvedValue('<html><head></head><body></body></html>'),
+          evaluate: vi.fn(evaluate),
+        }),
+        close: vi.fn(),
+      };
+      (puppeteer.launch as any).mockResolvedValue(mockBrowser);
+
+      const info = await MissAVDownloader.getVideoInfo('https://missav.com/test-video');
+
+      expect(info).toMatchObject(expected);
+      expect(mockBrowser.close).toHaveBeenCalledOnce();
     });
 
     it('closes the browser when navigation throws', async () => {
@@ -212,6 +252,7 @@ describe('MissAVDownloader', () => {
         // Not the exact title navigateMissAvPage probes for, so the challenge
         // reaches the metadata parser unremarked.
         title: vi.fn().mockResolvedValue('Attention Required!'),
+        evaluate: vi.fn().mockResolvedValue({ title: null, thumbnailUrl: null }),
         content: vi.fn().mockResolvedValue(
           '<html><head></head><body><div class="cf-turnstile"></div></body></html>',
         ),
@@ -242,6 +283,7 @@ describe('MissAVDownloader', () => {
       const mockPage = {
         goto: vi.fn(),
         title: vi.fn().mockResolvedValue('Test Title'),
+        evaluate: vi.fn().mockResolvedValue({ title: 'Test Title', thumbnailUrl: null }),
         content: vi.fn().mockResolvedValue('<html><head><meta property="og:title" content="Test Title"></head><body></body></html>'),
         close: vi.fn(),
       };
@@ -261,6 +303,7 @@ describe('MissAVDownloader', () => {
       const mockPage = {
         goto: vi.fn(),
         title: vi.fn().mockResolvedValue('Test Title'),
+        evaluate: vi.fn().mockResolvedValue({ title: 'Test Title', thumbnailUrl: null }),
         content: vi.fn().mockResolvedValue('<html><head><meta property="og:title" content="Test Title"></head><body></body></html>'),
         close: vi.fn(),
       };
@@ -282,6 +325,7 @@ describe('MissAVDownloader', () => {
       const mockPage = {
         goto: vi.fn(),
         title: vi.fn().mockResolvedValue('Test Title'),
+        evaluate: vi.fn().mockResolvedValue({ title: 'Test Title', thumbnailUrl: null }),
         content: vi.fn().mockResolvedValue('<html><head><meta property="og:title" content="Test Title"></head><body></body></html>'),
         close: vi.fn(),
       };
@@ -303,6 +347,7 @@ describe('MissAVDownloader', () => {
       const mockPage = {
         goto: vi.fn(),
         title: vi.fn().mockResolvedValue('Test Title'),
+        evaluate: vi.fn().mockResolvedValue({ title: 'Test Title', thumbnailUrl: null }),
         content: vi.fn().mockResolvedValue('<html><head><meta property="og:title" content="Test Title"></head><body></body></html>'),
         close: vi.fn(),
       };
@@ -324,6 +369,7 @@ describe('MissAVDownloader', () => {
       const mockPage = {
         goto: vi.fn(),
         title: vi.fn().mockResolvedValue('Test Title'),
+        evaluate: vi.fn().mockResolvedValue({ title: 'Test Title', thumbnailUrl: null }),
         content: vi
           .fn()
           .mockResolvedValue(
@@ -350,6 +396,7 @@ describe('MissAVDownloader', () => {
       const mockPage = {
         goto: vi.fn(),
         title: vi.fn().mockResolvedValue('Test Title'),
+        evaluate: vi.fn().mockResolvedValue({ title: 'Test Title', thumbnailUrl: null }),
         content: vi.fn().mockResolvedValue('<html><head><meta property="og:title" content="Test Title"></head><body></body></html>'),
         close: vi.fn(),
       };
@@ -376,6 +423,7 @@ describe('MissAVDownloader', () => {
       const mockPage = {
         goto: vi.fn(),
         title: vi.fn().mockResolvedValue('Test Title'),
+        evaluate: vi.fn().mockResolvedValue({ title: 'Test Title', thumbnailUrl: null }),
         content: vi.fn().mockResolvedValue('<html><head><meta property="og:title" content="Test Title"></head><body></body></html>'),
         close: vi.fn(),
       };
@@ -426,6 +474,7 @@ describe('MissAVDownloader', () => {
       waitForResponseResult: 'timeout' | 'non-timeout' | 'success',
       requestCallback?: { capture: (cb: (req: { url(): string }) => void) => void },
       html = '<html><head></head><body></body></html>',
+      metadata: { title: string | null; thumbnailUrl: string | null } = { title: null, thumbnailUrl: null },
     ) {
       const mockResponse = { url: () => 'https://surrit.com/playlist.m3u8' };
       return {
@@ -472,6 +521,7 @@ describe('MissAVDownloader', () => {
           return Promise.resolve(mockResponse);
         }),
         content: vi.fn().mockResolvedValue(html),
+        evaluate: vi.fn().mockResolvedValue(metadata),
       };
     }
 
@@ -765,8 +815,8 @@ describe('MissAVDownloader', () => {
         vi.mocked(storageService.getVideoBySourceUrl).mockReturnValue(existing);
         vi.mocked(storageService.updateVideo).mockImplementation((id, updates) => ({ ...existing, ...updates, id }));
         vi.mocked(puppeteer.launch).mockResolvedValue({
-          newPage: vi.fn().mockResolvedValue(buildPageMock('success', undefined,
-            '<meta property="og:image" content="https://example.com/cover.jpg">')),
+          newPage: vi.fn().mockResolvedValue(buildPageMock('success', undefined, undefined,
+            { title: null, thumbnailUrl: 'https://example.com/cover.jpg' })),
           close: vi.fn().mockResolvedValue(undefined),
         } as any);
         vi.spyOn(MissAVDownloader.prototype as any, 'downloadThumbnail').mockResolvedValue(true);
@@ -816,8 +866,8 @@ describe('MissAVDownloader', () => {
         }
         vi.mocked(storageService.getSettings).mockReturnValue({ authorOrganizationMode: 'author_collection_linked' });
         vi.mocked(puppeteer.launch).mockResolvedValue({
-          newPage: vi.fn().mockResolvedValue(buildPageMock('success', undefined,
-            '<meta property="og:image" content="https://example.com/cover.jpg">')),
+          newPage: vi.fn().mockResolvedValue(buildPageMock('success', undefined, undefined,
+            { title: null, thumbnailUrl: 'https://example.com/cover.jpg' })),
           close: vi.fn().mockResolvedValue(undefined),
         } as any);
         vi.spyOn(MissAVDownloader.prototype as any, 'downloadThumbnail').mockResolvedValue(true);
@@ -833,6 +883,40 @@ describe('MissAVDownloader', () => {
         expect(safeRemove).not.toHaveBeenCalled();
         expect(deleteMirror).not.toHaveBeenCalled();
         expect(release).toHaveBeenCalledOnce();
+      });
+
+      it.each([
+        [
+          'uses both tags when present',
+          async () => ({ title: 'Page Title', thumbnailUrl: 'https://example.com/cover.jpg' }),
+          { title: 'Page Title', thumbnailUrl: 'https://example.com/cover.jpg' },
+        ],
+        [
+          'keeps the defaults when the tags are missing',
+          async () => ({ title: null, thumbnailUrl: null }),
+          { title: getMissAVPlaceholderTitle(url), thumbnailUrl: undefined },
+        ],
+        [
+          'still downloads when the metadata read fails',
+          async () => { throw new Error('Execution context was destroyed'); },
+          { title: getMissAVPlaceholderTitle(url), thumbnailUrl: undefined },
+        ],
+      ])('page metadata: %s', async (_name, evaluate, expected) => {
+        const mockPage = { ...buildPageMock('success'), evaluate: vi.fn(evaluate) };
+        const close = vi.fn().mockResolvedValue(undefined);
+        vi.mocked(puppeteer.launch).mockResolvedValue({
+          newPage: vi.fn().mockResolvedValue(mockPage),
+          close,
+        } as any);
+        vi.spyOn(MissAVDownloader.prototype as any, 'downloadThumbnail').mockResolvedValue(true);
+
+        const video = await MissAVDownloader.downloadVideo(url);
+
+        expect(video).toMatchObject(expected);
+        // The page is gone once the browser closes, so the read has to come first.
+        expect(mockPage.evaluate.mock.invocationCallOrder[0]).toBeLessThan(
+          close.mock.invocationCallOrder[0],
+        );
       });
 
       it('does not delete a persisted fresh video through a stale cancel callback', async () => {
