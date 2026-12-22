@@ -131,13 +131,11 @@ RUN set -eux; \
 # Note: bgutil-ytdlp-pot-provider is coupled to the Node server under
 # backend/bgutil-ytdlp-pot-provider/server — bump both in lockstep, not just here.
 # The operator can also update yt-dlp at runtime from Settings -> yt-dlp
-# Configuration without rebuilding this image. That install is a `pip --user`
-# into $HOME, which entrypoint.sh points at /app/data/.home — persistent in the
-# supplied Compose stacks — so it OUTLIVES container recreation and keeps
-# shadowing the version pinned here (the path resolver prefers the newer
-# release). Recreating from an older image is therefore not a rollback; see
-# "Updating yt-dlp without rebuilding" in documents/en/docker-guide.md for how
-# to drop the runtime install and fall back to the pinned one.
+# Configuration without rebuilding this image. Each update is a managed release
+# under /app/data/ytdlp, so it outlives container recreation and is used instead
+# of the version pinned here. Recreating from an older image is therefore not a
+# rollback; see "Updating yt-dlp without rebuilding" in
+# documents/en/docker-guide.md for how to return to the pinned one.
 # Using --break-system-packages because we are in a container and want to install globally
 # The install is followed by an assertion on the console script location: the
 # YT_DLP_PATH example in documents/*/docker-guide.md hardcodes this path, so a
