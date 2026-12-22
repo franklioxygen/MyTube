@@ -13,6 +13,10 @@
 
 - Open a video in any Android player with System player under "Play with..." ([#612](https://github.com/franklioxygen/MyTube/pull/612)). It hands the video to Android without naming an app, so Android opens the default video player or asks which installed player to use. The entry is shown only on Android.
 
+### Fix
+
+- Start the backend container when the data directory already belongs to `PUID:PGID` but has no `.home` folder yet, for example without a data mount or with a new, empty data directory ([#617](https://github.com/franklioxygen/MyTube/pull/617)). The entrypoint created `.home` as root and never handed it over, so startup stopped with "Runtime home directory is not writable".
+
 ## v1.11.33 (2026-12-16)
 
 ### Security
