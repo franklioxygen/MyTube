@@ -28,7 +28,7 @@
     "@simplewebauthn/server": "^13.3.2",
     "@types/cookie-parser": "^1.4.10",
     "ass-to-vtt": "^1.2.0",
-    "axios": "^1.21.0",
+    "axios": "^1.22.0",
     "bcryptjs": "^3.0.3",
     "better-sqlite3": "^12.10.0",
     "cheerio": "^1.1.2",
@@ -38,7 +38,7 @@
     "dotenv": "^16.6.1",
     "drizzle-orm": "^0.45.2",
     "express": "^5.2.1",
-    "express-rate-limit": "^8.5.1",
+    "express-rate-limit": "^8.7.2",
     "file-type": "file:vendor/file-type",
     "fs-extra": "^11.3.3",
     "https-proxy-agent": "^5.0.1",
@@ -82,7 +82,7 @@
     "css-what": "^8.1.0",
     "esbuild": "0.28.1",
     "qs": "^6.17.1",
-    "undici": "^7.30.1",
+    "undici": "^7.30.5",
     "yauzl": "^3.2.1",
     "minimatch": "^11.0.8"
   }
