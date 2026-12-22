@@ -1,5 +1,4 @@
 import { captureDownloadMediaInfo } from "../mediaInfoService";
-import * as cheerio from "cheerio";
 import fs from "fs-extra";
 import puppeteer from "puppeteer";
 import { DATA_DIR, IMAGES_DIR, VIDEOS_DIR } from "../../config/paths";
@@ -66,7 +65,9 @@ import {
 import {
   configureMissAvPage,
   getMissAvPuppeteerLaunchOptions,
+  MissAvPageMetadata,
   navigateMissAvPage,
+  readMissAvPageMetadata,
 } from "./missav/puppeteer";
 import { PlaylistCaptureBudget } from "./missav/captureBudget";
 import { resolveM3u8DurationSeconds, selectBestM3u8Url } from "./missav/m3u8";
@@ -230,11 +231,13 @@ export class MissAVDownloader extends BaseDownloader {
       );
 
       let html: string;
+      let metadata: MissAvPageMetadata;
       try {
         const page = await browser.newPage();
         await configureMissAvPage(page);
         await navigateMissAvPage(page, safeNavigationUrl);
         html = await page.content();
+        metadata = await readMissAvPageMetadata(page);
       } finally {
         // Always close the browser, even when navigation throws - which is
         // exactly what a Cloudflare challenge does. Closing only on the happy
@@ -262,10 +265,6 @@ export class MissAVDownloader extends BaseDownloader {
         );
       }
 
-      const $ = cheerio.load(html);
-      const pageTitle = $('meta[property="og:title"]').attr("content");
-      const ogImage = $('meta[property="og:image"]').attr("content");
-
       let author = "missav.com";
       try {
         const urlObj = new URL(url);
@@ -275,10 +274,10 @@ export class MissAVDownloader extends BaseDownloader {
       }
 
       return {
-        title: pageTitle || getMissAVPlaceholderTitle(url),
+        title: metadata.title || getMissAVPlaceholderTitle(url),
         author: author,
         date: new Date().toISOString().slice(0, 10).replace(/-/g, ""),
-        thumbnailUrl: ogImage || null,
+        thumbnailUrl: metadata.thumbnailUrl || null,
       };
     } catch (error) {
       logger.error("Error fetching MissAV video info:", error);
@@ -521,6 +520,9 @@ export class MissAVDownloader extends BaseDownloader {
         }
 
         html = await page.content();
+        const metadata = await readMissAvPageMetadata(page);
+        videoTitle = metadata.title || videoTitle;
+        thumbnailUrl = metadata.thumbnailUrl || thumbnailUrl;
         // The bodies must be read while the page is still alive; after
         // browser.close() the responses can no longer be resolved. Bounded,
         // because a 200 whose body then stalls leaves response.text() pending
@@ -537,18 +539,7 @@ export class MissAVDownloader extends BaseDownloader {
         });
       }
 
-      // 2. Extract metadata using cheerio
-      const $ = cheerio.load(html);
-      const pageTitle = $('meta[property="og:title"]').attr("content");
-      if (pageTitle) {
-        videoTitle = pageTitle;
-      }
-
-      const ogImage = $('meta[property="og:image"]').attr("content");
-      if (ogImage) {
-        thumbnailUrl = ogImage;
-      }
-
+      // 2. Report the metadata read from the page above
       logger.info("Extracted metadata:", {
         title: videoTitle,
         thumbnail: thumbnailUrl,
