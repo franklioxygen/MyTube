@@ -107,6 +107,9 @@ if [ "$(id -u)" = "0" ]; then
     # paths needed for startup.
     reconcile_path_if_needed "$DATA_DIR" 1
     reconcile_path_if_needed "$DATA_DIR/mytube.db"
+    # Not only a fallback: when $DATA_DIR already has the right owner the
+    # recursive pass is skipped, but .home was just created as root.
+    reconcile_path_if_needed "$HOME_DIR" 1
     reconcile_path_if_needed "$UPLOADS_DIR" 1
     reconcile_path_if_needed "$UPLOADS_DIR/images-small" 1
     reconcile_path_if_needed "$UPLOADS_DIR/videos" 1
