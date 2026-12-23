@@ -205,7 +205,9 @@ describe('TaskRepository', () => {
     ['the largest backfill', [{ status: 'completed', total: 10 }, { status: 'cancelled', total: 25 }], 25],
     ['a running backfill that has counted', [{ status: 'active', total: 7 }], 7],
     ['a running backfill still counting', [{ status: 'completed', total: 10 }, { status: 'active', total: 0 }], null],
-    ['a paused backfill that never counted', [{ status: 'paused', total: null }], 0],
+    ['a paused backfill that has counted', [{ status: 'paused', total: 7 }], 7],
+    ['a paused backfill that never counted', [{ status: 'completed', total: 10 }, { status: 'paused', total: 0 }], null],
+    ['a cancelled backfill that never counted', [{ status: 'cancelled', total: null }], 0],
   ])('getBackfillTotalVideos handles %s', async (_name, rows, expected) => {
     mockBuilder.then = (cb: any) => Promise.resolve(rows).then(cb);
 

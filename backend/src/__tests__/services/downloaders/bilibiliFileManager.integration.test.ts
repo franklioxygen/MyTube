@@ -255,4 +255,39 @@ describe("bilibili file manager integration", () => {
       "second-template-bv-bytes"
     );
   });
+
+  it("numbers playlist template names from the source options", async () => {
+    const root = makeTempRoot();
+    const videosDir = path.join(root, "videos");
+    const imagesDir = path.join(root, "images");
+    const { renameFilesWithMetadata } = await loadFileManager(root);
+
+    const incoming = path.join(videosDir, "incoming.mp4");
+    fs.outputFileSync(incoming, "bytes");
+    const result = renameFilesWithMetadata(
+      "New",
+      "Channel",
+      "20240622",
+      "mp4",
+      incoming,
+      path.join(imagesDir, "incoming.jpg"),
+      false,
+      videosDir,
+      imagesDir,
+      {
+        settings: {
+          downloadFilenameMode: "template",
+          downloadFilenamePresetId: "playlist_static_index",
+        },
+        sourceUrl: "https://www.bilibili.com/video/BVnew",
+        sourceVideoId: "BVnew",
+        mediaType: "video",
+        filenameTemplateSourceOptions: { mediaPlaylistIndex: 11 },
+      }
+    );
+
+    expect(path.relative(videosDir, result.newVideoPath)).toBe(
+      path.join("Channel", "Season 1", "s01e11 - New.mp4")
+    );
+  });
 });
