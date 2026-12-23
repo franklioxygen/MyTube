@@ -89,9 +89,6 @@ function atomicWriteTextFile(targetPath: string, contents: string): void {
 
   ensureDirSafeSync(targetDirectory, allowedRoot);
   writeFileSafeSync(tempPath, allowedRoot, contents, { encoding: "utf8" });
-  if (pathExistsSafeSync(targetPath, allowedRoot)) {
-    fs.removeSync(targetPath);
-  }
   renameSafeSync(tempPath, allowedRoot, targetPath, allowedRoot);
 }
 

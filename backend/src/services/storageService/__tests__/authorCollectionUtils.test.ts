@@ -262,9 +262,14 @@ describe("authorCollectionUtils", () => {
         id: "vid1",
         videoFilename: "video.mp4",
       });
-      (collectionFileManager.moveAllFilesToCollection as any).mockReturnValue({
-        videoPath: "/videos/TestAuthor/video.mp4",
-      });
+      // Like the real mover, saves the new paths through its last argument.
+      (collectionFileManager.moveAllFilesToCollection as any).mockImplementation(
+        (_video: any, _name: any, _collections: any, saveUpdates: any) => {
+          const updates = { videoPath: "/videos/TestAuthor/video.mp4" };
+          saveUpdates(updates);
+          return updates;
+        }
+      );
 
       const result = organizeVideoByAuthor(
         "vid1",
@@ -277,7 +282,8 @@ describe("authorCollectionUtils", () => {
       expect(collectionFileManager.moveAllFilesToCollection).toHaveBeenCalledWith(
         expect.objectContaining({ id: "vid1" }),
         "TestAuthor",
-        []
+        [],
+        expect.any(Function)
       );
       expect(videos.updateVideo).toHaveBeenCalledWith("vid1", {
         videoPath: "/videos/TestAuthor/video.mp4",

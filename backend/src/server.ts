@@ -14,6 +14,7 @@ import { normalizeRequestBody } from "./middleware/normalizeRequestBody";
 import { rssManagementNoStoreHeaders } from "./middleware/rssManagementNoStoreHeaders";
 import { statisticsEventsJsonParser } from "./controllers/statisticsController";
 import downloadManager from "./services/downloadManager";
+import { recoverInterruptedMoves } from "./services/filenameTemplate/interruptedMoveRecovery";
 import * as storageService from "./services/storageService";
 import { logger } from "./utils/logger";
 import { VERSION } from "./version";
@@ -79,6 +80,7 @@ const startServer = async (): Promise<void> => {
     await runMigrations();
 
     storageService.initializeStorage();
+    recoverInterruptedMoves();
     downloadManager.initialize();
 
     const frontendDist = path.join(__dirname, "../../frontend/dist");

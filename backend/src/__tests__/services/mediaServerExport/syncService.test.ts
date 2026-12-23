@@ -329,4 +329,24 @@ describe("mediaServerExport syncService", () => {
     removeMediaServerArtifactsForVideo(removed);
     expect(fs.existsSync(showNfo)).toBe(true);
   });
+
+  it("keeps the existing source JSON when its replacement cannot be put in place", () => {
+    const video = createVideoRecord();
+    const stem = path.join(testPaths.videos, video.videoPath!.replace(/^\/videos\//, "")).replace(/\.mp4$/, "");
+    writeFile(`${stem}.mp4`, "video");
+    writeFile(`${stem}.info.json`, '{"id":"original"}');
+    const realRename = fs.renameSync.bind(fs);
+    const rename = vi.spyOn(fs, "renameSync").mockImplementation((from, to) => {
+      if (String(to).endsWith(".info.json")) throw new Error("EIO");
+      realRename(from, to);
+    });
+
+    syncMediaServerArtifactsForRecord(video, {
+      modeOverride: "nfo_and_source_json",
+      libraryVideos: [video],
+    });
+    rename.mockRestore();
+
+    expect(fs.readFileSync(`${stem}.info.json`, "utf8")).toBe('{"id":"original"}');
+  });
 });
