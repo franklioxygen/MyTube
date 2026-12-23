@@ -347,7 +347,7 @@ export class TaskRepository {
   /**
    * The highest playlist position a backfill for this subscription destination
    * may use in a file name: 0 when no such task is recorded, null while a
-   * running one is still counting its videos.
+   * running or paused one has not counted its videos yet.
    */
   async getBackfillTotalVideos(
     subscriptionId: string,
@@ -366,7 +366,13 @@ export class TaskRepository {
         )
       );
 
-    if (rows.some((row) => row.status === "active" && !row.total)) {
+    // A paused backfill numbers its videos from 1 once it is resumed.
+    if (
+      rows.some(
+        (row) =>
+          (row.status === "active" || row.status === "paused") && !row.total
+      )
+    ) {
       return null;
     }
     return Math.max(0, ...rows.map((row) => row.total ?? 0));
