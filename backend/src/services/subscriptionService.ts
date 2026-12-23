@@ -37,6 +37,7 @@ import { YtDlpDownloader } from "./downloaders/YtDlpDownloader";
 import { recordEvent, bucketDownloadError } from "./statistics";
 import * as storageService from "./storageService";
 import { twitchApiService } from "./twitchService";
+import { parseStaticSeasonIndex } from "./filenameTemplate/aliases";
 import {
   buildFilenameTemplateSourceOptions,
   getErrorMessage,
@@ -873,7 +874,8 @@ export class SubscriptionService {
           downloadResult = await this.enqueueSubscriptionDownload(
             sub,
             latestVideoUrl,
-            downloadedVideoTitle
+            downloadedVideoTitle,
+            await this.resolveNextPlaylistIndex(sub)
           );
 
           // Add to download history on success
@@ -1490,6 +1492,69 @@ export class SubscriptionService {
   }
 
   /**
+   * The `media_playlist_index` for the next video a playlist check downloads,
+   * or undefined when there is none to give: the source is not a playlist, or
+   * nothing is known yet about the numbers in use.
+   *
+   * No single source covers every case. A backfill numbers items by position
+   * up to its total, so failed or still-pending items leave fewer files than
+   * numbers; its task row can be cleared; and retention shrinks the collection.
+   * Counting up from the backfill total covers the first, and the highest
+   * number among the remaining files covers the other two.
+   */
+  private async resolveNextPlaylistIndex(
+    sub: Subscription
+  ): Promise<number | undefined> {
+    if (sub.subscriptionType !== "playlist" || !sub.collectionId) {
+      return undefined;
+    }
+
+    // Numbering is a naming detail; a failed read must never cost the download.
+    let highestUsed: number | undefined;
+    try {
+      const paths = storageService.getCollectionVideoPaths(sub.collectionId);
+      highestUsed = paths.reduce(
+        (highest, path) => Math.max(highest, parseStaticSeasonIndex(path)),
+        paths.length
+      );
+    } catch (error) {
+      logger.warn("Could not read the collection for playlist numbering", error);
+    }
+
+    let backfillTotal: number | null | undefined;
+    try {
+      const { TaskRepository } = await import(
+        "./continuousDownload/taskRepository"
+      );
+      backfillTotal = await new TaskRepository().getBackfillTotalVideos(
+        sub.id,
+        sub.collectionId
+      );
+    } catch (error) {
+      logger.warn(
+        "Could not resolve the backfill size for playlist numbering",
+        error
+      );
+    }
+
+    // A backfill that is still counting will hand out 1..N for an unknown N, so
+    // any number picked now could be one of them.
+    if (
+      backfillTotal === null ||
+      (highestUsed === undefined && backfillTotal === undefined)
+    ) {
+      return undefined;
+    }
+
+    return (
+      Math.max(
+        highestUsed ?? 0,
+        (backfillTotal ?? 0) + (sub.downloadCount || 0)
+      ) + 1
+    );
+  }
+
+  /**
    * Run one subscription download through downloadManager's queue and await
    * its completion. The queue provides UI visibility, cancellation, the
    * global concurrency limit, cloud upload, hooks, and dedupe tracking; the
@@ -1499,10 +1564,18 @@ export class SubscriptionService {
   private enqueueSubscriptionDownload(
     sub: Subscription,
     videoUrl: string,
-    initialTitle: string
+    initialTitle: string,
+    playlistIndex?: number
   ): Promise<any> {
     const downloadTaskId = uuidv4();
     const isBilibili = sub.platform === "Bilibili";
+    const filenameTemplateSourceOptions = {
+      ...buildFilenameTemplateSourceOptions(sub, playlistIndex),
+      // Date-based names fall back to the playlist index for their same-day
+      // suffix. Pin it to the "00" they have always used here, so numbering the
+      // playlist does not rename them.
+      ...(playlistIndex !== undefined && { mediaPlaylistIndexWithinDate: 0 }),
+    };
     return downloadManager.addDownload(
       (registerCancel) =>
         isBilibili
@@ -1514,7 +1587,7 @@ export class SubscriptionService {
               downloadTaskId,
               registerCancel,
               undefined,
-              buildFilenameTemplateSourceOptions(sub),
+              filenameTemplateSourceOptions,
               {
                 subscriptionYtdlpConfig: sub.ytdlpConfig,
                 subscriptionFilenameTemplate: sub.filenameTemplate,
@@ -1523,8 +1596,7 @@ export class SubscriptionService {
           : downloadYouTubeVideo(videoUrl, {
               downloadId: downloadTaskId,
               onStart: registerCancel,
-              filenameTemplateSourceOptions:
-                buildFilenameTemplateSourceOptions(sub),
+              filenameTemplateSourceOptions,
               subscriptionYtdlpConfig: sub.ytdlpConfig,
               subscriptionFilenameTemplate: sub.filenameTemplate,
             }),

@@ -7,14 +7,19 @@ import { getProviderScript } from '../../services/downloaders/ytdlp/ytdlpHelpers
 import { YtDlpDownloader } from '../../services/downloaders/YtDlpDownloader';
 import * as downloadService from '../../services/downloadService';
 import * as storageService from '../../services/storageService';
+import { buildContextFromYtDlpInfo } from '../../services/filenameTemplate/contextBuilder';
+import { getPresetById } from '../../services/filenameTemplate/presets';
+import { renderFilenameTemplate } from '../../services/filenameTemplate/renderer';
 import { subscriptionService } from '../../services/subscriptionService';
 import { TelegramService } from '../../services/telegramService';
 import { executeYtDlpJson } from '../../utils/ytDlpUtils';
 
 const backfillOrderMock = vi.hoisted(() => vi.fn());
+const backfillTotalMock = vi.hoisted(() => vi.fn());
 vi.mock('../../services/continuousDownload/taskRepository', () => ({
   TaskRepository: class {
     getBackfillDownloadOrder = backfillOrderMock;
+    getBackfillTotalVideos = backfillTotalMock;
   },
 }));
 
@@ -124,6 +129,8 @@ describe('SubscriptionService', () => {
     });
 
     backfillOrderMock.mockResolvedValue(null);
+    backfillTotalMock.mockResolvedValue(0);
+    (storageService.getCollectionVideoPaths as any).mockReturnValue([]);
     (storageService.countSubscriptionVideoFailures as any).mockReturnValue(0);
 
     (db.select as any).mockReturnValue(mockBuilder);
@@ -801,6 +808,165 @@ describe('SubscriptionService', () => {
       await subscriptionService.checkSubscriptions();
 
       expect(stamped).toBeNull();
+    });
+
+    describe('playlist episode numbers for incremental downloads', () => {
+      const downloadNewHead = async (input: {
+        members: number | string[];
+        downloadCount: number;
+        platform?: string;
+        subscriptionType?: string;
+      }) => {
+        const platform = input.platform ?? 'YouTube';
+        const sub = {
+          id: 'index-sub',
+          author: 'List - Channel',
+          channelName: 'Channel',
+          platform,
+          authorUrl: 'https://www.youtube.com/playlist?list=PLX',
+          interval: 60,
+          lastCheck: 0,
+          lastVideoLink: 'https://www.youtube.com/watch?v=old',
+          subscriptionType: input.subscriptionType ?? 'playlist',
+          playlistTitle: 'List',
+          collectionId: 'collection-1',
+          downloadCount: input.downloadCount,
+        };
+
+        mockBuilder.then = (cb: any) => Promise.resolve([sub]).then(cb);
+        (executeYtDlpJson as any).mockResolvedValue({ entries: [{ id: 'new' }] });
+        vi.mocked(YtDlpDownloader.getLatestVideoUrl).mockResolvedValue(
+          'https://www.youtube.com/watch?v=new'
+        );
+        (storageService.getCollectionVideoPaths as any).mockReturnValue(
+          typeof input.members === 'number'
+            ? Array.from({ length: input.members }, (_, i) => `/videos/v${i}.mp4`)
+            : input.members
+        );
+        const result = { videoData: { id: 'video-new', title: 'New' } } as any;
+        vi.mocked(downloadService.downloadYouTubeVideo).mockResolvedValue(result);
+        (downloadService.downloadSingleBilibiliPart as any).mockResolvedValue(result);
+
+        await subscriptionService.checkSubscriptions();
+
+        const sourceOptions: any =
+          platform === 'Bilibili'
+            ? vi.mocked(downloadService.downloadSingleBilibiliPart).mock.lastCall?.[7]
+            : (vi.mocked(downloadService.downloadYouTubeVideo).mock.lastCall?.[1] as any)
+                ?.filenameTemplateSourceOptions;
+        const render = (presetId: string) =>
+          renderFilenameTemplate({
+            template: getPresetById(presetId)!.template,
+            context: buildContextFromYtDlpInfo(
+              'https://www.youtube.com/watch?v=new',
+              { id: 'new', title: 'New', uploader: 'Channel', upload_date: '20240622' },
+              sourceOptions
+            ),
+            mode: 'video',
+            extension: 'mp4',
+          }).relativePath;
+        return { sourceOptions, render };
+      };
+
+      it.each(['YouTube', 'Bilibili'])(
+        'numbers consecutive %s playlist videos instead of repeating e00',
+        async (platform) => {
+          const first = await downloadNewHead({ platform, members: 0, downloadCount: 0 });
+          expect(first.render('playlist_static_index')).toBe(
+            'Channel/Season 1/s01e01 - New.mp4'
+          );
+
+          const second = await downloadNewHead({ platform, members: 1, downloadCount: 1 });
+          expect(second.render('playlist_static_index')).toBe(
+            'Channel/Season 1/s01e02 - New.mp4'
+          );
+        }
+      );
+
+      it('continues after the backfill range even when items are missing locally', async () => {
+        // The backfill numbers items by position up to its total, so failed,
+        // still-pending or later-deleted items leave fewer members than numbers.
+        backfillTotalMock.mockResolvedValue(10);
+        const first = await downloadNewHead({ members: 7, downloadCount: 0 });
+        const second = await downloadNewHead({ members: 8, downloadCount: 1 });
+
+        expect(backfillTotalMock).toHaveBeenCalledWith('index-sub', 'collection-1');
+        expect(first.sourceOptions.mediaPlaylistIndex).toBe(11);
+        expect(second.sourceOptions.mediaPlaylistIndex).toBe(12);
+      });
+
+      it('does not reuse numbers after retention removes older members', async () => {
+        const { sourceOptions } = await downloadNewHead({ members: 2, downloadCount: 9 });
+        expect(sourceOptions.mediaPlaylistIndex).toBe(10);
+      });
+
+      it('continues after the highest number on file once the backfill task is cleared', async () => {
+        // Ten backfilled plus e11, then "clear finished tasks" dropped the total
+        // and retention removed the oldest item.
+        const members = Array.from(
+          { length: 10 },
+          (_, i) => `/videos/Channel/Season 1/s01e${String(i + 2).padStart(2, '0')} - V.mp4`
+        );
+        const { sourceOptions } = await downloadNewHead({ members, downloadCount: 1 });
+        expect(sourceOptions.mediaPlaylistIndex).toBe(12);
+      });
+
+      it('does not mistake by-date episode numbers for playlist positions', async () => {
+        const { sourceOptions } = await downloadNewHead({
+          members: ['/videos/Channel/Season 1/s01e20240621 - V.mp4'],
+          downloadCount: 0,
+        });
+        expect(sourceOptions.mediaPlaylistIndex).toBe(2);
+      });
+
+      it('gives no number while the backfill is still counting its videos', async () => {
+        // The backfill will number from 1, so any number picked now may repeat.
+        backfillTotalMock.mockResolvedValue(null);
+        const { sourceOptions } = await downloadNewHead({ members: 0, downloadCount: 0 });
+        expect(sourceOptions.mediaPlaylistIndex).toBeUndefined();
+      });
+
+      it('still downloads and numbers from the backfill when the collection read fails', async () => {
+        backfillTotalMock.mockResolvedValue(10);
+        (storageService.getCollectionVideoPaths as any).mockImplementationOnce(() => {
+          throw new Error('db unavailable');
+        });
+        const { sourceOptions } = await downloadNewHead({ members: 0, downloadCount: 2 });
+        expect(sourceOptions.mediaPlaylistIndex).toBe(13);
+      });
+
+      it('still downloads, without a number, when both reads fail', async () => {
+        backfillTotalMock.mockRejectedValue(new Error('db unavailable'));
+        (storageService.getCollectionVideoPaths as any).mockImplementationOnce(() => {
+          throw new Error('db unavailable');
+        });
+        const { sourceOptions } = await downloadNewHead({ members: 0, downloadCount: 2 });
+        expect(sourceOptions).toBeDefined();
+        expect(sourceOptions.mediaPlaylistIndex).toBeUndefined();
+      });
+
+      it('falls back to the member count when the backfill lookup fails', async () => {
+        backfillTotalMock.mockRejectedValue(new Error('db unavailable'));
+        const { sourceOptions } = await downloadNewHead({ members: 4, downloadCount: 0 });
+        expect(sourceOptions.mediaPlaylistIndex).toBe(5);
+      });
+
+      it('leaves date-based names unchanged', async () => {
+        const { render } = await downloadNewHead({ members: 120, downloadCount: 0 });
+        expect(render('media_center_date_index')).toBe(
+          'Channel/Season 2024/s2024e062200 - New.mp4'
+        );
+      });
+
+      it('passes no playlist index for channel subscriptions', async () => {
+        const { sourceOptions } = await downloadNewHead({
+          members: 4,
+          downloadCount: 4,
+          subscriptionType: 'author',
+        });
+        expect(sourceOptions.mediaPlaylistIndex).toBeUndefined();
+        expect(sourceOptions.mediaPlaylistIndexWithinDate).toBeUndefined();
+      });
     });
 
     it('links an already-downloaded head into the playlist collection', async () => {

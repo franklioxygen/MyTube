@@ -200,6 +200,20 @@ describe('TaskRepository', () => {
     );
   });
 
+  it.each([
+    ['no task', [], 0],
+    ['the largest backfill', [{ status: 'completed', total: 10 }, { status: 'cancelled', total: 25 }], 25],
+    ['a running backfill that has counted', [{ status: 'active', total: 7 }], 7],
+    ['a running backfill still counting', [{ status: 'completed', total: 10 }, { status: 'active', total: 0 }], null],
+    ['a paused backfill that never counted', [{ status: 'paused', total: null }], 0],
+  ])('getBackfillTotalVideos handles %s', async (_name, rows, expected) => {
+    mockBuilder.then = (cb: any) => Promise.resolve(rows).then(cb);
+
+    await expect(
+      taskRepository.getBackfillTotalVideos('sub-1', 'col-1')
+    ).resolves.toBe(expected);
+  });
+
   it('updateProgress should update stats', async () => {
     await taskRepository.updateProgress('1', { downloadedCount: 5 });
     

@@ -345,6 +345,34 @@ export class TaskRepository {
   }
 
   /**
+   * The highest playlist position a backfill for this subscription destination
+   * may use in a file name: 0 when no such task is recorded, null while a
+   * running one is still counting its videos.
+   */
+  async getBackfillTotalVideos(
+    subscriptionId: string,
+    collectionId: string
+  ): Promise<number | null> {
+    const rows = await db
+      .select({
+        status: continuousDownloadTasks.status,
+        total: continuousDownloadTasks.totalVideos,
+      })
+      .from(continuousDownloadTasks)
+      .where(
+        and(
+          eq(continuousDownloadTasks.subscriptionId, subscriptionId),
+          eq(continuousDownloadTasks.collectionId, collectionId)
+        )
+      );
+
+    if (rows.some((row) => row.status === "active" && !row.total)) {
+      return null;
+    }
+    return Math.max(0, ...rows.map((row) => row.total ?? 0));
+  }
+
+  /**
    * Find an active/paused playlist task for the exact subscription destination.
    * This avoids treating an arbitrary terminal or standalone same-URL task as
    * the linked subscription backfill.
