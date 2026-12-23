@@ -3,10 +3,10 @@ import { DATA_DIR, IMAGES_DIR, SUBTITLES_DIR, VIDEOS_DIR } from "../../config/pa
 import { logger } from "../../utils/logger";
 import {
   ensureDirSafeSync,
-  moveSafeSync,
   pathExistsSafeSync,
   readdirSafeSync,
   readFileSafeSync,
+  renameSafeSync,
   resolveSafeChildPath,
   statSafeSync,
   unlinkSafeSync,
@@ -16,6 +16,7 @@ import type { Video } from "../storageService/types";
 import { getArtifactOwners } from "../storageService/videos";
 import {
   getOutputFamilyJournalRoot,
+  promoteFileNoOverwriteSync,
   REPLACEMENT_BACKUP_SUFFIX,
 } from "./outputPathAllocator";
 import { resolveManagedWebPath } from "./pathHelpers";
@@ -41,12 +42,12 @@ function indexLibraryFiles(videos: Video[]): LibraryFiles {
     ]) {
       const file = webPath ? resolveManagedWebPath(webPath) : null;
       if (file) {
-        owners.set(path.resolve(file.absolutePath), video.id);
+        owners.set(path.normalize(file.absolutePath), video.id);
       }
     }
   }
   return {
-    ownerOf: (absolutePath) => owners.get(path.resolve(absolutePath)) ?? null,
+    ownerOf: (absolutePath) => owners.get(path.normalize(absolutePath)) ?? null,
     isUsedByOther: createSharedArtifactGuard(videos),
   };
 }
@@ -96,9 +97,16 @@ function settleMove(
   }
 
   ensureDirSafeSync(path.dirname(destination), MEDIA_ROOTS);
-  moveSafeSync(source, MEDIA_ROOTS, destination, MEDIA_ROOTS, {
-    overwrite: false,
-  });
+  try {
+    renameSafeSync(source, MEDIA_ROOTS, destination, MEDIA_ROOTS);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "EXDEV") {
+      throw error;
+    }
+    // Between disks the file is copied. This copies it aside first, so that
+    // another stop cannot leave half a file at the recorded path.
+    promoteFileNoOverwriteSync(source, MEDIA_ROOTS, destination, MEDIA_ROOTS);
+  }
   logger.info(`Recovered an interrupted file move: ${source} to ${destination}`);
   return true;
 }

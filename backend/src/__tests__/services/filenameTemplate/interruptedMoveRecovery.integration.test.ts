@@ -332,6 +332,31 @@ describe("recoverInterruptedMoves", () => {
     expect(journals()).toHaveLength(damagedContent ? 1 : 0);
   });
 
+  it("never leaves half a file at the recorded path when it is stopped as well", () => {
+    killDuring("before the save", operations[1][1]());
+    const recorded = path.join(testPaths.root, library.videos.member.videoPath);
+
+    // Two disks: the file has to be copied, and the process stops halfway.
+    const stopHalfway = (_from: unknown, to: unknown) => {
+      fs.outputFileSync(String(to), "mem");
+      throw new Error("stopped");
+    };
+    vi.spyOn(fs, "renameSync").mockImplementation((from) => {
+      throw Object.assign(new Error(`EXDEV: ${String(from)}`), { code: "EXDEV" });
+    });
+    vi.spyOn(fs, "moveSync").mockImplementation(stopHalfway);
+    vi.spyOn(fs, "copyFileSync").mockImplementation(stopHalfway);
+    recoverInterruptedMoves();
+    vi.restoreAllMocks();
+
+    expect(fs.existsSync(recorded)).toBe(false);
+    expect(journals()).toHaveLength(1);
+
+    recoverInterruptedMoves();
+    expectAllFilesReachable();
+    expect(journals()).toEqual([]);
+  });
+
   it("recovers a move between names that only look alike", () => {
     // Shared-file checks treat these as one name, as they do "Episode" and
     // "episode", which this disk may not be able to hold side by side.
