@@ -16,6 +16,7 @@
 ### Fix
 
 - Start the backend container when the data directory already belongs to `PUID:PGID` but has no `.home` folder yet, for example without a data mount or with a new, empty data directory ([#617](https://github.com/franklioxygen/MyTube/pull/617)). The entrypoint created `.home` as root and never handed it over, so startup stopped with "Runtime home directory is not writable".
+- Give each new video of a playlist subscription its own episode number ([#620](https://github.com/franklioxygen/MyTube/pull/620)). Subscription checks named every new video `s01e00` with the "Playlist - Season 1 / Episode by index" preset, and `00` in custom templates that use `{{ media_playlist_index }}`, so a media server could merge them into one episode. Numbers now continue after the videos already downloaded. Files that are already named `s01e00` keep their name.
 
 ## v1.11.33 (2026-12-16)
 
