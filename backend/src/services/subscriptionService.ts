@@ -37,6 +37,7 @@ import { YtDlpDownloader } from "./downloaders/YtDlpDownloader";
 import { recordEvent, bucketDownloadError } from "./statistics";
 import * as storageService from "./storageService";
 import { twitchApiService } from "./twitchService";
+import { parseStaticSeasonIndex } from "./filenameTemplate/aliases";
 import {
   buildFilenameTemplateSourceOptions,
   getErrorMessage,
@@ -1492,13 +1493,14 @@ export class SubscriptionService {
 
   /**
    * The `media_playlist_index` for the next video a playlist check downloads,
-   * or undefined for a source that is not a playlist.
+   * or undefined when there is none to give: the source is not a playlist, or
+   * nothing is known yet about the numbers in use.
    *
-   * The member count alone would repeat numbers: a backfill numbers items by
-   * position up to its total, so failed or still-pending items leave fewer
-   * members than numbers in use, and retention keeps shrinking the collection.
-   * `downloadCount` only ever grows, so counting up from the backfill total
-   * stays clear of both.
+   * No single source covers every case. A backfill numbers items by position
+   * up to its total, so failed or still-pending items leave fewer files than
+   * numbers; its task row can be cleared; and retention shrinks the collection.
+   * Counting up from the backfill total covers the first, and the highest
+   * number among the remaining files covers the other two.
    */
   private async resolveNextPlaylistIndex(
     sub: Subscription
@@ -1507,9 +1509,19 @@ export class SubscriptionService {
       return undefined;
     }
 
-    const memberCount =
-      storageService.getCollectionById(sub.collectionId)?.videos?.length ?? 0;
-    let backfillTotal = 0;
+    // Numbering is a naming detail; a failed read must never cost the download.
+    let highestUsed: number | undefined;
+    try {
+      const paths = storageService.getCollectionVideoPaths(sub.collectionId);
+      highestUsed = paths.reduce(
+        (highest, path) => Math.max(highest, parseStaticSeasonIndex(path)),
+        paths.length
+      );
+    } catch (error) {
+      logger.warn("Could not read the collection for playlist numbering", error);
+    }
+
+    let backfillTotal: number | null | undefined;
     try {
       const { TaskRepository } = await import(
         "./continuousDownload/taskRepository"
@@ -1519,14 +1531,27 @@ export class SubscriptionService {
         sub.collectionId
       );
     } catch (error) {
-      // Numbering is a naming detail; never let it cost the download itself.
       logger.warn(
         "Could not resolve the backfill size for playlist numbering",
         error
       );
     }
 
-    return Math.max(memberCount, backfillTotal + (sub.downloadCount || 0)) + 1;
+    // A backfill that is still counting will hand out 1..N for an unknown N, so
+    // any number picked now could be one of them.
+    if (
+      backfillTotal === null ||
+      (highestUsed === undefined && backfillTotal === undefined)
+    ) {
+      return undefined;
+    }
+
+    return (
+      Math.max(
+        highestUsed ?? 0,
+        (backfillTotal ?? 0) + (sub.downloadCount || 0)
+      ) + 1
+    );
   }
 
   /**

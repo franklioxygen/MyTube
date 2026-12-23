@@ -110,6 +110,7 @@ export {
     renameCollection,
     saveCollection
 } from "./collections";
+export { getCollectionVideoPaths } from "./collectionRepository";
 
 // Author Collection Utils
 export {

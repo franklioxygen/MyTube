@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, max, type InferSelectModel } from "drizzle-orm";
+import { and, desc, eq, inArray, type InferSelectModel } from "drizzle-orm";
 import { db } from "../../db";
 import { continuousDownloadTasks, subscriptions } from "../../db/schema";
 import { logger } from "../../utils/logger";
@@ -346,14 +346,18 @@ export class TaskRepository {
 
   /**
    * The highest playlist position a backfill for this subscription destination
-   * may have used in a file name, or 0 when no such task is recorded.
+   * may use in a file name: 0 when no such task is recorded, null while a
+   * running one is still counting its videos.
    */
   async getBackfillTotalVideos(
     subscriptionId: string,
     collectionId: string
-  ): Promise<number> {
+  ): Promise<number | null> {
     const rows = await db
-      .select({ total: max(continuousDownloadTasks.totalVideos) })
+      .select({
+        status: continuousDownloadTasks.status,
+        total: continuousDownloadTasks.totalVideos,
+      })
       .from(continuousDownloadTasks)
       .where(
         and(
@@ -362,7 +366,10 @@ export class TaskRepository {
         )
       );
 
-    return rows[0]?.total ?? 0;
+    if (rows.some((row) => row.status === "active" && !row.total)) {
+      return null;
+    }
+    return Math.max(0, ...rows.map((row) => row.total ?? 0));
   }
 
   /**

@@ -199,6 +199,19 @@ export function getCollectionsByVideoId(videoId: string): Collection[] {
 }
 
 /**
+ * Stored video paths of a collection's members, without hydrating the videos.
+ */
+export function getCollectionVideoPaths(collectionId: string): string[] {
+  return db
+    .select({ videoPath: videos.videoPath })
+    .from(collectionVideos)
+    .innerJoin(videos, eq(videos.id, collectionVideos.videoId))
+    .where(eq(collectionVideos.collectionId, collectionId))
+    .all()
+    .map((row) => row.videoPath ?? "");
+}
+
+/**
  * Find a collection by name or title.
  * Uses indexed name/title lookups instead of hydrating every collection
  * (the previous implementation loaded all collections + their videos). Keep

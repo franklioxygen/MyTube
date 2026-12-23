@@ -130,6 +130,7 @@ describe('SubscriptionService', () => {
 
     backfillOrderMock.mockResolvedValue(null);
     backfillTotalMock.mockResolvedValue(0);
+    (storageService.getCollectionVideoPaths as any).mockReturnValue([]);
     (storageService.countSubscriptionVideoFailures as any).mockReturnValue(0);
 
     (db.select as any).mockReturnValue(mockBuilder);
@@ -811,7 +812,7 @@ describe('SubscriptionService', () => {
 
     describe('playlist episode numbers for incremental downloads', () => {
       const downloadNewHead = async (input: {
-        members: number;
+        members: number | string[];
         downloadCount: number;
         platform?: string;
         subscriptionType?: string;
@@ -837,10 +838,11 @@ describe('SubscriptionService', () => {
         vi.mocked(YtDlpDownloader.getLatestVideoUrl).mockResolvedValue(
           'https://www.youtube.com/watch?v=new'
         );
-        (storageService.getCollectionById as any).mockReturnValue({
-          id: 'collection-1',
-          videos: Array.from({ length: input.members }, (_, i) => `v${i}`),
-        });
+        (storageService.getCollectionVideoPaths as any).mockReturnValue(
+          typeof input.members === 'number'
+            ? Array.from({ length: input.members }, (_, i) => `/videos/v${i}.mp4`)
+            : input.members
+        );
         const result = { videoData: { id: 'video-new', title: 'New' } } as any;
         vi.mocked(downloadService.downloadYouTubeVideo).mockResolvedValue(result);
         (downloadService.downloadSingleBilibiliPart as any).mockResolvedValue(result);
@@ -896,6 +898,51 @@ describe('SubscriptionService', () => {
       it('does not reuse numbers after retention removes older members', async () => {
         const { sourceOptions } = await downloadNewHead({ members: 2, downloadCount: 9 });
         expect(sourceOptions.mediaPlaylistIndex).toBe(10);
+      });
+
+      it('continues after the highest number on file once the backfill task is cleared', async () => {
+        // Ten backfilled plus e11, then "clear finished tasks" dropped the total
+        // and retention removed the oldest item.
+        const members = Array.from(
+          { length: 10 },
+          (_, i) => `/videos/Channel/Season 1/s01e${String(i + 2).padStart(2, '0')} - V.mp4`
+        );
+        const { sourceOptions } = await downloadNewHead({ members, downloadCount: 1 });
+        expect(sourceOptions.mediaPlaylistIndex).toBe(12);
+      });
+
+      it('does not mistake by-date episode numbers for playlist positions', async () => {
+        const { sourceOptions } = await downloadNewHead({
+          members: ['/videos/Channel/Season 1/s01e20240621 - V.mp4'],
+          downloadCount: 0,
+        });
+        expect(sourceOptions.mediaPlaylistIndex).toBe(2);
+      });
+
+      it('gives no number while the backfill is still counting its videos', async () => {
+        // The backfill will number from 1, so any number picked now may repeat.
+        backfillTotalMock.mockResolvedValue(null);
+        const { sourceOptions } = await downloadNewHead({ members: 0, downloadCount: 0 });
+        expect(sourceOptions.mediaPlaylistIndex).toBeUndefined();
+      });
+
+      it('still downloads and numbers from the backfill when the collection read fails', async () => {
+        backfillTotalMock.mockResolvedValue(10);
+        (storageService.getCollectionVideoPaths as any).mockImplementationOnce(() => {
+          throw new Error('db unavailable');
+        });
+        const { sourceOptions } = await downloadNewHead({ members: 0, downloadCount: 2 });
+        expect(sourceOptions.mediaPlaylistIndex).toBe(13);
+      });
+
+      it('still downloads, without a number, when both reads fail', async () => {
+        backfillTotalMock.mockRejectedValue(new Error('db unavailable'));
+        (storageService.getCollectionVideoPaths as any).mockImplementationOnce(() => {
+          throw new Error('db unavailable');
+        });
+        const { sourceOptions } = await downloadNewHead({ members: 0, downloadCount: 2 });
+        expect(sourceOptions).toBeDefined();
+        expect(sourceOptions.mediaPlaylistIndex).toBeUndefined();
       });
 
       it('falls back to the member count when the backfill lookup fails', async () => {

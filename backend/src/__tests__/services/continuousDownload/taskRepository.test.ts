@@ -201,10 +201,12 @@ describe('TaskRepository', () => {
   });
 
   it.each([
-    [[{ total: 42 }], 42],
-    // SQLite answers MAX() over no rows with a single NULL row.
-    [[{ total: null }], 0],
-  ])('getBackfillTotalVideos should map %j to %i', async (rows, expected) => {
+    ['no task', [], 0],
+    ['the largest backfill', [{ status: 'completed', total: 10 }, { status: 'cancelled', total: 25 }], 25],
+    ['a running backfill that has counted', [{ status: 'active', total: 7 }], 7],
+    ['a running backfill still counting', [{ status: 'completed', total: 10 }, { status: 'active', total: 0 }], null],
+    ['a paused backfill that never counted', [{ status: 'paused', total: null }], 0],
+  ])('getBackfillTotalVideos handles %s', async (_name, rows, expected) => {
     mockBuilder.then = (cb: any) => Promise.resolve(rows).then(cb);
 
     await expect(
