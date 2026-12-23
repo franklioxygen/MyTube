@@ -44,18 +44,15 @@ function readExistingSourceInfoForRelocation(
 }
 
 /**
- * Puts a copy of the source JSON beside the moved video. Unlike the other
- * sidecars it cannot be rebuilt, so the old one may only be removed once this
- * copy exists. Answers false when it could not be made.
+ * Puts a copy of the source JSON, if there is one, beside the moved video.
+ * Unlike the other sidecars it cannot be rebuilt, so the old one may only be
+ * removed once this copy exists, also when the export no longer writes any.
+ * Answers false when it could not be made.
  */
-function copySourceJson(
-  mode: MediaServerExportMode,
-  oldPath: string,
-  videoAfter: Video
-): boolean {
+function copySourceJson(oldPath: string, videoAfter: Video): boolean {
   const newPath =
     planMediaServerExportPaths(videoAfter)?.episodeSourceJsonAbsolutePath;
-  if (mode !== "nfo_and_source_json" || !newPath) {
+  if (!newPath) {
     return true;
   }
 
@@ -98,7 +95,7 @@ export function relocateMediaServerArtifactsAroundMove(
   const videoAfter = getVideoById(videoBefore.id);
   if (
     videoAfter &&
-    !copySourceJson(mode, oldPlan.episodeSourceJsonAbsolutePath, videoAfter)
+    !copySourceJson(oldPlan.episodeSourceJsonAbsolutePath, videoAfter)
   ) {
     return moved;
   }

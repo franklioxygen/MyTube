@@ -144,6 +144,17 @@ describe("mediaServerExport/artifactRelocation", () => {
     );
   });
 
+  it("keeps a source JSON from before the export was switched to NFO only", () => {
+    getSettingsMock.mockReturnValue({ mediaServerExportMode: "nfo" });
+    const videoBefore = { id: "v1", title: "Clip", videoPath: "/videos/Old/clip.mp4" } as any;
+    getVideoByIdMock.mockReturnValue({ ...videoBefore, videoPath: "/videos/New/clip.mp4" });
+    fs.outputJsonSync(path.join(testPaths.videos, "Old/clip.info.json"), { id: "raw" });
+
+    relocateMediaServerArtifactsAroundMove(videoBefore, vi.fn().mockReturnValue(true));
+
+    expect(fs.readJsonSync(path.join(testPaths.videos, "New/clip.info.json"))).toEqual({ id: "raw" });
+  });
+
   it("preserves existing source JSON contents when relocating sidecars", () => {
     getSettingsMock.mockReturnValue({ mediaServerExportMode: "nfo_and_source_json" });
     const videoBefore = {

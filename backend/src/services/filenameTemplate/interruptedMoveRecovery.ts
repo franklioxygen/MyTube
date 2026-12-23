@@ -1,7 +1,9 @@
+import crypto from "crypto";
 import path from "path";
 import { DATA_DIR, IMAGES_DIR, SUBTITLES_DIR, VIDEOS_DIR } from "../../config/paths";
 import { logger } from "../../utils/logger";
 import {
+  copyFileSafeSync,
   ensureDirSafeSync,
   pathExistsSafeSync,
   readdirSafeSync,
@@ -16,7 +18,6 @@ import type { Video } from "../storageService/types";
 import { getArtifactOwners } from "../storageService/videos";
 import {
   getOutputFamilyJournalRoot,
-  promoteFileNoOverwriteSync,
   REPLACEMENT_BACKUP_SUFFIX,
 } from "./outputPathAllocator";
 import { resolveManagedWebPath } from "./pathHelpers";
@@ -103,9 +104,17 @@ function settleMove(
     if ((error as NodeJS.ErrnoException).code !== "EXDEV") {
       throw error;
     }
-    // Between disks the file is copied. This copies it aside first, so that
-    // another stop cannot leave half a file at the recorded path.
-    promoteFileNoOverwriteSync(source, MEDIA_ROOTS, destination, MEDIA_ROOTS);
+    // Between disks the file is copied: first beside its place, which is on the
+    // right disk even when the folder is a mount, so that another stop cannot
+    // leave half a file at the recorded path. The name is the same each time,
+    // so the next attempt replaces such a half file.
+    const pendingPath = resolveSafeChildPath(
+      path.dirname(destination),
+      `.mytube-recovery-${crypto.createHash("sha256").update(destination).digest("hex").slice(0, 16)}`
+    );
+    copyFileSafeSync(source, MEDIA_ROOTS, pendingPath, MEDIA_ROOTS);
+    renameSafeSync(pendingPath, MEDIA_ROOTS, destination, MEDIA_ROOTS);
+    unlinkSafeSync(source, MEDIA_ROOTS);
   }
   logger.info(`Recovered an interrupted file move: ${source} to ${destination}`);
   return true;

@@ -336,18 +336,21 @@ describe("recoverInterruptedMoves", () => {
     killDuring("before the save", operations[1][1]());
     const recorded = path.join(testPaths.root, library.videos.member.videoPath);
 
-    // Two disks: the file has to be copied, and the process stops halfway.
-    const stopHalfway = (_from: unknown, to: unknown) => {
-      fs.outputFileSync(String(to), "mem");
-      throw new Error("stopped");
-    };
-    vi.spyOn(fs, "renameSync").mockImplementation((from) => {
-      throw Object.assign(new Error(`EXDEV: ${String(from)}`), { code: "EXDEV" });
+    // Every folder is a disk of its own, as a mounted video folder can be, so
+    // the file has to be copied. The process stops halfway through that.
+    const realRename = fs.renameSync.bind(fs);
+    vi.spyOn(fs, "renameSync").mockImplementation((from, to) => {
+      if (path.dirname(String(from)) !== path.dirname(String(to))) {
+        throw Object.assign(new Error("EXDEV"), { code: "EXDEV" });
+      }
+      realRename(from, to);
     });
-    vi.spyOn(fs, "moveSync").mockImplementation(stopHalfway);
-    vi.spyOn(fs, "copyFileSync").mockImplementation(stopHalfway);
+    const copy = vi.spyOn(fs, "copyFileSync").mockImplementation((_from, to) => {
+      fs.writeFileSync(String(to), "mem");
+      throw new Error("stopped");
+    });
     recoverInterruptedMoves();
-    vi.restoreAllMocks();
+    copy.mockRestore();
 
     expect(fs.existsSync(recorded)).toBe(false);
     expect(journals()).toHaveLength(1);
@@ -355,6 +358,7 @@ describe("recoverInterruptedMoves", () => {
     recoverInterruptedMoves();
     expectAllFilesReachable();
     expect(journals()).toEqual([]);
+    expect(fs.readdirSync(path.dirname(recorded)).filter((name) => /recovery|staging/.test(name))).toEqual([]);
   });
 
   it("recovers a move between names that only look alike", () => {
