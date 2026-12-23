@@ -3,6 +3,7 @@ import { IMAGES_DIR, SUBTITLES_DIR, VIDEOS_DIR } from "../../config/paths";
 import { logger } from "../../utils/logger";
 import {
     cleanupCollectionDirectories,
+    isVideoInCollectionFolder,
     moveAllFilesFromCollection,
     moveAllFilesToCollection,
     renameCollectionDirectories,
@@ -271,8 +272,15 @@ export function removeVideoFromCollection(
 
     const video = getVideoById(videoId);
     const allCollections = getCollections();
+    const collectionName = collection.name || collection.title;
 
-    if (video) {
+    // Files outside the collection's own folder were placed by something else,
+    // such as a subscription's own filename template, and stay where they are.
+    if (
+      video &&
+      collectionName &&
+      isVideoInCollectionFolder(video, collectionName, allCollections)
+    ) {
       const organizationMode = resolveAuthorOrganizationMode(getSettings());
 
       // Check if video is in any other collection

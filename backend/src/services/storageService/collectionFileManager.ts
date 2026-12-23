@@ -379,6 +379,27 @@ export function moveAllFilesToCollection(
 }
 
 /**
+ * Whether the video file sits directly in the collection's own folder, which is
+ * where moveAllFilesToCollection puts it. A file deeper down, such as
+ * `Show/Season 01/x.mp4` for a collection named "Show", was placed there by a
+ * filename template instead.
+ */
+export function isVideoInCollectionFolder(
+  video: Video,
+  collectionName: string,
+  allCollections: Collection[]
+): boolean {
+  const currentVideoPath = resolveCurrentVideoPath(video, allCollections);
+  const collectionDir = sanitizeCollectionName(collectionName);
+  return (
+    !!currentVideoPath &&
+    !!collectionDir &&
+    getRelativeDirWithinRoot(path.dirname(currentVideoPath), VIDEOS_DIR) ===
+      collectionDir
+  );
+}
+
+/**
  * Move all video files (video, thumbnail, subtitles) from a collection
  */
 export function moveAllFilesFromCollection(

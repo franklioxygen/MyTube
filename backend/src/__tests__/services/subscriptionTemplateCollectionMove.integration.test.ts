@@ -5,8 +5,9 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 // A playlist subscription can carry its own filename template while the global
 // naming setting is still legacy. Joining the playlist collection used to look
 // at the global setting alone, so the file was placed by the template and then
-// moved into videos/<collection>/. These tests run the real subscription check
-// and the real backfill through the real collection linking, on real files.
+// moved into videos/<collection>/. Deleting the collection likewise pulled it
+// out to the videos root. These tests run the real subscription check and the
+// real backfill through the real collection linking, on real files.
 
 const testPaths = vi.hoisted(() => {
   const fs = require("fs-extra") as typeof import("fs-extra");
@@ -77,6 +78,8 @@ vi.mock("../../services/storageService/collectionRepository", () => ({
     store.collection.videos.push(videoId);
     return store.collection;
   },
+  atomicUpdateCollection: (_id: string, update: any) => update(store.collection),
+  deleteCollection: () => true,
 }));
 
 // The storage facade is stubbed except for the collection linking under test.
@@ -152,6 +155,7 @@ vi.mock("../../utils/ytDlpUtils", () => ({
 
 import { TaskProcessor } from "../../services/continuousDownload/taskProcessor";
 import { downloadYouTubeVideo } from "../../services/downloadService";
+import { deleteCollectionWithFiles } from "../../services/storageService/collections";
 import { subscriptionService } from "../../services/subscriptionService";
 
 const VIDEO_URL = "https://www.youtube.com/watch?v=vid1";
@@ -320,4 +324,44 @@ describe("playlist subscription template under legacy global naming", () => {
       });
     }
   );
+
+  it.each([
+    ["elsewhere", COLLECTION_NAME],
+    // The season folder is then below the collection's folder, but joining a
+    // collection only ever puts files directly in it.
+    ["below a folder named like the collection", "My Playlist"],
+  ])(
+    "deleting the collection keeps template-placed files %s",
+    async (_where, collectionName) => {
+      store.collection.name = collectionName;
+      await runIncrementalCheck(makeSubscription(TEMPLATE));
+
+      expect(deleteCollectionWithFiles("col-1")).toBe(true);
+
+      expect(store.collection.videos).toEqual([]);
+      expect(listVideoFiles()).toEqual([
+        `${TEMPLATE_DIR}/${TEMPLATE_STEM}.jpg`,
+        `${TEMPLATE_DIR}/${TEMPLATE_STEM}.mp4`,
+      ]);
+      expect(store.videos.get("video-1")).toMatchObject({
+        videoPath: `/videos/${TEMPLATE_DIR}/${TEMPLATE_STEM}.mp4`,
+        thumbnailPath: `/videos/${TEMPLATE_DIR}/${TEMPLATE_STEM}.jpg`,
+      });
+    }
+  );
+
+  it("deleting the collection still moves files out of the collection folder", async () => {
+    await runIncrementalCheck(makeSubscription(null));
+
+    expect(deleteCollectionWithFiles("col-1")).toBe(true);
+
+    expect(store.collection.videos).toEqual([]);
+    expect(listVideoFiles()).toEqual([
+      `${LEGACY_STEM}.jpg`,
+      `${LEGACY_STEM}.mp4`,
+    ]);
+    expect(store.videos.get("video-1")).toMatchObject({
+      videoPath: `/videos/${LEGACY_STEM}.mp4`,
+    });
+  });
 });
