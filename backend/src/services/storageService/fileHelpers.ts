@@ -116,8 +116,11 @@ export function pathExists(targetPath: string): boolean {
   return pathExistsTrustedSync(safePath);
 }
 
-export function listDirectory(targetPath: string): string[] {
-  return readDirectoryEntries(targetPath);
+/** Whether two paths are one directory, as "Show" and "show" are on a case-insensitive disk. */
+export function isSameDirectory(firstPath: string, secondPath: string): boolean {
+  const first = statSafeSync(firstPath, ALLOWED_STORAGE_DIRS);
+  const second = statSafeSync(secondPath, ALLOWED_STORAGE_DIRS);
+  return first.ino !== 0 && first.ino === second.ino && first.dev === second.dev;
 }
 
 export function renamePath(sourcePath: string, destPath: string): void {
@@ -148,13 +151,6 @@ export function removeDirectoryIfEmpty(targetPath: string): boolean {
   }
   fs.removeSync(safePath);
   return true;
-}
-
-export function removeDirectoryRecursive(targetPath: string): void {
-  const safePath = validateSafePath(targetPath);
-  if (fs.pathExistsSync(safePath)) {
-    fs.removeSync(safePath);
-  }
 }
 
 export function removeEmptyDirectoryChain(

@@ -15,11 +15,10 @@ import {
   buildStoragePath,
   findImageFile,
   findVideoFile,
-  listDirectory,
+  isSameDirectory,
   moveFile,
   pathExists,
   removeDirectoryTreeIfEmpty,
-  removeDirectoryRecursive,
   renamePath,
 } from "./fileHelpers";
 import { getSettings } from "./settings";
@@ -364,11 +363,20 @@ export function moveAllFilesToCollection(
     return {};
   }
 
+  return moveManagedFamilyToDir(video, allCollections, sanitizedCollectionName);
+}
+
+/** Move all files of a video to one relative folder, under the roots the settings pick. */
+function moveManagedFamilyToDir(
+  video: Video,
+  allCollections: Collection[],
+  relativeDir: string
+): Partial<Video> {
   const settings = getSettings();
   return moveManagedFamilyToRelativeDirs(video, allCollections, {
-    videoRelativeDir: sanitizedCollectionName,
-    thumbnailRelativeDir: sanitizedCollectionName,
-    subtitleRelativeDir: sanitizedCollectionName,
+    videoRelativeDir: relativeDir,
+    thumbnailRelativeDir: relativeDir,
+    subtitleRelativeDir: relativeDir,
     thumbnailBaseDir: settings.moveThumbnailsToVideoFolder
       ? VIDEOS_DIR
       : IMAGES_DIR,
@@ -809,6 +817,71 @@ function moveManagedFamilyToRelativeDirs(
 }
 
 /**
+ * Whether the collection's folders can be renamed as a whole. They cannot when
+ * another folder already has the new name, or when they also hold files of
+ * `otherVideos`, whose stored paths a rename would break.
+ */
+export function canRenameCollectionDirectories(
+  oldName: string,
+  newName: string,
+  otherVideos: Video[]
+): boolean {
+  const oldDirName = sanitizeCollectionName(oldName);
+  const newDirName = sanitizeCollectionName(newName);
+  if (!oldDirName || !newDirName) {
+    return true; // renameCollectionDirectories rejects these
+  }
+
+  const takenDirs = [VIDEOS_DIR, IMAGES_DIR, IMAGES_SMALL_DIR, SUBTITLES_DIR]
+    .map((root) => ({
+      oldDir: buildStoragePath(root, oldDirName),
+      newDir: buildStoragePath(root, newDirName),
+    }))
+    .filter(({ oldDir, newDir }) => pathExists(oldDir) && pathExists(newDir));
+  if (takenDirs.length > 0) {
+    // One folder under both names: only the letter case changes.
+    return takenDirs.every(({ oldDir, newDir }) => isSameDirectory(oldDir, newDir));
+  }
+
+  return !otherVideos.some(
+    (video) =>
+      Object.keys(updateVideoPathsForCollectionRename(video, oldName, newName))
+        .length > 0
+  );
+}
+
+/**
+ * Move one video from the collection's old folder to the same place under the
+ * new one. A video stored elsewhere is left alone.
+ */
+export function moveVideoToRenamedCollection(
+  video: Video,
+  oldName: string,
+  newName: string,
+  allCollections: Collection[]
+): Partial<Video> {
+  const oldDirName = sanitizeCollectionName(oldName);
+  const currentVideoPath = resolveCurrentVideoPath(video, allCollections);
+  if (!currentVideoPath) {
+    return {};
+  }
+
+  const currentDir = getRelativeDirWithinRoot(
+    path.dirname(currentVideoPath),
+    VIDEOS_DIR
+  );
+  if (currentDir !== oldDirName && !currentDir.startsWith(`${oldDirName}/`)) {
+    return {};
+  }
+
+  return moveManagedFamilyToDir(
+    video,
+    allCollections,
+    `${sanitizeCollectionName(newName)}${currentDir.slice(oldDirName.length)}`
+  );
+}
+
+/**
  * Rename collection directories (video, image, subtitle)
  */
 export function renameCollectionDirectories(
@@ -995,54 +1068,22 @@ function processDirectoryRename(
   sanitizedOldName: string,
   sanitizedNewName: string
 ): boolean {
-  let success = true;
   const oldDir = buildStoragePath(baseDir, sanitizedOldName);
   const newDir = buildStoragePath(baseDir, sanitizedNewName);
 
   try {
+    // Fails, moving nothing, if another folder already has the new name.
     if (pathExists(oldDir)) {
-      if (pathExists(newDir)) {
-        // If target directory already exists, we fail for now or merge.
-        // Let's assume name collision check is done before.
-        // But if it exists, merging is safer than overwriting.
-        logger.warn(
-          `Target directory ${newDir} already exists. Merging content.`
-        );
-
-        // Move all files from old to new
-        // nosemgrep: javascript.pathtraversal.rule-non-literal-fs-filename
-        const files = listDirectory(oldDir);
-        files.forEach((file) => {
-          const oldFile = buildStoragePath(oldDir, file);
-          const newFile = buildStoragePath(newDir, file);
-          try {
-            moveFile(oldFile, newFile);
-          } catch (e) {
-            logger.error(`Error moving file ${oldFile} to ${newFile}: ${e}`);
-            success = false;
-          }
-        });
-        // Remove old directory (use recursive to handle non-empty dirs)
-        try {
-          removeDirectoryRecursive(oldDir);
-        } catch (e) {
-          logger.error(`Error removing old directory ${oldDir}: ${e}`);
-          success = false;
-        }
-      } else {
-        // Simple rename
-        renamePath(oldDir, newDir);
-      }
+      renamePath(oldDir, newDir);
     }
+    return true;
   } catch (e) {
     logger.error(
       `Error renaming directory from ${oldDir} to ${newDir}`,
       e instanceof Error ? e : new Error(String(e))
     );
-    success = false;
+    return false;
   }
-
-  return success;
 }
 
 function processSubtitleMoveFromCollection(

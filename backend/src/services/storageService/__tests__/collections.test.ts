@@ -459,6 +459,8 @@ describe('collectionsService', () => {
 
             vi.mocked(collectionRepo.getCollectionById).mockReturnValue(mockCollection as any);
             vi.mocked(collectionRepo.getCollectionByName).mockReturnValue(undefined); // Unique name check
+            vi.mocked(videosService.getArtifactOwners).mockReturnValue([]);
+            vi.mocked(collectionFileManager.canRenameCollectionDirectories).mockReturnValue(true);
             vi.mocked(collectionFileManager.renameCollectionDirectories).mockReturnValue(true);
             vi.mocked(collectionRepo.atomicUpdateCollection).mockImplementation((id, fn) => {
                  const updated = fn({ ...mockCollection } as any);
