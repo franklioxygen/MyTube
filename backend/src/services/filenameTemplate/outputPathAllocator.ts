@@ -131,7 +131,7 @@ function getReservationRoot(): string {
   return resolveSafeChildPath(DATA_DIR, RESERVATION_DIR);
 }
 
-function getOutputFamilyJournalRoot(): string {
+export function getOutputFamilyJournalRoot(): string {
   return resolveSafeChildPath(DATA_DIR, OUTPUT_FAMILY_JOURNAL_DIR);
 }
 
@@ -147,9 +147,13 @@ function writeOutputFamilyJournalSync(
   payload: Record<string, unknown>
 ): void {
   const journalRoot = getOutputFamilyJournalRoot();
+  const journalPath = outputFamilyJournalPath(allocationId);
+  // Written aside and renamed, so a stop halfway cannot damage the journal that
+  // startup recovery depends on.
+  const pendingPath = `${journalPath}.tmp`;
   ensureDirSafeSync(journalRoot, DATA_DIR);
   writeFileSafeSync(
-    outputFamilyJournalPath(allocationId),
+    pendingPath,
     journalRoot,
     JSON.stringify(
       {
@@ -163,6 +167,7 @@ function writeOutputFamilyJournalSync(
     ),
     { flag: "w" }
   );
+  renameSafeSync(pendingPath, journalRoot, journalPath, journalRoot);
 }
 
 function removeOutputFamilyJournalSync(allocationId: string): void {

@@ -355,7 +355,8 @@ export function moveSubtitlesFromCollection(
 export function moveAllFilesToCollection(
   video: Video,
   collectionName: string,
-  allCollections: Collection[]
+  allCollections: Collection[],
+  saveUpdates?: FamilyMoveOptions["saveUpdates"]
 ): Partial<Video> {
   const sanitizedCollectionName = sanitizeCollectionName(collectionName);
   if (!sanitizedCollectionName) {
@@ -363,7 +364,9 @@ export function moveAllFilesToCollection(
     return {};
   }
 
-  return moveManagedFamilyToDir(video, allCollections, sanitizedCollectionName);
+  return moveManagedFamilyToDir(video, allCollections, sanitizedCollectionName, {
+    saveUpdates,
+  });
 }
 
 /** Move all files of a video to one relative folder, under the roots the settings pick. */
@@ -419,7 +422,8 @@ export function moveAllFilesFromCollection(
   videoPathPrefix: string,
   imagePathPrefix: string,
   subtitlePathPrefix: string | undefined,
-  allCollections: Collection[]
+  allCollections: Collection[],
+  saveUpdates?: FamilyMoveOptions["saveUpdates"]
 ): Partial<Video> {
   void videoPathPrefix;
   void imagePathPrefix;
@@ -449,7 +453,7 @@ export function moveAllFilesFromCollection(
       : subtitleRelativeDir,
     thumbnailBaseDir: thumbnailsInVideoFolder ? VIDEOS_DIR : IMAGES_DIR,
     subtitleBaseDir: subtitlesInVideoFolder ? VIDEOS_DIR : SUBTITLES_DIR,
-  });
+  }, { saveUpdates });
 }
 
 /**

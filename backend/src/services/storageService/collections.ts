@@ -208,15 +208,10 @@ export function linkVideoToCollection(
           const updates = moveAllFilesToCollection(
             video,
             collectionName,
-            allCollections
+            allCollections,
+            (newPaths) => updateVideo(videoId, newPaths)
           );
-
-          if (Object.keys(updates).length === 0) {
-            return false;
-          }
-
-          updateVideo(videoId, updates);
-          return true;
+          return Object.keys(updates).length > 0;
         });
       }
     }
@@ -347,15 +342,10 @@ export function removeVideoFromCollection(
           videoPathPrefix,
           imagePathPrefix,
           subtitlePathPrefix,
-          allCollections
+          allCollections,
+          (newPaths) => updateVideo(videoId, newPaths)
         );
-
-        if (Object.keys(updates).length === 0) {
-          return false;
-        }
-
-        updateVideo(videoId, updates);
-        return true;
+        return Object.keys(updates).length > 0;
       });
     }
   }

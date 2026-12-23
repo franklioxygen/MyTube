@@ -22,6 +22,12 @@ vi.mock('../../utils/logger', () => ({
   }
 }));
 
+/** Like the real movers, saves the new paths through its last argument. */
+const saveAndReturn = (updates: Record<string, unknown>) => (...args: any[]) => {
+    args[args.length - 1](updates);
+    return updates;
+};
+
 describe('collectionsService', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -59,7 +65,7 @@ describe('collectionsService', () => {
 
              vi.mocked(videosService.getVideoById).mockReturnValue(mockVideo as any);
              vi.mocked(collectionRepo.getCollections).mockReturnValue([mockCollection as any]);
-             vi.mocked(collectionFileManager.moveAllFilesToCollection).mockReturnValue({ videoPath: '/new/path' });
+             vi.mocked(collectionFileManager.moveAllFilesToCollection).mockImplementation(saveAndReturn({ videoPath: '/new/path' }));
 
              const result = collectionsService.addVideoToCollection('col1', 'vid1');
 
@@ -176,9 +182,9 @@ describe('collectionsService', () => {
              vi.mocked(collectionRepo.appendVideoToCollection).mockReturnValue(targetCollection as any);
              vi.mocked(videosService.getVideoById).mockReturnValue({ id: 'vid1' } as any);
              vi.mocked(collectionRepo.getCollections).mockReturnValue([targetCollection as any]);
-             vi.mocked(collectionFileManager.moveAllFilesToCollection).mockReturnValue({
-                 videoPath: '/videos/Playlist/video.mp4',
-             });
+             vi.mocked(collectionFileManager.moveAllFilesToCollection).mockImplementation(
+                 saveAndReturn({ videoPath: '/videos/Playlist/video.mp4' })
+             );
 
              collectionsService.linkVideoToCollection('col2', 'vid1', { moveFiles: true });
 
@@ -260,7 +266,8 @@ describe('collectionsService', () => {
                  '/videos',
                  '/images',
                  undefined,
-                 expect.any(Array)
+                 expect.any(Array),
+                 expect.any(Function)
              );
         });
 
@@ -291,7 +298,8 @@ describe('collectionsService', () => {
                  '/videos/Author A',
                  '/images/Author A',
                  '/subtitles/Author A',
-                 expect.any(Array)
+                 expect.any(Array),
+                 expect.any(Function)
              );
         });
 
@@ -328,7 +336,8 @@ describe('collectionsService', () => {
                  '/videos/Author A',
                  '/images/Author A',
                  '/subtitles/Author A',
-                 expect.any(Array)
+                 expect.any(Array),
+                 expect.any(Function)
              );
              const [, targetVideoDir] = vi.mocked(
                  collectionFileManager.moveAllFilesFromCollection
