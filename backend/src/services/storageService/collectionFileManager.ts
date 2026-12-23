@@ -370,7 +370,8 @@ export function moveAllFilesToCollection(
 function moveManagedFamilyToDir(
   video: Video,
   allCollections: Collection[],
-  relativeDir: string
+  relativeDir: string,
+  options?: FamilyMoveOptions
 ): Partial<Video> {
   const settings = getSettings();
   return moveManagedFamilyToRelativeDirs(video, allCollections, {
@@ -383,7 +384,7 @@ function moveManagedFamilyToDir(
     subtitleBaseDir: settings.moveSubtitlesToVideoFolder
       ? VIDEOS_DIR
       : SUBTITLES_DIR,
-  });
+  }, options);
 }
 
 /**
@@ -520,6 +521,13 @@ type RelativeFamilyTarget = {
   subtitleBaseDir: string;
 };
 
+type FamilyMoveOptions = {
+  /** Thumbnails and subtitles this rejects stay where they are. */
+  isMovable?: (absolutePath: string) => boolean;
+  /** Saves the new paths; if it throws, the files are moved back. */
+  saveUpdates?: (updates: Partial<Video>) => void;
+};
+
 function toPosixPath(value: string): string {
   return value.replace(/\\/g, "/");
 }
@@ -627,7 +635,8 @@ function webPrefixForManagedRoot(rootDir: string): "/videos" | "/images" | "/sub
 function moveManagedFamilyToRelativeDirs(
   video: Video,
   allCollections: Collection[],
-  target: RelativeFamilyTarget
+  target: RelativeFamilyTarget,
+  { isMovable = () => true, saveUpdates }: FamilyMoveOptions = {}
 ): Partial<Video> {
   if (!video.videoFilename) {
     return {};
@@ -644,7 +653,11 @@ function moveManagedFamilyToRelativeDirs(
     target.videoRelativeDir,
     `${videoStem}${videoExt}`
   );
-  const thumbnailSource = resolveThumbnailSource(video, allCollections);
+  const foundThumbnail = resolveThumbnailSource(video, allCollections);
+  const thumbnailSource =
+    foundThumbnail && isMovable(foundThumbnail.absolutePath)
+      ? foundThumbnail
+      : null;
   const thumbnailExt =
     thumbnailSource
       ? path.extname(thumbnailSource.filename) || ".jpg"
@@ -657,7 +670,9 @@ function moveManagedFamilyToRelativeDirs(
     target.subtitleRelativeDir,
     videoStem
   );
-  const subtitleSources = resolveSubtitleSources(video);
+  const subtitleSources = resolveSubtitleSources(video).filter((subtitle) =>
+    isMovable(subtitle.absolutePath)
+  );
 
   const reservation = allocateOutputFamilySync({
     videoRelativePath: preferredVideoRelative,
@@ -800,14 +815,22 @@ function moveManagedFamilyToRelativeDirs(
       return {};
     }
 
-    moveOutputFamilyWithJournalSync(moves);
+    moveOutputFamilyWithJournalSync(
+      moves,
+      saveUpdates && (() => saveUpdates(updates))
+    );
 
     if (
       oldThumbnailWebPath &&
       newThumbnailWebPath &&
       oldThumbnailWebPath !== newThumbnailWebPath
     ) {
-      moveSmallThumbnailMirrorSync(oldThumbnailWebPath, newThumbnailWebPath);
+      // The files have moved by now, so the caller must still get the new paths.
+      try {
+        moveSmallThumbnailMirrorSync(oldThumbnailWebPath, newThumbnailWebPath);
+      } catch (error) {
+        logger.warn("Failed to move small thumbnail mirror:", error);
+      }
     }
 
     return updates;
@@ -843,26 +866,42 @@ export function canRenameCollectionDirectories(
     return takenDirs.every(({ oldDir, newDir }) => isSameDirectory(oldDir, newDir));
   }
 
-  return !otherVideos.some(
-    (video) =>
-      Object.keys(updateVideoPathsForCollectionRename(video, oldName, newName))
-        .length > 0
+  // Ignore letter case: "Old" and "old" are one folder on some disks.
+  const oldPrefixes = ["/videos", "/images", "/subtitles"].map((root) =>
+    `${root}/${oldDirName}/`.toLowerCase()
+  );
+  return !otherVideos.some((video) =>
+    [
+      video.videoPath,
+      video.thumbnailPath,
+      ...(video.subtitles ?? []).map((subtitle) => subtitle.path),
+    ].some((webPath) =>
+      oldPrefixes.some((prefix) => webPath?.toLowerCase().startsWith(prefix))
+    )
   );
 }
 
 /**
  * Move one video from the collection's old folder to the same place under the
- * new one. A video stored elsewhere is left alone.
+ * new one. Files stored elsewhere, or that another video also uses, stay put.
  */
 export function moveVideoToRenamedCollection(
   video: Video,
   oldName: string,
   newName: string,
-  allCollections: Collection[]
+  allCollections: Collection[],
+  isUsedByOther: (absolutePath: string, videoId: string) => boolean,
+  saveUpdates: (updates: Partial<Video>) => void
 ): Partial<Video> {
   const oldDirName = sanitizeCollectionName(oldName);
   const currentVideoPath = resolveCurrentVideoPath(video, allCollections);
-  if (!currentVideoPath) {
+  const isMovable = (absolutePath: string): boolean =>
+    [VIDEOS_DIR, IMAGES_DIR, SUBTITLES_DIR].some((root) =>
+      `${getRelativeDirWithinRoot(path.dirname(absolutePath), root)}/`.startsWith(
+        `${oldDirName}/`
+      )
+    ) && !isUsedByOther(absolutePath, video.id);
+  if (!currentVideoPath || !isMovable(currentVideoPath)) {
     return {};
   }
 
@@ -870,14 +909,11 @@ export function moveVideoToRenamedCollection(
     path.dirname(currentVideoPath),
     VIDEOS_DIR
   );
-  if (currentDir !== oldDirName && !currentDir.startsWith(`${oldDirName}/`)) {
-    return {};
-  }
-
   return moveManagedFamilyToDir(
     video,
     allCollections,
-    `${sanitizeCollectionName(newName)}${currentDir.slice(oldDirName.length)}`
+    `${sanitizeCollectionName(newName)}${currentDir.slice(oldDirName.length)}`,
+    { isMovable, saveUpdates }
   );
 }
 

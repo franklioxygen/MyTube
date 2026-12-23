@@ -336,7 +336,8 @@ describe("collectionFileManager", () => {
           to: "/safe/subtitles/Bundle/video.en.vtt",
           kind: "subtitle",
         }),
-      ])
+      ]),
+      undefined
     );
   });
 

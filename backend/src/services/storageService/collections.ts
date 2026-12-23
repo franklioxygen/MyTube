@@ -24,7 +24,7 @@ import {
     getCollectionsStrict as getCollectionsStrictRepo,
     saveCollection as saveCollectionRepo,
 } from "./collectionRepository";
-import { Collection } from "./types";
+import { Collection, Video } from "./types";
 import { buildStoragePath } from "./fileHelpers";
 import { validateCollectionName } from "./authorCollectionUtils";
 import { deleteVideo, getArtifactOwners, getVideoById, updateVideo } from "./videos";
@@ -32,6 +32,7 @@ import { getSettings } from "./settings";
 import { resolveAuthorOrganizationMode } from "../../types/settings";
 import { isLegacyFilenameNaming } from "../filenameTemplate/config";
 import { relocateMediaServerArtifactsAroundMove } from "../mediaServerExport/artifactRelocation";
+import { createSharedArtifactGuard } from "./artifactReferences";
 
 type CollectionLinkOptions = {
   moveFiles?: boolean;
@@ -422,15 +423,17 @@ export function deleteCollectionAndVideos(collectionId: string): boolean {
 
 /**
  * Rename by moving only the collection's own videos, for a folder that cannot
- * be renamed as a whole. Each video's record is updated with its move, so a
+ * be renamed as a whole. Each video's record is saved as part of its move, so a
  * failure part way leaves every video playable and the rename can be retried.
  */
 function moveMembersToRenamedCollection(
   collection: Collection,
   oldName: string,
-  newName: string
+  newName: string,
+  libraryVideos: Video[]
 ): boolean {
   const allCollections = getCollections();
+  const isUsedByOther = createSharedArtifactGuard(libraryVideos);
   try {
     for (const videoId of collection.videos) {
       const video = getVideoById(videoId);
@@ -440,13 +443,11 @@ function moveMembersToRenamedCollection(
           video,
           oldName,
           newName,
-          allCollections
+          allCollections,
+          isUsedByOther,
+          (newPaths) => updateVideo(videoId, newPaths)
         );
-        if (Object.keys(updates).length === 0) {
-          return false;
-        }
-        updateVideo(videoId, updates);
-        return true;
+        return Object.keys(updates).length > 0;
       });
     }
   } catch (error) {
@@ -477,14 +478,15 @@ export function renameCollection(id: string, newName: string): Collection | null
 
   // 1. Rename directories
   const memberIds = new Set(collection.videos);
+  const libraryVideos = getArtifactOwners();
   const renamesWholeFolder = canRenameCollectionDirectories(
     oldName,
     newName,
-    getArtifactOwners().filter((video) => !memberIds.has(video.id))
+    libraryVideos.filter((video) => !memberIds.has(video.id))
   );
   const dirRenameSuccess = renamesWholeFolder
     ? renameCollectionDirectories(oldName, newName)
-    : moveMembersToRenamedCollection(collection, oldName, newName);
+    : moveMembersToRenamedCollection(collection, oldName, newName, libraryVideos);
   if (!dirRenameSuccess) {
     logger.error(`Failed to rename collection directories from "${oldName}" to "${newName}"`);
     throw new Error(`Failed to rename collection directories. Please check logs for details.`);

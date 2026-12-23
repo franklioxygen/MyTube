@@ -45,6 +45,7 @@ vi.mock("../../../services/storageService/settings", () => ({
 const store = vi.hoisted(() => ({
   videos: new Map<string, any>(),
   collection: { id: "col-1", name: "", title: "", videos: [] as string[] },
+  failUpdateOf: null as string | null,
 }));
 
 vi.mock("../../../services/storageService/videos", () => ({
@@ -52,6 +53,9 @@ vi.mock("../../../services/storageService/videos", () => ({
   getArtifactOwners: () => Array.from(store.videos.values()),
   getVideoById: (id: string) => store.videos.get(id),
   updateVideo: (id: string, updates: Record<string, unknown>) => {
+    if (id === store.failUpdateOf) {
+      throw new Error("database is locked");
+    }
     store.videos.set(id, { ...store.videos.get(id), ...updates });
     return store.videos.get(id);
   },
@@ -63,6 +67,15 @@ vi.mock("../../../services/storageService/collectionRepository", () => ({
   getCollectionById: () => store.collection,
   getCollectionByName: () => undefined,
   atomicUpdateCollection: (_id: string, update: any) => update(store.collection),
+}));
+
+const smallThumbnailMove = vi.hoisted(() => vi.fn());
+
+vi.mock("../../../services/thumbnailMirrorService", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../../../services/thumbnailMirrorService")
+  >()),
+  moveSmallThumbnailMirrorSync: smallThumbnailMove,
 }));
 
 const failingMove = vi.hoisted(() => ({ source: null as string | null }));
@@ -77,12 +90,12 @@ vi.mock(
     return {
       ...actual,
       moveOutputFamilyWithJournalSync: (
-        moves: Parameters<typeof actual.moveOutputFamilyWithJournalSync>[0]
+        ...args: Parameters<typeof actual.moveOutputFamilyWithJournalSync>
       ) => {
-        if (failingMove.source && moves[0].from.endsWith(failingMove.source)) {
+        if (failingMove.source && args[0][0].from.endsWith(failingMove.source)) {
           throw new Error("disk error");
         }
-        return actual.moveOutputFamilyWithJournalSync(moves);
+        return actual.moveOutputFamilyWithJournalSync(...args);
       },
     };
   }
@@ -142,6 +155,8 @@ describe("renameCollection on real files", () => {
     }
     store.videos.clear();
     failingMove.source = null;
+    store.failUpdateOf = null;
+    smallThumbnailMove.mockReset();
     setOutputPathAllocatorVideoProviderForTests(() =>
       Array.from(store.videos.values())
     );
@@ -224,6 +239,84 @@ describe("renameCollection on real files", () => {
     expect(renameCollection("col-1", "New")?.name).toBe("New");
     expectAllFilesReachable();
     expect(store.videos.get("second").videoPath).toBe("/videos/New/second.mp4");
+  });
+
+  it("moves a video back when its record cannot be saved, and finishes on retry", () => {
+    addVideo("member", "Old");
+    addVideo("resident", "New");
+    startCollection("Old", ["member"]);
+
+    store.failUpdateOf = "member";
+    expect(() => renameCollection("col-1", "New")).toThrow(/Failed to rename/);
+    expectAllFilesReachable();
+
+    store.failUpdateOf = null;
+    expect(renameCollection("col-1", "New")?.name).toBe("New");
+    expectAllFilesReachable();
+    expect(store.videos.get("member").videoPath).toBe("/videos/New/member.mp4");
+  });
+
+  it("saves the new paths even when the small thumbnail cannot be moved", () => {
+    addVideo("member", "Old");
+    addVideo("resident", "New");
+    startCollection("Old", ["member"]);
+    smallThumbnailMove.mockImplementation(() => {
+      throw new Error("EACCES");
+    });
+
+    expect(renameCollection("col-1", "New")?.name).toBe("New");
+
+    expectAllFilesReachable();
+    expect(store.videos.get("member").videoPath).toBe("/videos/New/member.mp4");
+  });
+
+  it.each([
+    ["outside the old folder", "/images/shared.jpg"],
+    ["in the old folder", "/images/Old/shared.jpg"],
+  ])("leaves a thumbnail %s in place when several videos use it", (_where, shared) => {
+    fs.outputFileSync(path.join(testPaths.root, shared), "shared");
+    for (const [id, dir] of [["member", "Old"], ["second", "Old"], ["outsider", "Else"]]) {
+      addVideo(id, dir);
+      Object.assign(store.videos.get(id), {
+        thumbnailPath: shared,
+        thumbnailFilename: "shared.jpg",
+      });
+    }
+    addVideo("resident", "New");
+    startCollection("Old", ["member", "second"]);
+
+    expect(renameCollection("col-1", "New")?.name).toBe("New");
+
+    expect(store.videos.get("member").videoPath).toBe("/videos/New/member.mp4");
+    for (const id of ["member", "second", "outsider"]) {
+      expect(store.videos.get(id).thumbnailPath).toBe(shared);
+    }
+    expect(fs.existsSync(path.join(testPaths.root, shared))).toBe(true);
+  });
+
+  it("does not take another video's file for a member whose own file is missing", () => {
+    addVideo("ghost", "Old/Season 01", "episode");
+    fs.removeSync(path.join(testPaths.videos, "Old/Season 01/episode.mp4"));
+    addVideo("outsider", "Old", "episode");
+    startCollection("Old", ["ghost"]);
+
+    expect(renameCollection("col-1", "New")?.name).toBe("New");
+
+    store.videos.delete("ghost");
+    expectAllFilesReachable();
+    expect(store.videos.get("outsider").videoPath).toBe("/videos/Old/episode.mp4");
+  });
+
+  it("leaves videos of a collection whose name differs only in letter case", () => {
+    // On a case-insensitive disk both collections use one folder.
+    addVideo("outsider", "Old");
+    addVideo("member", "old");
+    startCollection("old", ["member"]);
+
+    expect(renameCollection("col-1", "New")?.name).toBe("New");
+
+    expectAllFilesReachable();
+    expect(store.videos.get("member").videoPath).toBe("/videos/New/member.mp4");
   });
 
   it("keeps the files when only the letter case changes", () => {
