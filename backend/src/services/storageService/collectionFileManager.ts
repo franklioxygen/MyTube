@@ -841,13 +841,14 @@ function moveManagedFamilyToRelativeDirs(
 
 /**
  * Whether the collection's folders can be renamed as a whole. They cannot when
- * another folder already has the new name, or when they also hold files of
- * `otherVideos`, whose stored paths a rename would break.
+ * another folder already has the new name, or when they also hold files whose
+ * stored paths updateVideoPathsForCollectionRename would not fix afterwards.
  */
 export function canRenameCollectionDirectories(
   oldName: string,
   newName: string,
-  otherVideos: Video[]
+  libraryVideos: Video[],
+  memberIds: Set<string>
 ): boolean {
   const oldDirName = sanitizeCollectionName(oldName);
   const newDirName = sanitizeCollectionName(newName);
@@ -866,17 +867,22 @@ export function canRenameCollectionDirectories(
     return takenDirs.every(({ oldDir, newDir }) => isSameDirectory(oldDir, newDir));
   }
 
-  // Ignore letter case: "Old" and "old" are one folder on some disks.
-  const oldPrefixes = ["/videos", "/images", "/subtitles"].map((root) =>
-    `${root}/${oldDirName}/`.toLowerCase()
+  const oldPrefixes = ["/videos", "/images", "/subtitles"].map(
+    (root) => `${root}/${oldDirName}/`
   );
-  return !otherVideos.some((video) =>
+  return !libraryVideos.some((video) =>
     [
       video.videoPath,
       video.thumbnailPath,
       ...(video.subtitles ?? []).map((subtitle) => subtitle.path),
     ].some((webPath) =>
-      oldPrefixes.some((prefix) => webPath?.toLowerCase().startsWith(prefix))
+      oldPrefixes.some(
+        (prefix) =>
+          // Ignore letter case: "Old" and "old" are one folder on some disks.
+          webPath?.toLowerCase().startsWith(prefix.toLowerCase()) &&
+          // Members get new paths, but only from this exact spelling.
+          !(memberIds.has(video.id) && webPath.startsWith(prefix))
+      )
     )
   );
 }
@@ -896,11 +902,20 @@ export function moveVideoToRenamedCollection(
   const oldDirName = sanitizeCollectionName(oldName);
   const currentVideoPath = resolveCurrentVideoPath(video, allCollections);
   const isMovable = (absolutePath: string): boolean =>
-    [VIDEOS_DIR, IMAGES_DIR, SUBTITLES_DIR].some((root) =>
-      `${getRelativeDirWithinRoot(path.dirname(absolutePath), root)}/`.startsWith(
-        `${oldDirName}/`
-      )
-    ) && !isUsedByOther(absolutePath, video.id);
+    [VIDEOS_DIR, IMAGES_DIR, SUBTITLES_DIR].some((root) => {
+      const relativeDir = getRelativeDirWithinRoot(path.dirname(absolutePath), root);
+      const topDirName = relativeDir.split("/")[0];
+      if (topDirName === oldDirName) {
+        return true;
+      }
+      // On a case-insensitive disk, "old" can be the same folder as "Old".
+      const oldDir = buildStoragePath(root, oldDirName);
+      return (
+        topDirName.toLowerCase() === oldDirName.toLowerCase() &&
+        pathExists(oldDir) &&
+        isSameDirectory(buildStoragePath(root, topDirName), oldDir)
+      );
+    }) && !isUsedByOther(absolutePath, video.id);
   if (!currentVideoPath || !isMovable(currentVideoPath)) {
     return {};
   }
@@ -912,7 +927,7 @@ export function moveVideoToRenamedCollection(
   return moveManagedFamilyToDir(
     video,
     allCollections,
-    `${sanitizeCollectionName(newName)}${currentDir.slice(oldDirName.length)}`,
+    [sanitizeCollectionName(newName), ...currentDir.split("/").slice(1)].join("/"),
     { isMovable, saveUpdates }
   );
 }

@@ -256,6 +256,21 @@ describe("renameCollection on real files", () => {
     expect(store.videos.get("member").videoPath).toBe("/videos/New/member.mp4");
   });
 
+  it("finishes a whole-folder rename on retry when a record could not be saved", () => {
+    addVideo("first", "Old");
+    addVideo("second", "Old");
+    startCollection("Old", ["first", "second"]);
+
+    store.failUpdateOf = "second";
+    expect(() => renameCollection("col-1", "New")).toThrow("database is locked");
+    expect(store.collection.name).toBe("Old");
+
+    store.failUpdateOf = null;
+    expect(renameCollection("col-1", "New")?.name).toBe("New");
+    expectAllFilesReachable();
+    expect(store.videos.get("second").videoPath).toBe("/videos/New/second.mp4");
+  });
+
   it("saves the new paths even when the small thumbnail cannot be moved", () => {
     addVideo("member", "Old");
     addVideo("resident", "New");
@@ -318,6 +333,27 @@ describe("renameCollection on real files", () => {
     expectAllFilesReachable();
     expect(store.videos.get("member").videoPath).toBe("/videos/New/member.mp4");
   });
+
+  it.each([
+    ["is shared", ["member"]],
+    ["is the collection's alone", ["member", "neighbour"]],
+  ])(
+    "moves a member stored under another letter case when the folder %s",
+    (_case, members) => {
+      addVideo("neighbour", "Old");
+      const isOneFolder = fs.existsSync(path.join(testPaths.videos, "old"));
+      addVideo("member", "old");
+      startCollection("Old", members);
+
+      expect(renameCollection("col-1", "New")?.name).toBe("New");
+
+      expectAllFilesReachable();
+      // On a case-sensitive disk "old" is some other folder, so it stays.
+      expect(store.videos.get("member").videoPath).toBe(
+        isOneFolder ? "/videos/New/member.mp4" : "/videos/old/member.mp4"
+      );
+    }
+  );
 
   it("keeps the files when only the letter case changes", () => {
     // On a case-insensitive disk both names are the same folder.

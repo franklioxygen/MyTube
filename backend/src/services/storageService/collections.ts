@@ -477,12 +477,12 @@ export function renameCollection(id: string, newName: string): Collection | null
   }
 
   // 1. Rename directories
-  const memberIds = new Set(collection.videos);
   const libraryVideos = getArtifactOwners();
   const renamesWholeFolder = canRenameCollectionDirectories(
     oldName,
     newName,
-    libraryVideos.filter((video) => !memberIds.has(video.id))
+    libraryVideos,
+    new Set(collection.videos)
   );
   const dirRenameSuccess = renamesWholeFolder
     ? renameCollectionDirectories(oldName, newName)
@@ -492,16 +492,9 @@ export function renameCollection(id: string, newName: string): Collection | null
     throw new Error(`Failed to rename collection directories. Please check logs for details.`);
   }
 
-  // 2. Update collection name in DB
-  const updatedCollection = atomicUpdateCollection(id, (c) => {
-    c.name = newName;
-    c.title = newName;
-    return c;
-  });
-
-  // 3. Update video paths (videos moved one by one already have theirs)
-  if (renamesWholeFolder && updatedCollection && updatedCollection.videos.length > 0) {
-    updatedCollection.videos.forEach(videoId => {
+  // 2. Update video paths (videos moved one by one already have theirs)
+  if (renamesWholeFolder) {
+    collection.videos.forEach(videoId => {
       const video = getVideoById(videoId);
       if (video) {
         const updates = updateVideoPathsForCollectionRename(video, oldName, newName);
@@ -512,5 +505,11 @@ export function renameCollection(id: string, newName: string): Collection | null
     });
   }
 
-  return updatedCollection;
+  // 3. Update collection name in DB. Last, so that a failure above keeps the old
+  // name and the rename can be retried.
+  return atomicUpdateCollection(id, (c) => {
+    c.name = newName;
+    c.title = newName;
+    return c;
+  });
 }
