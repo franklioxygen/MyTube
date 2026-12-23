@@ -1,10 +1,14 @@
 import path from "path";
 import { IMAGES_DIR, SUBTITLES_DIR, VIDEOS_DIR } from "../../config/paths";
+import { db } from "../../db";
 import { logger } from "../../utils/logger";
 import {
+    canRenameCollectionDirectories,
     cleanupCollectionDirectories,
+    isVideoInCollectionFolder,
     moveAllFilesFromCollection,
     moveAllFilesToCollection,
+    moveVideoToRenamedCollection,
     renameCollectionDirectories,
     updateVideoPathsForCollectionRename,
 } from "./collectionFileManager";
@@ -21,14 +25,15 @@ import {
     getCollectionsStrict as getCollectionsStrictRepo,
     saveCollection as saveCollectionRepo,
 } from "./collectionRepository";
-import { Collection } from "./types";
+import { Collection, Video } from "./types";
 import { buildStoragePath } from "./fileHelpers";
 import { validateCollectionName } from "./authorCollectionUtils";
-import { deleteVideo, getVideoById, updateVideo } from "./videos";
+import { deleteVideo, getArtifactOwners, getVideoById, updateVideo } from "./videos";
 import { getSettings } from "./settings";
 import { resolveAuthorOrganizationMode } from "../../types/settings";
 import { isLegacyFilenameNaming } from "../filenameTemplate/config";
 import { relocateMediaServerArtifactsAroundMove } from "../mediaServerExport/artifactRelocation";
+import { createSharedArtifactGuard } from "./artifactReferences";
 
 type CollectionLinkOptions = {
   moveFiles?: boolean;
@@ -204,15 +209,10 @@ export function linkVideoToCollection(
           const updates = moveAllFilesToCollection(
             video,
             collectionName,
-            allCollections
+            allCollections,
+            (newPaths) => updateVideo(videoId, newPaths)
           );
-
-          if (Object.keys(updates).length === 0) {
-            return false;
-          }
-
-          updateVideo(videoId, updates);
-          return true;
+          return Object.keys(updates).length > 0;
         });
       }
     }
@@ -271,8 +271,15 @@ export function removeVideoFromCollection(
 
     const video = getVideoById(videoId);
     const allCollections = getCollections();
+    const collectionName = collection.name || collection.title;
 
-    if (video) {
+    // Files outside the collection's own folder were placed by something else,
+    // such as a subscription's own filename template, and stay where they are.
+    if (
+      video &&
+      collectionName &&
+      isVideoInCollectionFolder(video, collectionName, allCollections)
+    ) {
       const organizationMode = resolveAuthorOrganizationMode(getSettings());
 
       // Check if video is in any other collection
@@ -336,15 +343,10 @@ export function removeVideoFromCollection(
           videoPathPrefix,
           imagePathPrefix,
           subtitlePathPrefix,
-          allCollections
+          allCollections,
+          (newPaths) => updateVideo(videoId, newPaths)
         );
-
-        if (Object.keys(updates).length === 0) {
-          return false;
-        }
-
-        updateVideo(videoId, updates);
-        return true;
+        return Object.keys(updates).length > 0;
       });
     }
   }
@@ -410,6 +412,47 @@ export function deleteCollectionAndVideos(collectionId: string): boolean {
   return deleteCollection(collectionId);
 }
 
+/**
+ * Rename by moving only the collection's own videos, for a folder that cannot
+ * be renamed as a whole. Each video's record is saved as part of its move, so a
+ * failure part way leaves every video playable and the rename can be retried.
+ */
+function moveMembersToRenamedCollection(
+  collection: Collection,
+  oldName: string,
+  newName: string,
+  libraryVideos: Video[]
+): boolean {
+  const allCollections = getCollections();
+  const isUsedByOther = createSharedArtifactGuard(libraryVideos);
+  try {
+    for (const videoId of collection.videos) {
+      const video = getVideoById(videoId);
+      if (!video) continue;
+      relocateMediaServerArtifactsAroundMove(video, () => {
+        const updates = moveVideoToRenamedCollection(
+          video,
+          oldName,
+          newName,
+          allCollections,
+          isUsedByOther,
+          (newPaths) => updateVideo(videoId, newPaths)
+        );
+        return Object.keys(updates).length > 0;
+      });
+    }
+  } catch (error) {
+    logger.error(
+      "Error moving videos to the renamed collection folder",
+      error instanceof Error ? error : new Error(String(error))
+    );
+    return false;
+  }
+
+  cleanupCollectionDirectories(oldName);
+  return true;
+}
+
 export function renameCollection(id: string, newName: string): Collection | null {
   const collection = getCollectionById(id);
   if (!collection) return null;
@@ -425,31 +468,48 @@ export function renameCollection(id: string, newName: string): Collection | null
   }
 
   // 1. Rename directories
-  const dirRenameSuccess = renameCollectionDirectories(oldName, newName);
-  if (!dirRenameSuccess) {
+  const libraryVideos = getArtifactOwners();
+  const renamesWholeFolder = canRenameCollectionDirectories(
+    oldName,
+    newName,
+    libraryVideos,
+    new Set(collection.videos)
+  );
+  let updatedCollection: Collection | null = null;
+  const saveName = (): void => {
+    updatedCollection = atomicUpdateCollection(id, (c) => {
+      c.name = newName;
+      c.title = newName;
+      return c;
+    });
+  };
+
+  const renamed = renamesWholeFolder
+    ? renameCollectionDirectories(oldName, newName, () => {
+        // 2. Save all paths and the name together, so that a failure leaves the
+        // library matching the folders, which then go back.
+        db.transaction(() => {
+          for (const videoId of collection.videos) {
+            const video = getVideoById(videoId);
+            if (!video) continue;
+            const updates = updateVideoPathsForCollectionRename(video, oldName, newName);
+            if (Object.keys(updates).length > 0) {
+              updateVideo(videoId, updates);
+            }
+          }
+          saveName();
+        });
+      })
+    : moveMembersToRenamedCollection(collection, oldName, newName, libraryVideos);
+  if (!renamed) {
     logger.error(`Failed to rename collection directories from "${oldName}" to "${newName}"`);
     throw new Error(`Failed to rename collection directories. Please check logs for details.`);
   }
 
-  // 2. Update collection name in DB
-  const updatedCollection = atomicUpdateCollection(id, (c) => {
-    c.name = newName;
-    c.title = newName;
-    return c;
-  });
-
-  // 3. Update video paths
-  if (updatedCollection && updatedCollection.videos.length > 0) {
-    updatedCollection.videos.forEach(videoId => {
-      const video = getVideoById(videoId);
-      if (video) {
-        const updates = updateVideoPathsForCollectionRename(video, oldName, newName);
-        if (Object.keys(updates).length > 0) {
-          updateVideo(videoId, updates);
-        }
-      }
-    });
+  // Videos moved one by one already have their new paths. The name comes last,
+  // so that a rename that stopped on the way can be retried.
+  if (!renamesWholeFolder) {
+    saveName();
   }
-
   return updatedCollection;
 }

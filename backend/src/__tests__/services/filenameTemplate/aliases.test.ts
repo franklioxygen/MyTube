@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { computeAliases } from "../../../services/filenameTemplate/aliases";
+import {
+  computeAliases,
+  parseStaticSeasonIndex,
+} from "../../../services/filenameTemplate/aliases";
 import { FilenameTemplateContext } from "../../../services/filenameTemplate/types";
 
 function makeCtx(overrides: Partial<FilenameTemplateContext> = {}): FilenameTemplateContext {
@@ -70,5 +73,17 @@ describe("computeAliases", () => {
     const aliases = computeAliases(makeCtx({ mediaPlaylistIndex: undefined }));
     expect(aliases.season_episode_index_from_date).toBe("s2026e043000");
     expect(aliases.static_season__episode_by_index).toBe("Season 1/s01e00");
+  });
+});
+
+describe("parseStaticSeasonIndex", () => {
+  it.each([
+    ["/videos/Channel/Season 1/s01e11 - V.mp4", 11],
+    // path.relative() output as stored by a native Windows install.
+    ["/videos/Channel\\Season 1\\s01e11 - V.mp4", 11],
+    ["/videos/Channel/Season 1/s01e20240621 - V.mp4", 0],
+    ["/videos/Channel\\Season 1\\s01e20240621 - V.mp4", 0],
+  ])("reads %s as %i", (videoPath, expected) => {
+    expect(parseStaticSeasonIndex(videoPath)).toBe(expected);
   });
 });

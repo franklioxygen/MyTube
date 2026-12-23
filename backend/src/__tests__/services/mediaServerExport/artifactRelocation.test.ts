@@ -129,8 +129,10 @@ describe("mediaServerExport/artifactRelocation", () => {
     );
 
     expect(moved).toBe(true);
+    // Two videos that differ only in extension share their sidecar files.
     expect(removeMediaServerArtifactsForVideoMock).toHaveBeenCalledWith(
-      videoBefore
+      videoBefore,
+      { preserveSharedArtifacts: true }
     );
     expect(syncMediaServerShowArtifactsForShowRootMock).toHaveBeenCalledWith(
       "Old",
@@ -140,6 +142,17 @@ describe("mediaServerExport/artifactRelocation", () => {
       videoAfter,
       expect.objectContaining({ modeOverride: "nfo" })
     );
+  });
+
+  it("keeps a source JSON from before the export was switched to NFO only", () => {
+    getSettingsMock.mockReturnValue({ mediaServerExportMode: "nfo" });
+    const videoBefore = { id: "v1", title: "Clip", videoPath: "/videos/Old/clip.mp4" } as any;
+    getVideoByIdMock.mockReturnValue({ ...videoBefore, videoPath: "/videos/New/clip.mp4" });
+    fs.outputJsonSync(path.join(testPaths.videos, "Old/clip.info.json"), { id: "raw" });
+
+    relocateMediaServerArtifactsAroundMove(videoBefore, vi.fn().mockReturnValue(true));
+
+    expect(fs.readJsonSync(path.join(testPaths.videos, "New/clip.info.json"))).toEqual({ id: "raw" });
   });
 
   it("preserves existing source JSON contents when relocating sidecars", () => {
@@ -183,5 +196,32 @@ describe("mediaServerExport/artifactRelocation", () => {
         rawSourceInfo: sourceInfo,
       }
     );
+    // The sync is mocked and writes nothing, as when a write fails. The
+    // original must be at the new place all the same.
+    expect(
+      fs.readJsonSync(
+        path.join(testPaths.videos, "New/Season 1/s01e01 - Episode.info.json")
+      )
+    ).toEqual(sourceInfo);
+  });
+
+  it("keeps the old sidecars when the source JSON cannot be copied", () => {
+    getSettingsMock.mockReturnValue({ mediaServerExportMode: "nfo_and_source_json" });
+    const videoBefore = { id: "v1", title: "Clip", videoPath: "/videos/Old/clip.mp4" } as any;
+    getVideoByIdMock.mockReturnValue({ ...videoBefore, videoPath: "/videos/New/clip.mp4" });
+    fs.outputJsonSync(path.join(testPaths.videos, "Old/clip.info.json"), { id: "raw" });
+    const copy = vi.spyOn(fs, "copyFileSync").mockImplementation(() => {
+      throw new Error("ENOSPC");
+    });
+
+    const moved = relocateMediaServerArtifactsAroundMove(
+      videoBefore,
+      vi.fn().mockReturnValue(true)
+    );
+    copy.mockRestore();
+
+    expect(moved).toBe(true);
+    expect(removeMediaServerArtifactsForVideoMock).not.toHaveBeenCalled();
+    expect(fs.existsSync(path.join(testPaths.videos, "Old/clip.info.json"))).toBe(true);
   });
 });

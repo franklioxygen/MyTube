@@ -675,7 +675,8 @@ describe('SubscriptionService', () => {
       );
       expect(storageService.addVideoToCollection).toHaveBeenCalledWith(
         'existing-col',
-        'video-new'
+        'video-new',
+        undefined
       );
     });
 
@@ -2263,7 +2264,8 @@ describe('SubscriptionService', () => {
 
       expect(storageService.addVideoToCollection).toHaveBeenCalledWith(
         'collection-1',
-        'video-1'
+        'video-1',
+        undefined
       );
       expect(storageService.addDownloadHistoryItem).toHaveBeenCalledWith(
         expect.objectContaining({ status: 'success' })

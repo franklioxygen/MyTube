@@ -27,11 +27,9 @@ vi.mock("../fileHelpers", () => ({
   ),
   findImageFile: vi.fn(),
   findVideoFile: vi.fn(),
-  listDirectory: vi.fn(),
   moveFile: vi.fn(),
   pathExists: vi.fn(),
   removeDirectoryTreeIfEmpty: vi.fn(),
-  removeDirectoryRecursive: vi.fn(),
   renamePath: vi.fn(),
 }));
 
@@ -67,11 +65,9 @@ import {
 import {
   findImageFile,
   findVideoFile,
-  listDirectory,
   moveFile,
   pathExists,
   removeDirectoryTreeIfEmpty,
-  removeDirectoryRecursive,
   renamePath,
 } from "../fileHelpers";
 import { getSettings } from "../settings";
@@ -97,7 +93,6 @@ describe("collectionFileManager", () => {
       moveSubtitlesToVideoFolder: false,
     } as any);
     vi.mocked(pathExists).mockReturnValue(true);
-    vi.mocked(listDirectory).mockReturnValue([] as any);
   });
 
   it("moves video into collection and updates path", () => {
@@ -341,7 +336,8 @@ describe("collectionFileManager", () => {
           to: "/safe/subtitles/Bundle/video.en.vtt",
           kind: "subtitle",
         }),
-      ])
+      ]),
+      undefined
     );
   });
 
@@ -411,26 +407,6 @@ describe("collectionFileManager", () => {
       "/safe/subtitles/Old",
       "/safe/subtitles/New"
     );
-  });
-
-  it("merges existing directories and removes old one", () => {
-    vi.mocked(pathExists).mockImplementation((target: any) => {
-      const value = String(target);
-      if (value.includes("/videos/Old") || value.includes("/videos/New")) {
-        return true;
-      }
-      return false;
-    });
-    vi.mocked(listDirectory).mockReturnValue(["a.mp4"] as any);
-
-    const ok = renameCollectionDirectories("Old", "New");
-
-    expect(ok).toBe(true);
-    expect(moveFile).toHaveBeenCalledWith(
-      "/safe/videos/Old/a.mp4",
-      "/safe/videos/New/a.mp4"
-    );
-    expect(removeDirectoryRecursive).toHaveBeenCalledWith("/safe/videos/Old");
   });
 
   it("returns false when rename fails", () => {

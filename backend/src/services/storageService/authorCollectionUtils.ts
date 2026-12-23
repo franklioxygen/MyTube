@@ -443,15 +443,10 @@ function moveVideoFilesToAuthorFolder(
     const updates = moveAllFilesToCollection(
       video,
       validatedAuthorName,
-      getCollections()
+      getCollections(),
+      (newPaths) => updateVideo(videoId, newPaths)
     );
-
-    if (Object.keys(updates).length === 0) {
-      return false;
-    }
-
-    updateVideo(videoId, updates);
-    return true;
+    return Object.keys(updates).length > 0;
   });
 
   if (!filesMoved) {

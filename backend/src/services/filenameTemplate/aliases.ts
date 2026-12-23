@@ -54,8 +54,9 @@ export function computeAliases(
 /**
  * The playlist index a `static_season__episode_by_index` name was rendered
  * with, or 0 for any other path. Five digits at most: the by-date variant
- * writes an eight-digit date in the same place.
+ * writes an eight-digit date in the same place. Paths stored by a native
+ * Windows install keep their backslashes.
  */
 export function parseStaticSeasonIndex(videoPath: string): number {
-  return Number(/\/Season 1\/s01e(\d{2,5})(?!\d)/.exec(videoPath)?.[1] ?? 0);
+  return Number(/[\\/]Season 1[\\/]s01e(\d{2,5})(?!\d)/.exec(videoPath)?.[1] ?? 0);
 }

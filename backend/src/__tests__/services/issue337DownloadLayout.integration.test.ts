@@ -74,6 +74,14 @@ vi.mock("../../services/storageService/videos", () => ({
   deleteVideo: vi.fn(),
 }));
 
+// The sidecar service reads the library from here to see which files are shared.
+vi.mock("../../services/storageService/videoQueries", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../../services/storageService/videoQueries")
+  >()),
+  getArtifactOwners: () => Array.from(videoStore.byId.values()),
+}));
+
 // In-memory collection store standing in for the DB-backed repository.
 const collectionStore = vi.hoisted(() => ({
   byId: new Map<string, { id: string; name: string; title?: string; videos: string[] }>(),
