@@ -915,9 +915,12 @@ export class SubscriptionService {
           // For playlist subscriptions, add video to the associated collection
           if (isPlaylistSubscription && sub.collectionId && videoData.id) {
             try {
+              // The subscription's own template already placed the files;
+              // linking would otherwise follow the global naming and move them.
               storageService.addVideoToCollection(
                 sub.collectionId,
-                videoData.id
+                videoData.id,
+                sub.filenameTemplate ? { moveFiles: false } : undefined
               );
               logger.info(
                 `Added video ${videoData.id} to collection ${sub.collectionId} from playlist subscription`
@@ -1367,6 +1370,9 @@ export class SubscriptionService {
       if (
         !storageService.addVideoToCollection(sub.collectionId, videoId, {
           order,
+          // With its own template, the subscription never uses the collection
+          // folder, so a file already in the library stays where it is.
+          moveFiles: sub.filenameTemplate ? false : undefined,
         })
       ) {
         logger.error(
