@@ -873,7 +873,8 @@ export class SubscriptionService {
           downloadResult = await this.enqueueSubscriptionDownload(
             sub,
             latestVideoUrl,
-            downloadedVideoTitle
+            downloadedVideoTitle,
+            await this.resolveNextPlaylistIndex(sub)
           );
 
           // Add to download history on success
@@ -1490,6 +1491,45 @@ export class SubscriptionService {
   }
 
   /**
+   * The `media_playlist_index` for the next video a playlist check downloads,
+   * or undefined for a source that is not a playlist.
+   *
+   * The member count alone would repeat numbers: a backfill numbers items by
+   * position up to its total, so failed or still-pending items leave fewer
+   * members than numbers in use, and retention keeps shrinking the collection.
+   * `downloadCount` only ever grows, so counting up from the backfill total
+   * stays clear of both.
+   */
+  private async resolveNextPlaylistIndex(
+    sub: Subscription
+  ): Promise<number | undefined> {
+    if (sub.subscriptionType !== "playlist" || !sub.collectionId) {
+      return undefined;
+    }
+
+    const memberCount =
+      storageService.getCollectionById(sub.collectionId)?.videos?.length ?? 0;
+    let backfillTotal = 0;
+    try {
+      const { TaskRepository } = await import(
+        "./continuousDownload/taskRepository"
+      );
+      backfillTotal = await new TaskRepository().getBackfillTotalVideos(
+        sub.id,
+        sub.collectionId
+      );
+    } catch (error) {
+      // Numbering is a naming detail; never let it cost the download itself.
+      logger.warn(
+        "Could not resolve the backfill size for playlist numbering",
+        error
+      );
+    }
+
+    return Math.max(memberCount, backfillTotal + (sub.downloadCount || 0)) + 1;
+  }
+
+  /**
    * Run one subscription download through downloadManager's queue and await
    * its completion. The queue provides UI visibility, cancellation, the
    * global concurrency limit, cloud upload, hooks, and dedupe tracking; the
@@ -1499,10 +1539,18 @@ export class SubscriptionService {
   private enqueueSubscriptionDownload(
     sub: Subscription,
     videoUrl: string,
-    initialTitle: string
+    initialTitle: string,
+    playlistIndex?: number
   ): Promise<any> {
     const downloadTaskId = uuidv4();
     const isBilibili = sub.platform === "Bilibili";
+    const filenameTemplateSourceOptions = {
+      ...buildFilenameTemplateSourceOptions(sub, playlistIndex),
+      // Date-based names fall back to the playlist index for their same-day
+      // suffix. Pin it to the "00" they have always used here, so numbering the
+      // playlist does not rename them.
+      ...(playlistIndex !== undefined && { mediaPlaylistIndexWithinDate: 0 }),
+    };
     return downloadManager.addDownload(
       (registerCancel) =>
         isBilibili
@@ -1514,7 +1562,7 @@ export class SubscriptionService {
               downloadTaskId,
               registerCancel,
               undefined,
-              buildFilenameTemplateSourceOptions(sub),
+              filenameTemplateSourceOptions,
               {
                 subscriptionYtdlpConfig: sub.ytdlpConfig,
                 subscriptionFilenameTemplate: sub.filenameTemplate,
@@ -1523,8 +1571,7 @@ export class SubscriptionService {
           : downloadYouTubeVideo(videoUrl, {
               downloadId: downloadTaskId,
               onStart: registerCancel,
-              filenameTemplateSourceOptions:
-                buildFilenameTemplateSourceOptions(sub),
+              filenameTemplateSourceOptions,
               subscriptionYtdlpConfig: sub.ytdlpConfig,
               subscriptionFilenameTemplate: sub.filenameTemplate,
             }),

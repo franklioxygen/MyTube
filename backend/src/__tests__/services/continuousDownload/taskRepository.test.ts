@@ -200,6 +200,18 @@ describe('TaskRepository', () => {
     );
   });
 
+  it.each([
+    [[{ total: 42 }], 42],
+    // SQLite answers MAX() over no rows with a single NULL row.
+    [[{ total: null }], 0],
+  ])('getBackfillTotalVideos should map %j to %i', async (rows, expected) => {
+    mockBuilder.then = (cb: any) => Promise.resolve(rows).then(cb);
+
+    await expect(
+      taskRepository.getBackfillTotalVideos('sub-1', 'col-1')
+    ).resolves.toBe(expected);
+  });
+
   it('updateProgress should update stats', async () => {
     await taskRepository.updateProgress('1', { downloadedCount: 5 });
     

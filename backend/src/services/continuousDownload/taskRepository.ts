@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, type InferSelectModel } from "drizzle-orm";
+import { and, desc, eq, inArray, max, type InferSelectModel } from "drizzle-orm";
 import { db } from "../../db";
 import { continuousDownloadTasks, subscriptions } from "../../db/schema";
 import { logger } from "../../utils/logger";
@@ -342,6 +342,27 @@ export class TaskRepository {
       .limit(1);
 
     return rows.length > 0 ? parseDownloadOrder(rows[0].downloadOrder) : null;
+  }
+
+  /**
+   * The highest playlist position a backfill for this subscription destination
+   * may have used in a file name, or 0 when no such task is recorded.
+   */
+  async getBackfillTotalVideos(
+    subscriptionId: string,
+    collectionId: string
+  ): Promise<number> {
+    const rows = await db
+      .select({ total: max(continuousDownloadTasks.totalVideos) })
+      .from(continuousDownloadTasks)
+      .where(
+        and(
+          eq(continuousDownloadTasks.subscriptionId, subscriptionId),
+          eq(continuousDownloadTasks.collectionId, collectionId)
+        )
+      );
+
+    return rows[0]?.total ?? 0;
   }
 
   /**
