@@ -48,6 +48,24 @@ const store = vi.hoisted(() => ({
   failUpdateOf: null as string | null,
 }));
 
+// Like the real database, a failed transaction leaves no change behind.
+vi.mock("../../../db", () => ({
+  db: {
+    transaction: (run: () => unknown) => {
+      const before = structuredClone({
+        videos: store.videos,
+        collection: store.collection,
+      });
+      try {
+        return run();
+      } catch (error) {
+        Object.assign(store, before);
+        throw error;
+      }
+    },
+  },
+}));
+
 vi.mock("../../../services/storageService/videos", () => ({
   getVideos: () => Array.from(store.videos.values()),
   getArtifactOwners: () => Array.from(store.videos.values()),
@@ -285,11 +303,35 @@ describe("renameCollection on real files", () => {
     store.failUpdateOf = "second";
     expect(() => renameCollection("col-1", "New")).toThrow("database is locked");
     expect(store.collection.name).toBe("Old");
-
-    store.failUpdateOf = null;
-    expect(renameCollection("col-1", "New")?.name).toBe("New");
     expectAllFilesReachable();
-    expect(store.videos.get("second").videoPath).toBe("/videos/New/second.mp4");
+
+    // The retry may use another name.
+    store.failUpdateOf = null;
+    expect(renameCollection("col-1", "Other")?.name).toBe("Other");
+    expectAllFilesReachable();
+    expect(store.videos.get("second").videoPath).toBe("/videos/Other/second.mp4");
+  });
+
+  it("gives a moved video its own stem when another one has it with another extension", () => {
+    // Both would otherwise write their media server files to "clip.nfo".
+    for (const [id, file] of [["member", "Old/clip.mp4"], ["resident", "New/clip.mkv"]]) {
+      fs.outputFileSync(path.join(testPaths.videos, file), id);
+      store.videos.set(id, {
+        id,
+        title: id,
+        videoFilename: path.basename(file),
+        videoPath: `/videos/${file}`,
+        createdAt: "2024-01-01T00:00:00.000Z",
+      });
+    }
+    startCollection("Old", ["member"]);
+
+    expect(renameCollection("col-1", "New")?.name).toBe("New");
+
+    const { videoPath } = store.videos.get("member");
+    expect(videoPath).toMatch(/^\/videos\/New\/clip.+\.mp4$/);
+    expect(fs.readFileSync(path.join(testPaths.root, videoPath), "utf8")).toBe("member");
+    expect(store.videos.get("resident").videoPath).toBe("/videos/New/clip.mkv");
   });
 
   it("saves the new paths even when the small thumbnail cannot be moved", () => {

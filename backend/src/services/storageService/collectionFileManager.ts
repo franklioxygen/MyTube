@@ -702,6 +702,7 @@ function moveManagedFamilyToRelativeDirs(
     ],
     thumbnailRequired: Boolean(thumbnailSource),
     subtitleRequired: subtitleSources.length > 0,
+    distinctStem: true,
   });
 
   try {
@@ -937,11 +938,14 @@ export function moveVideoToRenamedCollection(
 }
 
 /**
- * Rename collection directories (video, image, subtitle)
+ * Rename collection directories (video, image, subtitle). `afterRename` saves the
+ * new paths; if it throws, or if one folder cannot be renamed, the folders that
+ * were renamed go back.
  */
 export function renameCollectionDirectories(
   oldName: string,
-  newName: string
+  newName: string,
+  afterRename?: () => void
 ): boolean {
   // Sanitize both names
   const sanitizedOldName = sanitizeCollectionName(oldName);
@@ -952,14 +956,17 @@ export function renameCollectionDirectories(
   }
 
   const renamedRoots: string[] = [];
+  const undo = (): void => {
+    for (const renamedRoot of renamedRoots) {
+      processDirectoryRename(renamedRoot, sanitizedNewName, sanitizedOldName);
+    }
+  };
   for (const root of [VIDEOS_DIR, IMAGES_DIR, IMAGES_SMALL_DIR, SUBTITLES_DIR]) {
     // Without an old folder nothing is renamed here, and a folder that already
     // has the new name is not ours to rename back.
     const hasOldDir = pathExists(buildStoragePath(root, sanitizedOldName));
     if (!processDirectoryRename(root, sanitizedOldName, sanitizedNewName)) {
-      for (const renamedRoot of renamedRoots) {
-        processDirectoryRename(renamedRoot, sanitizedNewName, sanitizedOldName);
-      }
+      undo();
       return false;
     }
     if (hasOldDir) {
@@ -967,6 +974,12 @@ export function renameCollectionDirectories(
     }
   }
 
+  try {
+    afterRename?.();
+  } catch (error) {
+    undo();
+    throw error;
+  }
   return true;
 }
 

@@ -81,6 +81,11 @@ export type AllocateOutputFamilyInput = {
   ownedManagedPaths?: string[];
   thumbnailRequired?: boolean;
   subtitleRequired?: boolean;
+  /**
+   * Also avoid the stem of another video with a different extension. Media
+   * server files are named after the stem alone, so the two would share them.
+   */
+  distinctStem?: boolean;
 };
 
 const activeFamilyReservations = new Set<string>();
@@ -90,7 +95,7 @@ const RESERVATION_STALE_AFTER_MS = 5 * 60_000;
 const OUTPUT_FAMILY_JOURNAL_DIR = "output-family-journals";
 const OUTPUT_STAGING_DIR = ".mytube-staging";
 const CLAIM_MARKER_PREFIX = "MYTUBE_OUTPUT_CLAIM_V1";
-const REPLACEMENT_BACKUP_SUFFIX = ".mytube-replace-backup";
+export const REPLACEMENT_BACKUP_SUFFIX = ".mytube-replace-backup";
 /**
  * Room held back for the tail a subtitle appends to the family stem when the
  * languages are not known yet. Wide enough for the longest tags yt-dlp hands
@@ -407,7 +412,9 @@ function buildDbPathSets(existingLocalVideoId?: string): {
   otherPaths: Set<string>;
   ownedPaths: Set<string>;
   otherSubtitlePaths: string[];
+  otherVideoStems: Set<string>;
 } {
+  const otherVideoStems = new Set<string>();
   const otherPaths = new Set<string>();
   const ownedPaths = new Set<string>();
   const otherSubtitlePaths: string[] = [];
@@ -415,7 +422,11 @@ function buildDbPathSets(existingLocalVideoId?: string): {
     const owned = sameLocalRow(video, existingLocalVideoId);
     const targetSet = owned ? ownedPaths : otherPaths;
     if (video.videoPath) {
-      targetSet.add(managedOwnershipKey(video.videoPath));
+      const videoKey = managedOwnershipKey(video.videoPath);
+      targetSet.add(videoKey);
+      if (!owned) {
+        otherVideoStems.add(getVideoFamilyStem(videoKey));
+      }
     }
     if (video.thumbnailPath) {
       targetSet.add(managedOwnershipKey(video.thumbnailPath));
@@ -430,7 +441,7 @@ function buildDbPathSets(existingLocalVideoId?: string): {
       }
     }
   }
-  return { otherPaths, ownedPaths, otherSubtitlePaths };
+  return { otherPaths, ownedPaths, otherSubtitlePaths, otherVideoStems };
 }
 
 function candidateConflicts(input: {
@@ -965,6 +976,7 @@ export function allocateOutputFamilySync(
     otherPaths,
     ownedPaths,
     otherSubtitlePaths: dbOtherSubtitlePaths,
+    otherVideoStems,
   } = buildDbPathSets(input.existingLocalVideoId);
   for (const ownedManagedPath of input.ownedManagedPaths || []) {
     ownedPaths.add(managedOwnershipKey(ownedManagedPath));
@@ -1023,7 +1035,13 @@ export function allocateOutputFamilySync(
     }
 
     activeFamilyReservations.add(canonicalFamilyStem);
+    const videoKey = managedOwnershipKey(`/videos/${candidate.videoRelativePath}`);
+    const sharesStem =
+      input.distinctStem === true &&
+      !ownedPaths.has(videoKey) &&
+      otherVideoStems.has(getVideoFamilyStem(videoKey));
     if (
+      sharesStem ||
       candidateConflicts({
           ...candidate,
           subtitleBaseDir: input.subtitleBaseDir,

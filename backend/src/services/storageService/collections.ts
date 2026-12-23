@@ -1,5 +1,6 @@
 import path from "path";
 import { IMAGES_DIR, SUBTITLES_DIR, VIDEOS_DIR } from "../../config/paths";
+import { db } from "../../db";
 import { logger } from "../../utils/logger";
 import {
     canRenameCollectionDirectories,
@@ -474,32 +475,41 @@ export function renameCollection(id: string, newName: string): Collection | null
     libraryVideos,
     new Set(collection.videos)
   );
-  const dirRenameSuccess = renamesWholeFolder
-    ? renameCollectionDirectories(oldName, newName)
+  let updatedCollection: Collection | null = null;
+  const saveName = (): void => {
+    updatedCollection = atomicUpdateCollection(id, (c) => {
+      c.name = newName;
+      c.title = newName;
+      return c;
+    });
+  };
+
+  const renamed = renamesWholeFolder
+    ? renameCollectionDirectories(oldName, newName, () => {
+        // 2. Save all paths and the name together, so that a failure leaves the
+        // library matching the folders, which then go back.
+        db.transaction(() => {
+          for (const videoId of collection.videos) {
+            const video = getVideoById(videoId);
+            if (!video) continue;
+            const updates = updateVideoPathsForCollectionRename(video, oldName, newName);
+            if (Object.keys(updates).length > 0) {
+              updateVideo(videoId, updates);
+            }
+          }
+          saveName();
+        });
+      })
     : moveMembersToRenamedCollection(collection, oldName, newName, libraryVideos);
-  if (!dirRenameSuccess) {
+  if (!renamed) {
     logger.error(`Failed to rename collection directories from "${oldName}" to "${newName}"`);
     throw new Error(`Failed to rename collection directories. Please check logs for details.`);
   }
 
-  // 2. Update video paths (videos moved one by one already have theirs)
-  if (renamesWholeFolder) {
-    collection.videos.forEach(videoId => {
-      const video = getVideoById(videoId);
-      if (video) {
-        const updates = updateVideoPathsForCollectionRename(video, oldName, newName);
-        if (Object.keys(updates).length > 0) {
-          updateVideo(videoId, updates);
-        }
-      }
-    });
+  // Videos moved one by one already have their new paths. The name comes last,
+  // so that a rename that stopped on the way can be retried.
+  if (!renamesWholeFolder) {
+    saveName();
   }
-
-  // 3. Update collection name in DB. Last, so that a failure above keeps the old
-  // name and the rename can be retried.
-  return atomicUpdateCollection(id, (c) => {
-    c.name = newName;
-    c.title = newName;
-    return c;
-  });
+  return updatedCollection;
 }

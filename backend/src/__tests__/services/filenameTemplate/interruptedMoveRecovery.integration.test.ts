@@ -291,6 +291,62 @@ describe("recoverInterruptedMoves", () => {
     expect(journals()).toEqual([]);
   });
 
+  it.each([
+    ["removes the old file once the new one is in place", null],
+    ["keeps the old file when the new one looks incomplete", "repl"],
+  ])("%s", (_name, damagedContent) => {
+    addVideo("member", "Old");
+    const destination = path.join(testPaths.videos, "Old/member.mp4");
+    const download = path.join(testPaths.videos, "download.mp4");
+    fs.outputFileSync(download, "replacement");
+
+    // The process stops right before it removes the old file.
+    const realUnlink = fs.unlinkSync.bind(fs);
+    vi.spyOn(fs, "unlinkSync").mockImplementation((target) => {
+      if (path.basename(String(target)).startsWith(".mytube-replace-backup")) {
+        fs.copySync(testPaths.root, SNAPSHOT_DIR);
+      }
+      realUnlink(target);
+    });
+    replaceOwnedFileWithBackupSync(
+      download,
+      testPaths.videos,
+      destination,
+      testPaths.videos,
+      "member"
+    );
+    vi.restoreAllMocks();
+    fs.emptyDirSync(testPaths.root);
+    fs.copySync(SNAPSHOT_DIR, testPaths.root);
+    if (damagedContent) fs.writeFileSync(destination, damagedContent);
+    const backups = () =>
+      fs
+        .readdirSync(path.join(testPaths.videos, "Old"))
+        .filter((name) => name.startsWith(".mytube-replace-backup"));
+    expect(backups()).toHaveLength(1);
+
+    recoverInterruptedMoves();
+
+    expect(fs.readFileSync(destination, "utf8")).toBe(damagedContent ?? "replacement");
+    expect(backups()).toHaveLength(damagedContent ? 1 : 0);
+    expect(journals()).toHaveLength(damagedContent ? 1 : 0);
+  });
+
+  it("recovers a move between names that only look alike", () => {
+    // Shared-file checks treat these as one name, as they do "Episode" and
+    // "episode", which this disk may not be able to hold side by side.
+    addVideo("\uFF25pisode", "Show");
+    const from = path.join(testPaths.videos, "Show/\uFF25pisode.mp4");
+    const to = path.join(testPaths.videos, "Show/Episode.mp4");
+    fs.moveSync(from, to);
+    writeJournal("alike.json", { purpose: "relocation", moves: [{ from, to }] });
+
+    recoverInterruptedMoves();
+
+    expectAllFilesReachable();
+    expect(journals()).toEqual([]);
+  });
+
   it("leaves files and journal alone when the right place is unclear", () => {
     addVideo("a", "A");
     addVideo("b", "B");

@@ -470,7 +470,12 @@ describe('collectionsService', () => {
             vi.mocked(collectionRepo.getCollectionByName).mockReturnValue(undefined); // Unique name check
             vi.mocked(videosService.getArtifactOwners).mockReturnValue([]);
             vi.mocked(collectionFileManager.canRenameCollectionDirectories).mockReturnValue(true);
-            vi.mocked(collectionFileManager.renameCollectionDirectories).mockReturnValue(true);
+            vi.mocked(collectionFileManager.renameCollectionDirectories).mockImplementation(
+                (_oldName, _newName, afterRename) => {
+                    afterRename?.();
+                    return true;
+                }
+            );
             vi.mocked(collectionRepo.atomicUpdateCollection).mockImplementation((id, fn) => {
                  const updated = fn({ ...mockCollection } as any);
                  return updated;
@@ -486,7 +491,9 @@ describe('collectionsService', () => {
 
             expect(collectionRepo.getCollectionById).toHaveBeenCalledWith('col1');
             expect(collectionRepo.getCollectionByName).toHaveBeenCalledWith('New Name');
-            expect(collectionFileManager.renameCollectionDirectories).toHaveBeenCalledWith('Old Name', 'New Name');
+            expect(collectionFileManager.renameCollectionDirectories).toHaveBeenCalledWith(
+                'Old Name', 'New Name', expect.any(Function)
+            );
             
             // Should update collection name
             expect(result?.name).toBe('New Name');

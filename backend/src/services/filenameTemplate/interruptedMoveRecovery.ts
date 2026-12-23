@@ -8,15 +8,48 @@ import {
   readdirSafeSync,
   readFileSafeSync,
   resolveSafeChildPath,
+  statSafeSync,
   unlinkSafeSync,
 } from "../../utils/security";
-import { createArtifactReferenceGuard } from "../storageService/artifactReferences";
+import { createSharedArtifactGuard } from "../storageService/artifactReferences";
+import type { Video } from "../storageService/types";
 import { getArtifactOwners } from "../storageService/videos";
-import { getOutputFamilyJournalRoot } from "./outputPathAllocator";
+import {
+  getOutputFamilyJournalRoot,
+  REPLACEMENT_BACKUP_SUFFIX,
+} from "./outputPathAllocator";
+import { resolveManagedWebPath } from "./pathHelpers";
 
 const MEDIA_ROOTS = [VIDEOS_DIR, IMAGES_DIR, SUBTITLES_DIR];
 
 type JournaledMove = { from: string; to: string };
+
+type LibraryFiles = {
+  /** The video whose record names exactly this file. */
+  ownerOf: (absolutePath: string) => string | null;
+  /** Whether another video may use the file. Treats look-alike names as one. */
+  isUsedByOther: (absolutePath: string, videoId: string | null) => boolean;
+};
+
+function indexLibraryFiles(videos: Video[]): LibraryFiles {
+  const owners = new Map<string, string>();
+  for (const video of videos) {
+    for (const webPath of [
+      video.videoPath,
+      video.thumbnailPath,
+      ...(video.subtitles ?? []).map((subtitle) => subtitle.path),
+    ]) {
+      const file = webPath ? resolveManagedWebPath(webPath) : null;
+      if (file) {
+        owners.set(path.resolve(file.absolutePath), video.id);
+      }
+    }
+  }
+  return {
+    ownerOf: (absolutePath) => owners.get(path.resolve(absolutePath)) ?? null,
+    isUsedByOther: createSharedArtifactGuard(videos),
+  };
+}
 
 /** The moves that can leave a library record pointing at a missing file. */
 function getJournaledMoves(journal: any): JournaledMove[] | null {
@@ -38,31 +71,59 @@ function getJournaledMoves(journal: any): JournaledMove[] | null {
  */
 function settleMove(
   { from, to }: JournaledMove,
-  isReferenced: (absolutePath: string) => boolean
+  { ownerOf, isUsedByOther }: LibraryFiles
 ): boolean {
   const fromExists = pathExistsSafeSync(from, MEDIA_ROOTS);
   const toExists = pathExistsSafeSync(to, MEDIA_ROOTS);
-  const fromUsed = isReferenced(from);
-  const toUsed = isReferenced(to);
-  if (!fromUsed && !toUsed) {
-    return true;
-  }
-  if (fromUsed && toUsed) {
+  const fromOwner = ownerOf(from);
+  const toOwner = ownerOf(to);
+  if (fromOwner && toOwner) {
     return fromExists && toExists;
   }
-  if (fromUsed ? fromExists : toExists) {
+  if (!fromOwner && !toOwner) {
+    return !isUsedByOther(from, null) && !isUsedByOther(to, null);
+  }
+
+  const [source, destination] = fromOwner ? [to, from] : [from, to];
+  const [sourceExists, destinationExists] = fromOwner
+    ? [toExists, fromExists]
+    : [fromExists, toExists];
+  if (destinationExists) {
     return true;
   }
-  if (!fromExists && !toExists) {
+  if (!sourceExists || isUsedByOther(source, fromOwner ?? toOwner)) {
     return false;
   }
 
-  const [source, destination] = fromUsed ? [to, from] : [from, to];
   ensureDirSafeSync(path.dirname(destination), MEDIA_ROOTS);
   moveSafeSync(source, MEDIA_ROOTS, destination, MEDIA_ROOTS, {
     overwrite: false,
   });
   logger.info(`Recovered an interrupted file move: ${source} to ${destination}`);
+  return true;
+}
+
+/**
+ * Removes the old file that a finished replacement left behind, as the
+ * replacement itself was about to. Answers false, keeping it, unless the new
+ * file is in place with the size it should have.
+ */
+function removeReplacedFile(journal: any): boolean {
+  const { backupPath, destinationPath, expectedSize } = journal;
+  if (
+    journal.purpose !== "owned_replacement" ||
+    !pathExistsSafeSync(backupPath, MEDIA_ROOTS)
+  ) {
+    return true;
+  }
+  if (
+    !path.basename(backupPath).startsWith(REPLACEMENT_BACKUP_SUFFIX) ||
+    !pathExistsSafeSync(destinationPath, MEDIA_ROOTS) ||
+    statSafeSync(destinationPath, MEDIA_ROOTS).size !== expectedSize
+  ) {
+    return false;
+  }
+  unlinkSafeSync(backupPath, MEDIA_ROOTS);
   return true;
 }
 
@@ -85,21 +146,22 @@ export function recoverInterruptedMoves(): void {
     }
 
     // Throws when the library cannot be read, so that nothing moves then.
-    const isReferenced = createArtifactReferenceGuard(getArtifactOwners());
+    const libraryFiles = indexLibraryFiles(getArtifactOwners());
     for (const journalName of journalNames) {
       try {
         const journalPath = resolveSafeChildPath(journalRoot, journalName);
-        const moves = getJournaledMoves(
-          JSON.parse(readFileSafeSync(journalPath, journalRoot, "utf8"))
+        const journal = JSON.parse(
+          readFileSafeSync(journalPath, journalRoot, "utf8")
         );
+        const moves = getJournaledMoves(journal);
         if (!moves) {
           continue;
         }
-        const unsettled = moves.filter((move) => !settleMove(move, isReferenced));
-        if (unsettled.length > 0) {
+        const unsettled = moves.filter((move) => !settleMove(move, libraryFiles));
+        if (unsettled.length > 0 || !removeReplacedFile(journal)) {
           logger.warn("Could not tell where interrupted file moves belong; leaving them", {
             journalName,
-            unsettled,
+            moves: unsettled.length > 0 ? unsettled : moves,
           });
           continue;
         }
