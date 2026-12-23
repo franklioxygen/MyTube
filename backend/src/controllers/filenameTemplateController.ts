@@ -42,6 +42,8 @@ const SAMPLE_CONTEXT_BASE: Omit<
   | "sourceCollectionType"
   | "mediaPlaylistIndex"
   | "mediaPlaylistIndexWithinDate"
+  | "seasonNumber"
+  | "episodeNumber"
 > = {
   title: "Sample Video",
   sourceVideoId: "dQw4w9WgXcQ",
@@ -78,6 +80,8 @@ const SAMPLE_CONTEXTS: Record<PreviewScenario, FilenameTemplateContext> = {
     sourceCollectionType: "playlist",
     mediaPlaylistIndex: 3,
     mediaPlaylistIndexWithinDate: 3,
+    seasonNumber: 1,
+    episodeNumber: 260430001,
   },
   single: {
     ...SAMPLE_CONTEXT_BASE,

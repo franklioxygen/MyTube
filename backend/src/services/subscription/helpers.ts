@@ -61,6 +61,7 @@ export function buildFilenameTemplateSourceOptions(
     sourceCollectionId: sub.playlistId || sub.collectionId || "",
     sourceCollectionType: isPlaylist ? "playlist" : "channel",
     mediaPlaylistIndex,
+    collectionId: sub.collectionId ?? undefined,
   };
 }
 

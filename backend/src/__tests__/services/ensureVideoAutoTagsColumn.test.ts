@@ -6,7 +6,7 @@ vi.mock("../../db", () => ({ get sqlite() { return state.sqlite; }, db: {} }));
 vi.mock("../../services/storageService/authorCollectionUtils", () => ({ backfillLegacyCollectionOrigins: vi.fn() }));
 vi.mock("../../services/storageService/migrations/legacyTwitchDownloads", () => ({ deduplicateVideoDownloadsBySourceAndPlatform: vi.fn(), normalizeLegacyTwitchDownloads: vi.fn() }));
 vi.mock("../../services/storageService/migrations/dataBackfill", () => ({ backfillDownloadHistoryMediaTypes: vi.fn(), backfillDownloadHistoryVideoIds: vi.fn(), populateVideoFileSizes: vi.fn() }));
-import { ensureVideoAutoTagsColumn } from "../../services/storageService/migrations/schemaMigrations";
+import { ensureCollectionSeasonColumns, ensureVideoAutoTagsColumn } from "../../services/storageService/migrations/schemaMigrations";
 
 let sqlite: Database.Database;
 beforeEach(() => { sqlite = new Database(":memory:"); state.sqlite = sqlite; });
@@ -24,4 +24,14 @@ it("adds auto_tags to a restored videos table that skipped migration 0034, once"
 it("leaves a database without a videos table alone", () => {
   ensureVideoAutoTagsColumn();
   expect(columns()).toEqual([]);
+});
+
+it("adds the season columns to a restored collections table that skipped migration 0036, once", () => {
+  ensureCollectionSeasonColumns();
+  sqlite.exec("CREATE TABLE collections (id TEXT PRIMARY KEY NOT NULL, season_show TEXT)");
+  ensureCollectionSeasonColumns();
+  ensureCollectionSeasonColumns();
+  expect(
+    (sqlite.prepare("PRAGMA table_info(collections)").all() as { name: string; type: string }[]).map((c) => [c.name, c.type])
+  ).toEqual([["id", "TEXT"], ["season_show", "TEXT"], ["season_number", "INTEGER"]]);
 });

@@ -1,5 +1,8 @@
 import { FilenameTemplateContext } from "./types";
 
+/** One season per playlist, or per upload year outside a playlist (issue #411). */
+export const PLAYLIST_SEASON_ALIAS = "season_by_playlist__episode_by_date";
+
 function pad2(n: number): string {
   return String(n).padStart(2, "0");
 }
@@ -29,7 +32,15 @@ export function computeAliases(
   const staticSeasonEpByIndex = `Season 1/s01e${pad2(playlistIndex)}`;
   const staticSeasonEpByDate = `Season 1/s01e${year}${month}${day}`;
 
+  // Numbered by playlistSeason.ts; the fallbacks only serve contexts that never
+  // reach it.
+  const playlistSeason = pad2(ctx.seasonNumber ?? Number(year));
+  const playlistEpisode = String(
+    ctx.episodeNumber ?? `${year.slice(-2)}${month}${day}001`
+  ).padStart(9, "0");
+
   return {
+    [PLAYLIST_SEASON_ALIAS]: `Season ${playlistSeason}/s${playlistSeason}e${playlistEpisode}`,
     season_from_date: seasonFromDate,
     season_episode_from_date: seasonEpisodeFromDate,
     season_episode_index_from_date: seasonEpisodeIndexFromDate,

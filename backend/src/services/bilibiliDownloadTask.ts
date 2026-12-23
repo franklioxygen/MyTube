@@ -350,6 +350,7 @@ export function buildBilibiliDownloadTask(
           sourceCollectionName: resolvedCollectionName || currentTitle,
           sourceCollectionType: "playlist" as const,
           mediaPlaylistIndex: 1,
+          collectionId: collectionId ?? undefined,
         };
         const modeOptions = buildDownloadModeOptions(options);
         firstPartResult = modeOptions

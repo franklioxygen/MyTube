@@ -1,3 +1,4 @@
+import { PLAYLIST_SEASON_ALIAS } from "./aliases";
 import { TemplateWarning } from "./types";
 import { KNOWN_FILENAME_TEMPLATE_LIQUID_KEYS } from "./reference";
 
@@ -24,6 +25,8 @@ const EXT_PLACEHOLDER_RE = /\.({{[ \t]*ext[ \t]*}}|%\(ext\)[sS])$/;
 // so the validator and renderer cannot be flooded with megabyte-sized input.
 const MAX_TEMPLATE_LENGTH = 2000;
 const ID_SOURCE_SEMANTICS_WARNING_CODE = "id_source_semantics_v2";
+const PLAYLIST_SEASON_UNDER_SHOW_RE =
+  /{{\s*source_custom_name\s*}}\/{{\s*season_by_playlist__episode_by_date\s*}}/;
 const ID_ALIAS_RE = /{{\s*id\s*}}|%\(id\)[sS]/;
 
 export interface ValidationResult {
@@ -141,6 +144,17 @@ export function validateTemplate(
       code: "media_playlist_index_unavailable",
       message:
         "media_playlist_index is unavailable for non-playlist sources and will fall back to 00.",
+    });
+  }
+
+  if (
+    normalized.includes(PLAYLIST_SEASON_ALIAS) &&
+    !PLAYLIST_SEASON_UNDER_SHOW_RE.test(normalized)
+  ) {
+    warnings.push({
+      code: "playlist_season_needs_show_folder",
+      message:
+        "season_by_playlist__episode_by_date must come right after {{ source_custom_name }}/. Season and episode numbers are kept unique inside that folder only.",
     });
   }
 

@@ -72,6 +72,7 @@ A Liquid-style template renders the relative path. Variables are defined in `bac
 | `{{ upload_yyyy_mm_dd }}` / `{{ upload_date }}` / `{{ upload_year }}` … | Upload date parts | `2026-04-30` |
 | `{{ source_custom_name }}` / `{{ source_collection_name }}` … | Source name / collection | `Sample Channel` |
 | `{{ season_* }}` / `{{ static_season__* }}` | Season/episode helpers | `Season 2026/s2026e0430` |
+| `{{ season_by_playlist__episode_by_date }}` | One season per playlist, see below | `Season 01/s01e260430001` |
 | `%(title)s`, `%(upload_date>%Y-%m-%d)s` … | Raw yt-dlp placeholders | — |
 
 > **Important behavior change:** `{{ id }}` now maps to **source-video-id**, so the id embedded in a filename is the stable source identifier that naturally distinguishes different sources.
@@ -83,6 +84,42 @@ A Liquid-style template renders the relative path. Variables are defined in `bac
 ```
 
 Putting `source_video_id` in the filename keeps same-titled videos from different sources apart from the start.
+
+#### Playlists as seasons (`media_center_playlist_season`)
+
+For media servers: the author is the show, every playlist is a season, every video is an episode.
+
+```
+{{ source_custom_name }}/{{ season_by_playlist__episode_by_date }} - {{ title }}.{{ ext }}
+```
+
+```
+Author/
+├── tvshow.nfo, poster.jpg
+├── Season 01/                 first playlist; season.nfo holds its name
+│   ├── s01e220815001 - First video.mp4
+│   └── s01e220815002 - Second video of the same day.mp4
+├── Season 02/                 second playlist
+└── Season 2023/               videos outside every playlist, by upload year
+    └── s2023e230501001 - Another video.mp4
+```
+
+Choose the preset, turn on NFO export, and add the video folder to the media server as a TV show library.
+
+- **Season numbers** are given to a playlist once, the lowest free one, and never change. They are stored on the collection.
+- **Episode numbers** are the upload date (`YYMMDD`) plus a three-digit counter for that day. A number stays with its file when other videos are added or deleted, or when the video is downloaded again.
+- **`season.nfo`** is only written for playlist seasons. One you wrote yourself is never overwritten or deleted.
+- **Bilibili multi-part videos** are a season each, like the collection MyTube creates for them.
+
+Limits:
+
+- A video is in one season only, even if several playlists contain it.
+- A video that joins a playlist after it was downloaded, or that is retried from the download history, is filed by year. "Rename existing files" moves it into the season once it is in the playlist's collection.
+- "Rename existing files" applies the global template to the whole library, not the template of a single subscription.
+- An older playlist without a subscription does not become a season on its own, because it cannot be told from a hand-made collection.
+- Put the variable right after `{{ source_custom_name }}/`. Numbers are unique inside that folder only.
+- Two channels with the same name share one show folder.
+- `tvshow.nfo` has no channel description. Plex mostly ignores `season.nfo`, so it is likely to show the season number instead of the playlist name.
 
 ### 3.3 Author-folder organization
 

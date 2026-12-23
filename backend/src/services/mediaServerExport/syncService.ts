@@ -11,19 +11,24 @@ import {
   resolveSafeChildPath,
   writeFileSafeSync,
 } from "../../utils/security";
+import { stripChannelSuffixFromPlaylistName } from "../filenameTemplate/sourceNaming";
+import { getSeasonCollectionName } from "../storageService/collectionRepository";
 import { getSettings } from "../storageService/settings";
 import { getArtifactOwners, getMediaServerArtifactOwners, getVideoById, getVideosForExport } from "../storageService/videoQueries";
 import { removeEmptyDirectoryChain } from "../storageService/fileHelpers";
 import type { Video } from "../storageService";
 import {
   buildEpisodeNfo,
+  buildSeasonNfo,
   buildShowNfo,
   normalizeVideoDateToDay,
 } from "./nfoBuilders";
+import { isMytubeGeneratedNfo } from "./orphanSweep";
 import { planMediaServerExportPaths } from "./pathPlanner";
 import { ArtifactReferenceIndex } from "./artifactReferenceIndex";
 import type {
   MediaServerExportMode,
+  MediaServerExportPlan,
   RemoveMediaServerArtifactsOptions,
   SyncMediaServerArtifactsOptions,
 } from "./types";
@@ -323,6 +328,34 @@ function syncShowArtifacts(video: Video, libraryVideos: Video[]): void {
   }
 }
 
+/** A season.nfo without our marker belongs to the user and is left alone. */
+function isUserSeasonNfo(targetPath: string): boolean {
+  return pathExistsSafeSync(targetPath, VIDEOS_DIR) &&
+    !isMytubeGeneratedNfo(targetPath);
+}
+
+/**
+ * Name a playlist season after its collection (issue #411). Looked up by the
+ * folder rather than by membership, because a download is exported before it is
+ * added to the collection. Seasons made by other presets have no collection and
+ * so never get this file.
+ */
+function syncSeasonNfo(plan: MediaServerExportPlan): void {
+  const { showRootName, seasonNumber } = plan.tvLayout;
+  if (!plan.seasonNfoAbsolutePath || !showRootName || !seasonNumber) return;
+
+  const name = getSeasonCollectionName(showRootName, seasonNumber);
+  if (!name || isUserSeasonNfo(plan.seasonNfoAbsolutePath)) return;
+
+  atomicWriteTextFile(
+    plan.seasonNfoAbsolutePath,
+    buildSeasonNfo(
+      stripChannelSuffixFromPlaylistName(name, showRootName) || name,
+      seasonNumber
+    )
+  );
+}
+
 export function syncMediaServerShowArtifactsForRecord(
   video: Video,
   options: SyncMediaServerArtifactsOptions = {}
@@ -415,6 +448,7 @@ function syncEpisodeArtifacts(
       : undefined,
   });
   atomicWriteTextFile(plan.episodeNfoAbsolutePath, episodeNfo);
+  syncSeasonNfo(plan);
 }
 
 export function syncMediaServerArtifactsForVideo(
@@ -503,6 +537,21 @@ export function removeMediaServerArtifactsForVideo(
 
     if (!plan.tvLayout.isTvCompatible || !plan.tvLayout.showRootRelativeDir) {
       return;
+    }
+
+    const seasonNfoPath = plan.seasonNfoAbsolutePath;
+    if (seasonNfoPath && pathExistsSafeSync(seasonNfoPath, VIDEOS_DIR)) {
+      const seasonStillHasEpisodes = options.preserveSharedArtifacts
+        ? isShared(seasonNfoPath)
+        : (options.libraryVideos ?? getMediaServerArtifactOwners()).some(
+            (candidate) =>
+              candidate.id !== video.id &&
+              planMediaServerExportPaths(candidate)?.seasonNfoAbsolutePath ===
+                seasonNfoPath
+          );
+      if (!seasonStillHasEpisodes && !isUserSeasonNfo(seasonNfoPath)) {
+        removeOwnedArtifact(seasonNfoPath);
+      }
     }
 
     const showStillHasEpisodes = options.preserveSharedArtifacts

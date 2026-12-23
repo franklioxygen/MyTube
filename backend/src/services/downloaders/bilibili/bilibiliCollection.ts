@@ -810,6 +810,7 @@ export async function downloadCollection(
           sourceCollectionName: collectionName || title || "Collection",
           sourceCollectionType: "playlist",
           mediaPlaylistIndex: videoNumber,
+          collectionId: mytubeCollection.id,
         };
         const downloadPart = () =>
           downloadSinglePart(
@@ -1098,6 +1099,7 @@ export async function downloadRemainingParts(
           sourceCollectionName: collectionName || seriesTitle,
           sourceCollectionType: "playlist",
           mediaPlaylistIndex: part,
+          collectionId: collectionId ?? undefined,
         } // filenameTemplateSourceOptions
       );
 

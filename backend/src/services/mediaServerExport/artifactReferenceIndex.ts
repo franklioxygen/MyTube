@@ -30,6 +30,7 @@ export class ArtifactReferenceIndex {
         plan.episodeNfoAbsolutePath, plan.episodeSourceJsonAbsolutePath,
         plan.episodeThumbAliasAbsolutePath, ...plan.showPosterAbsolutePaths,
         ...(plan.showNfoAbsolutePath ? [plan.showNfoAbsolutePath] : []),
+        ...(plan.seasonNfoAbsolutePath ? [plan.seasonNfoAbsolutePath] : []),
       ].map(key))] : [];
       for (const artifact of artifacts) this.counts.set(artifact, (this.counts.get(artifact) ?? 0) + 1);
       this.rows.set(id, { videoPath: video.videoPath, artifacts });

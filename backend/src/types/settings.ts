@@ -3,6 +3,7 @@ export type DownloadFilenameMode = "legacy" | "template";
 export type DownloadFilenamePresetId =
   | "legacy"
   | "media_center_date_index"
+  | "media_center_playlist_season"
   | "source_date_flat"
   | "source_date_id"
   | "channel_year_date_index"

@@ -20,6 +20,7 @@ export interface MediaServerExportPlan {
   episodeSourceJsonAbsolutePath: string;
   episodeThumbAliasAbsolutePath: string;
   showNfoAbsolutePath?: string;
+  seasonNfoAbsolutePath?: string;
   showPosterAbsolutePaths: string[];
   tvLayout: ParsedTvLayout;
 }

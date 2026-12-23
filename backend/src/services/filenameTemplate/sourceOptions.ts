@@ -158,6 +158,15 @@ function resolveStoredSourceCustomName(
   return subscriptionRow?.author || author;
 }
 
+/** Collections backed by a playlist subscription, with the channel they belong to. */
+export function getPlaylistSubscriptionShows(): Map<string, string> {
+  return new Map(
+    [...getCollectionSourceMaps().collectionSourceById]
+      .filter(([, row]) => isPlaylistSource(row))
+      .map(([id, row]) => [id, resolvePlaylistSourceCustomName(row)])
+  );
+}
+
 function resolveStoredSourceCollectionName(input: {
   authorFolderOnly: boolean;
   membershipCollectionName: string;

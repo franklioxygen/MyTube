@@ -8,6 +8,7 @@ import {
   allocateOutputFamilySync,
   type OutputFamilyReservation,
 } from "../../filenameTemplate/outputPathAllocator";
+import { applyPlaylistSeason } from "../../filenameTemplate/playlistSeason";
 import { planVideoOutputPaths } from "../../filenameTemplate/renderer";
 import { enrichSourceOptionsForDownload } from "../../filenameTemplate/sourceOptions";
 import {
@@ -139,7 +140,10 @@ export function planMissAvOutputPaths(
 
     const planned = planVideoOutputPaths({
       settings,
-      context: ctx,
+      context: applyPlaylistSeason(ctx, settings, {
+        collectionId: srcOpts.collectionId,
+        existingLocalVideoId,
+      }),
       videoExtension: mergeOutputFormat,
       thumbnailExtension: "jpg",
       moveThumbnailsToVideoFolder,

@@ -37,6 +37,11 @@ vi.mock("../../../config/paths", () => ({
   SUBTITLES_DIR: testPaths.subtitles,
 }));
 
+const getSeasonCollectionNameMock = vi.hoisted(() => vi.fn());
+vi.mock("../../../services/storageService/collectionRepository", () => ({
+  getSeasonCollectionName: getSeasonCollectionNameMock,
+}));
+
 vi.mock("../../../services/storageService/settings", () => ({
   getSettings: getSettingsMock,
 }));

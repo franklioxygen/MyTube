@@ -181,9 +181,9 @@ function processOneVideo(
     }
 
     if (job.action === "cleanup") {
-      removeMediaServerArtifactsForVideo(video, {
-        libraryVideos: allVideos,
-      });
+      // Cleanup removes every episode, so none may count as still needing the
+      // show and season files.
+      removeMediaServerArtifactsForVideo(video, { libraryVideos: [] });
     } else {
       syncMediaServerArtifactsForRecord(video, {
         modeOverride: job.mode === "off" ? undefined : job.mode,

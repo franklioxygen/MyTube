@@ -409,11 +409,11 @@ export async function runMigrations(options: RunMigrationsOptions = {}) {
     configureDatabase(sqlite);
     logger.info("Database configuration applied (NTFS/FUSE compatible mode).");
 
-    // Before the legacy JSON import, which inserts full video rows.
-    const { ensureVideoAutoTagsColumn } = await import(
-      "../services/storageService/migrations/schemaMigrations"
-    );
+    // Before the legacy JSON import, which inserts full video and collection rows.
+    const { ensureVideoAutoTagsColumn, ensureCollectionSeasonColumns } =
+      await import("../services/storageService/migrations/schemaMigrations");
     ensureVideoAutoTagsColumn();
+    ensureCollectionSeasonColumns();
 
     // Check for legacy data files and run data migration if found. Skipped for
     // database import/restore: re-inserting on-disk JSON there would overwrite

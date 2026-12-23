@@ -416,6 +416,7 @@ describe("bilibiliCollection.downloadCollection", () => {
         sourceCollectionName: "Series",
         sourceCollectionType: "playlist",
         mediaPlaylistIndex: 2,
+        collectionId: "col-existing",
       },
     );
     expect(result).toEqual(
