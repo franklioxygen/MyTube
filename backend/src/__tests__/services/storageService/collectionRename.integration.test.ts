@@ -256,6 +256,27 @@ describe("renameCollection on real files", () => {
     expect(store.videos.get("member").videoPath).toBe("/videos/New/member.mp4");
   });
 
+  it("puts the folders back when one of them cannot be renamed", () => {
+    addVideo("member", "Old");
+    startCollection("Old", ["member"]);
+    const realMove = fs.moveSync.bind(fs);
+    const move = vi.spyOn(fs, "moveSync").mockImplementation((...args) => {
+      if (String(args[0]) === path.join(testPaths.subtitles, "Old")) {
+        throw new Error("EACCES");
+      }
+      realMove(...args);
+    });
+
+    expect(() => renameCollection("col-1", "New")).toThrow(/Failed to rename/);
+    move.mockRestore();
+
+    expect(store.collection.name).toBe("Old");
+    expectAllFilesReachable();
+
+    expect(renameCollection("col-1", "New")?.name).toBe("New");
+    expectAllFilesReachable();
+  });
+
   it("finishes a whole-folder rename on retry when a record could not be saved", () => {
     addVideo("first", "Old");
     addVideo("second", "Old");

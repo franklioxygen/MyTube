@@ -1,5 +1,12 @@
+import path from "path";
 import { VIDEOS_DIR } from "../../config/paths";
-import { pathExistsSafeSync, readFileSafeSync } from "../../utils/security";
+import { logger } from "../../utils/logger";
+import {
+  copyFileSafeSync,
+  ensureDirSafeSync,
+  pathExistsSafeSync,
+  readFileSafeSync,
+} from "../../utils/security";
 import { getSettings } from "../storageService/settings";
 import { getVideoById } from "../storageService/videos";
 import type { Video } from "../storageService/types";
@@ -36,6 +43,41 @@ function readExistingSourceInfoForRelocation(
   }
 }
 
+/**
+ * Puts a copy of the source JSON beside the moved video. Unlike the other
+ * sidecars it cannot be rebuilt, so the old one may only be removed once this
+ * copy exists. Answers false when it could not be made.
+ */
+function copySourceJson(
+  mode: MediaServerExportMode,
+  oldPath: string,
+  videoAfter: Video
+): boolean {
+  const newPath =
+    planMediaServerExportPaths(videoAfter)?.episodeSourceJsonAbsolutePath;
+  if (mode !== "nfo_and_source_json" || !newPath) {
+    return true;
+  }
+
+  try {
+    if (
+      pathExistsSafeSync(oldPath, VIDEOS_DIR) &&
+      !pathExistsSafeSync(newPath, VIDEOS_DIR)
+    ) {
+      ensureDirSafeSync(path.dirname(newPath), VIDEOS_DIR);
+      copyFileSafeSync(oldPath, VIDEOS_DIR, newPath, VIDEOS_DIR);
+    }
+    return true;
+  } catch (error) {
+    logger.error(
+      "Could not copy the source JSON of a moved video; keeping its old sidecar files",
+      error instanceof Error ? error : new Error(String(error)),
+      { videoId: videoAfter.id }
+    );
+    return false;
+  }
+}
+
 export function relocateMediaServerArtifactsAroundMove(
   videoBefore: Video,
   performMove: () => boolean
@@ -53,7 +95,17 @@ export function relocateMediaServerArtifactsAroundMove(
     oldPlan.episodeSourceJsonAbsolutePath
   );
 
-  removeMediaServerArtifactsForVideo(videoBefore);
+  const videoAfter = getVideoById(videoBefore.id);
+  if (
+    videoAfter &&
+    !copySourceJson(mode, oldPlan.episodeSourceJsonAbsolutePath, videoAfter)
+  ) {
+    return moved;
+  }
+
+  removeMediaServerArtifactsForVideo(videoBefore, {
+    preserveSharedArtifacts: true,
+  });
 
   if (oldPlan.tvLayout.isTvCompatible && oldPlan.tvLayout.showRootRelativeDir) {
     syncMediaServerShowArtifactsForShowRoot(oldPlan.tvLayout.showRootRelativeDir, {
@@ -61,7 +113,6 @@ export function relocateMediaServerArtifactsAroundMove(
     });
   }
 
-  const videoAfter = getVideoById(videoBefore.id);
   if (videoAfter) {
     syncMediaServerArtifactsForRecord(videoAfter, {
       modeOverride: mode,

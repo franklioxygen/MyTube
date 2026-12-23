@@ -951,16 +951,23 @@ export function renameCollectionDirectories(
     return false;
   }
 
-  const resultVideo = processDirectoryRename(VIDEOS_DIR, sanitizedOldName, sanitizedNewName);
-  const resultImage = processDirectoryRename(IMAGES_DIR, sanitizedOldName, sanitizedNewName);
-  const resultSmallImage = processDirectoryRename(
-    IMAGES_SMALL_DIR,
-    sanitizedOldName,
-    sanitizedNewName,
-  );
-  const resultSubtitle = processDirectoryRename(SUBTITLES_DIR, sanitizedOldName, sanitizedNewName);
+  const renamedRoots: string[] = [];
+  for (const root of [VIDEOS_DIR, IMAGES_DIR, IMAGES_SMALL_DIR, SUBTITLES_DIR]) {
+    // Without an old folder nothing is renamed here, and a folder that already
+    // has the new name is not ours to rename back.
+    const hasOldDir = pathExists(buildStoragePath(root, sanitizedOldName));
+    if (!processDirectoryRename(root, sanitizedOldName, sanitizedNewName)) {
+      for (const renamedRoot of renamedRoots) {
+        processDirectoryRename(renamedRoot, sanitizedNewName, sanitizedOldName);
+      }
+      return false;
+    }
+    if (hasOldDir) {
+      renamedRoots.push(root);
+    }
+  }
 
-  return resultVideo && resultImage && resultSmallImage && resultSubtitle;
+  return true;
 }
 
 /**
