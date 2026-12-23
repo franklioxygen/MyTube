@@ -26,6 +26,7 @@ describe('collectionsService', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         settingsMocks.getSettings.mockReturnValue({});
+        vi.mocked(collectionFileManager.isVideoInCollectionFolder).mockReturnValue(true);
     });
 
     describe('generateUniqueCollectionName', () => {
@@ -333,6 +334,26 @@ describe('collectionsService', () => {
                  collectionFileManager.moveAllFilesFromCollection
              ).mock.calls[0];
              expect(targetVideoDir).not.toContain('Other Col');
+        });
+
+        it('should leave files outside the collection folder alone, whatever the author mode or other collections', () => {
+             const mockCollection = { id: 'col1', name: 'Col Name', videos: ['vid1'] };
+             const otherCollection = { id: 'col2', name: 'Other Col', videos: ['vid1'] };
+             vi.mocked(collectionFileManager.isVideoInCollectionFolder).mockReturnValue(false);
+             vi.mocked(collectionRepo.atomicUpdateCollection).mockImplementation((id, fn) => {
+                 return fn({ ...mockCollection } as any);
+             });
+             vi.mocked(videosService.getVideoById).mockReturnValue({ id: 'vid1', author: 'Author A' } as any);
+             vi.mocked(collectionRepo.getCollections).mockReturnValue([otherCollection as any]);
+
+             for (const authorOrganizationMode of ['root', 'author_folder_only']) {
+                 settingsMocks.getSettings.mockReturnValue({ authorOrganizationMode });
+                 const result = collectionsService.removeVideoFromCollection('col1', 'vid1');
+                 expect(result?.videos).not.toContain('vid1');
+             }
+
+             expect(collectionFileManager.moveAllFilesFromCollection).not.toHaveBeenCalled();
+             expect(videosService.updateVideo).not.toHaveBeenCalled();
         });
 
         it('should remove video without moving files when explicitly disabled', () => {

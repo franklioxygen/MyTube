@@ -666,7 +666,13 @@ export class TaskProcessor {
       // If task has a collectionId, add video to collection
       if (task.collectionId && videoData.id) {
         try {
-          storageService.addVideoToCollection(task.collectionId, videoData.id);
+          // The subscription's own template already placed the files; linking
+          // would otherwise follow the global naming and move them.
+          storageService.addVideoToCollection(
+            task.collectionId,
+            videoData.id,
+            subscriptionFilenameTemplate ? { moveFiles: false } : undefined
+          );
           logger.info(
             `Added video ${videoData.id} to collection ${task.collectionId}`
           );
