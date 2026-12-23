@@ -823,6 +823,8 @@ export const pt = {
   cleanupEmptyCollectionsFailed: "Falha ao limpar as coleções vazias",
   deleteVideo: "Excluir Vídeo",
   redownloadVideo: "Baixar vídeo novamente",
+  redownloadVideoConfirm:
+    "Baixar este vídeo novamente da origem? O novo arquivo substitui o atual quando o download termina, e as cópias de qualidade inferior são excluídas.",
   redownloadThumbnail: "Baixar miniatura novamente",
   noSourceUrlAvailable: "Nenhuma URL de origem disponível",
   downloadAlreadyInProgress: "O download já está em andamento",
@@ -1534,6 +1536,8 @@ export const pt = {
     "Se voce quer pastas por autor sem colecoes de autor duplicadas no MyTube, use Somente pastas de autor.",
   authorOrganizationModeTemplateNote:
     "As pastas de autor agora se aplicam a presets legacy e nao legacy. As subpastas do template sao criadas dentro da pasta do autor quando um modo de pasta de autor esta ativo.",
+  authorOrganizationModeExistingFiles:
+    "Isto só se aplica a novos downloads. Para mover os arquivos que você já tem, salve primeiro as configurações e depois use a renomeação. Ela também pode tirar arquivos das pastas de playlists e coleções.",
   cleanupAuthorCollections: "Limpar colecoes de autor existentes",
   cleanupAuthorCollectionsDescription:
     "Depois de mudar para Somente pastas de autor, remova links redundantes de colecoes de autor de videos que ja pertencem a outra colecao. Os arquivos no disco nao serao movidos.",
@@ -2039,6 +2043,7 @@ export const pt = {
   qualityInsufficientSpace: "Espaço livre insuficiente (são necessários pelo menos {required}, restam {free})",
   qualityGenerated: "{quality} está pronto",
   qualitySwitch: "Trocar",
+  qualityStallSuggestion: "A reprodução continua travando. Trocar para {quality}?",
   qualityVariantUnavailable: "O arquivo {quality} não está disponível; voltamos ao original",
   qualityUnavailableCloud: "Ainda não disponível para vídeos na nuvem",
   qualityUnavailableMount: "Ainda não disponível para pastas montadas",

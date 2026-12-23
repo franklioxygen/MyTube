@@ -37,6 +37,8 @@ interface VideoInfoProps {
     onUnsubscribe?: () => void;
     onToggleVisibility?: () => void;
     onToggleLock?: () => void;
+    isReDownloading?: boolean;
+    onReDownload?: () => void;
     onSeek?: (seconds: number) => void;
 }
 
@@ -63,6 +65,8 @@ const VideoInfo: React.FC<VideoInfoProps> = ({
     onUnsubscribe,
     onToggleVisibility,
     onToggleLock,
+    isReDownloading = false,
+    onReDownload,
     onSeek
 }) => {
     const { videoRef, videoResolution, needsDetection } = useVideoResolution(video);
@@ -152,6 +156,8 @@ const VideoInfo: React.FC<VideoInfoProps> = ({
                     onToggleVisibility={onToggleVisibility}
                     isTogglingLock={isTogglingLock}
                     onToggleLock={onToggleLock}
+                    isReDownloading={isReDownloading}
+                    onReDownload={onReDownload}
                 />
             </Stack>
 

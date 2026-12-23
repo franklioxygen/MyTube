@@ -1,4 +1,4 @@
-import type { VideoVariantsResponse } from '../types';
+import type { VideoVariant, VideoVariantsResponse } from '../types';
 
 /** The player's quality preference: the original file, or a maximum height. */
 export type QualityPreference = 'original' | number;
@@ -51,4 +51,16 @@ export const pickVariantForPreference = (
         .filter((candidate) => candidate.height <= preference)
         .sort((a, b) => b.height - a.height);
     return fitting[0]?.id ?? null;
+};
+
+/** The best existing copy below the file that is playing, or null when that is the smallest. */
+export const pickLowerVariant = (
+    data: VideoVariantsResponse | undefined,
+    selectedVariant: VideoVariant | null
+): VideoVariant | null => {
+    if (!data) return null;
+    const currentHeight = selectedVariant?.height ?? data.original.height ?? Number.POSITIVE_INFINITY;
+    return data.variants
+        .filter((variant) => variant.height < currentHeight)
+        .sort((a, b) => b.height - a.height)[0] ?? null;
 };

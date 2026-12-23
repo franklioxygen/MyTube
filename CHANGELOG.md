@@ -12,6 +12,9 @@
 ### Feature
 
 - Open a video in any Android player with System player under "Play with..." ([#612](https://github.com/franklioxygen/MyTube/pull/612)). It hands the video to Android without naming an app, so Android opens the default video player or asks which installed player to use. The entry is shown only on Android.
+- Download a video again from its own page ([#625](https://github.com/franklioxygen/MyTube/pull/625), [#509](https://github.com/franklioxygen/MyTube/issues/509)). The button was only on the Manage page and in the download history. It asks first, because the new file replaces the current one and removes its lower-quality copies. When the download finishes, an open page switches to the new file at the same position, without a reload.
+- The player offers a lower quality when playback keeps stalling ([#625](https://github.com/franklioxygen/MyTube/pull/625), [#509](https://github.com/franklioxygen/MyTube/issues/509)). After three stalls within two minutes, or one of ten seconds, it suggests the next smaller copy, in fullscreen too. It never switches on its own, and the choice applies to that video only. Only copies that were already made are offered.
+- The Author Organization setting now says that it applies to new downloads only, and links to the rename tool that moves existing files ([#625](https://github.com/franklioxygen/MyTube/pull/625), [#509](https://github.com/franklioxygen/MyTube/issues/509)).
 
 ### Fix
 

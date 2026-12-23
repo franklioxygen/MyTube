@@ -93,6 +93,21 @@ describe('FileOrganizationSettings', () => {
         expect(screen.getByText('authorOrganizationModeTemplateNote')).toBeInTheDocument();
     });
 
+    it('should point at the rename that moves existing files', async () => {
+        const user = userEvent.setup();
+        const scrollIntoView = vi.fn();
+        render(
+            <>
+                <div id="filenameBatchRename-section" ref={(node) => { if (node) node.scrollIntoView = scrollIntoView; }} />
+                <FileOrganizationSettings {...defaultProps} />
+            </>
+        );
+
+        expect(screen.getByText('authorOrganizationModeExistingFiles')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'filenameBatchRenameButton' }));
+        expect(scrollIntoView).toHaveBeenCalled();
+    });
+
     it('should show author collection cleanup action in folder-only mode', async () => {
         const user = userEvent.setup();
         render(

@@ -11,7 +11,7 @@ UPDATE_KEY_LIST=1 npx vitest run src/utils/locales/__tests__/localeParity.test.t
 
 This list is intentionally unnumbered. When new keys are inserted, only the local section order changes.
 
-Total keys: 1698
+Total keys: 1701
 
 ## Summary
 
@@ -28,7 +28,7 @@ Total keys: 1698
 | Task Hooks | 101 | `taskHooks` | `cleanupTempFilesFailed` |
 | Cookie Settings | 13 | `cookieSettings` | `youtubeCookiesMayHaveExpired` |
 | Cloud Drive | 39 | `cloudDriveSettings` | `clearThumbnailCacheConfirmMessage` |
-| Manage | 46 | `manageContent` | `confirmBulkDelete` |
+| Manage | 47 | `manageContent` | `confirmBulkDelete` |
 | Video Player | 35 | `playing` | `loadingVideo` |
 | D Mode (canvas + WebCodecs playback, no media element) | 37 | `compatibilityMode` | `deletingVideos` |
 | Login | 23 | `signIn` | `tooManyAttempts` |
@@ -55,7 +55,7 @@ Total keys: 1698
 | Disclaimer | 3 | `disclaimerTitle` | `history` |
 | Existing Video Detection | 25 | `existingVideoDetected` | `changeSettings` |
 | Sorting | 11 | `select` | `random` |
-| yt-dlp Configuration | 59 | `ytDlpConfiguration` | `cleanupAuthorCollectionsFailed` |
+| yt-dlp Configuration | 60 | `ytDlpConfiguration` | `cleanupAuthorCollectionsFailed` |
 | Cloudflare Tunnel | 16 | `cloudflaredTunnel` | `managedInDashboard` |
 | Database Export/Import | 41 | `exportImportDatabase` | `backupDatabasesCleanedUp` |
 | Media Integrity Audit | 14 | `mediaIntegrityAudit` | `mediaIntegrityAuditActionManualReview` |
@@ -66,7 +66,7 @@ Total keys: 1698
 | Filename template reference (information panel) | 45 | `filenameRefInformationTitle` | `filenameRefItemNestedPathDesc` |
 | Statistics | 87 | `statisticsTitle` | `openCollection` |
 | Gesture Login (admin only) | 58 | `or` | `danmakuDelete` |
-| Player quality (variants) | 30 | `quality` | `qualityCancelFailed` |
+| Player quality (variants) | 31 | `quality` | `qualityCancelFailed` |
 | Multi-instance federation | 81 | `federationTitle` | `federationLoadError` |
 
 ### Author avatar management
@@ -777,6 +777,7 @@ Total keys: 1698
 | `cleanupEmptyCollectionsFailed` |
 | `deleteVideo` |
 | `redownloadVideo` |
+| `redownloadVideoConfirm` |
 | `redownloadThumbnail` |
 | `noSourceUrlAvailable` |
 | `downloadAlreadyInProgress` |
@@ -1464,6 +1465,7 @@ Total keys: 1698
 | `authorOrganizationModeAuthorCollectionLinkedDescription` |
 | `authorOrganizationModeRecommendation` |
 | `authorOrganizationModeTemplateNote` |
+| `authorOrganizationModeExistingFiles` |
 | `cleanupAuthorCollections` |
 | `cleanupAuthorCollectionsDescription` |
 | `cleanupAuthorCollectionsButton` |
@@ -1924,6 +1926,7 @@ Total keys: 1698
 | `qualityInsufficientSpace` |
 | `qualityGenerated` |
 | `qualitySwitch` |
+| `qualityStallSuggestion` |
 | `qualityVariantUnavailable` |
 | `qualityUnavailableCloud` |
 | `qualityUnavailableMount` |

@@ -32,6 +32,7 @@ describe('VideoKebabMenu', () => {
     const onDelete = vi.fn();
     const onToggleVisibility = vi.fn();
     const onToggleLock = vi.fn();
+    const onReDownload = vi.fn();
     const onAddTag = vi.fn();
 
     beforeEach(() => {
@@ -177,6 +178,7 @@ describe('VideoKebabMenu', () => {
                 onDelete={onDelete}
                 onToggleVisibility={onToggleVisibility}
                 onToggleLock={onToggleLock}
+                onReDownload={onReDownload}
                 onAddTag={onAddTag}
                 video={{ visibility: 1 }}
             />
@@ -186,9 +188,9 @@ describe('VideoKebabMenu', () => {
         expect(screen.queryByRole('menu')).not.toBeInTheDocument();
         const buttons = within(dialog).getAllByRole('button');
         expect(buttons.map(button => button.textContent)).toEqual([
-            '', 'share', 'playWith', 'addToCollection', 'addTag', 'hideVideo', 'lockVideo', 'delete',
+            '', 'share', 'playWith', 'addToCollection', 'addTag', 'hideVideo', 'lockVideo', 'redownloadVideo', 'delete',
         ]);
-        const callbacks = [onShare, onPlayWith, onAddToCollection, onAddTag, onToggleVisibility, onToggleLock, onDelete];
+        const callbacks = [onShare, onPlayWith, onAddToCollection, onAddTag, onToggleVisibility, onToggleLock, onReDownload, onDelete];
         buttons.slice(1).forEach((button, index) => {
             fireEvent.click(button);
             expect(callbacks[index]).toHaveBeenCalledTimes(1);
@@ -210,6 +212,7 @@ describe('VideoKebabMenu', () => {
                 onDelete={onDelete}
                 onToggleVisibility={onToggleVisibility}
                 onToggleLock={onToggleLock}
+                onReDownload={onReDownload}
                 onAddTag={onAddTag}
             />
         );

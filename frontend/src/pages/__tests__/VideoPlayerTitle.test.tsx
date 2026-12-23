@@ -42,6 +42,13 @@ vi.mock('../../hooks/useSponsorBlockSegments', () => ({
     useSponsorBlockSegments: () => ({ data: undefined }),
 }));
 
+vi.mock('../../contexts/DownloadContext', () => ({
+    useDownload: () => ({ activeDownloads: [], queuedDownloads: [] }),
+}));
+vi.mock('../../components/ManagePage/hooks/useVideoReDownload', () => ({
+    useVideoReDownload: () => ({ handleReDownload: vi.fn(), isReDownloading: () => false }),
+}));
+vi.mock('../../hooks/useReplacedVideoFile', () => ({ useReplacedVideoFile: () => null }));
 vi.mock('../../hooks/useVideoQueries', () => ({
     useVideoQueries: () => ({
         video: mockVideo,

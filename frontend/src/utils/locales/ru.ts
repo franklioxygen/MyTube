@@ -820,6 +820,8 @@ export const ru = {
   cleanupEmptyCollectionsFailed: "Не удалось очистить пустые коллекции",
   deleteVideo: "Удалить видео",
   redownloadVideo: "Скачать видео заново",
+  redownloadVideoConfirm:
+    "Скачать это видео из источника заново? Когда загрузка завершится, новый файл заменит текущий, а его копии в более низком качестве будут удалены.",
   redownloadThumbnail: "Скачать миниатюру заново",
   noSourceUrlAvailable: "URL источника недоступен",
   downloadAlreadyInProgress: "Загрузка уже выполняется",
@@ -1528,6 +1530,8 @@ export const ru = {
     "Если вам нужны папки по авторам без дублирующих коллекций автора в MyTube, используйте Только папки автора.",
   authorOrganizationModeTemplateNote:
     "Папки авторов теперь применяются к legacy- и non-legacy-пресетам имен файлов. Подпапки шаблона создаются внутри папки автора, когда включен режим папок автора.",
+  authorOrganizationModeExistingFiles:
+    "Это действует только для новых загрузок. Чтобы переместить уже имеющиеся файлы, сначала сохраните настройки, затем запустите переименование. Оно может переместить и файлы из папок плейлистов и коллекций.",
   cleanupAuthorCollections: "Очистить существующие коллекции автора",
   cleanupAuthorCollectionsDescription:
     "После переключения на Только папки автора удаляет лишние связи коллекций автора у видео, которые уже входят в другую коллекцию. Файлы на диске не перемещаются.",
@@ -2034,6 +2038,7 @@ export const ru = {
   qualityInsufficientSpace: "Недостаточно свободного места (нужно не меньше {required}, осталось {free})",
   qualityGenerated: "{quality} готово",
   qualitySwitch: "Переключить",
+  qualityStallSuggestion: "Воспроизведение постоянно прерывается. Переключить на {quality}?",
   qualityVariantUnavailable: "Файл {quality} недоступен; включено исходное качество",
   qualityUnavailableCloud: "Пока недоступно для видео в облаке",
   qualityUnavailableMount: "Пока недоступно для подключённых папок",

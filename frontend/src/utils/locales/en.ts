@@ -791,6 +791,8 @@ export const en = {
   cleanupEmptyCollectionsFailed: "Failed to clean up empty collections",
   deleteVideo: "Delete Video",
   redownloadVideo: "Re-download Video",
+  redownloadVideoConfirm:
+    "Download this video from its source again? The new file replaces the current one when the download finishes, and its lower-quality copies are deleted.",
   redownloadThumbnail: "Re-download Thumbnail",
   noSourceUrlAvailable: "No source URL available",
   downloadAlreadyInProgress: "Download already in progress",
@@ -1491,6 +1493,8 @@ export const en = {
     "If you want author-based folders without duplicate author collections in MyTube, use Author folders only.",
   authorOrganizationModeTemplateNote:
     "Author folders apply to legacy and non-legacy filename presets. Template subfolders are created inside the author folder when an author-folder mode is enabled.",
+  authorOrganizationModeExistingFiles:
+    "This only applies to new downloads. To move the files you already have, save the settings first, then use the rename tool. It can also move files out of playlist and collection folders.",
   cleanupAuthorCollections: "Clean Up Existing Author Collections",
   cleanupAuthorCollectionsDescription:
     "After switching to Author folders only, remove redundant author-collection links from videos that already belong to another collection. Files on disk are not moved.",
@@ -1990,6 +1994,7 @@ export const en = {
   qualityInsufficientSpace: "Not enough free space (needs at least {required}, {free} left)",
   qualityGenerated: "{quality} is ready",
   qualitySwitch: "Switch",
+  qualityStallSuggestion: "Playback keeps stalling. Switch to {quality}?",
   qualityVariantUnavailable: "The {quality} file is unavailable; switched back to the original",
   qualityUnavailableCloud: "Not available for cloud videos yet",
   qualityUnavailableMount: "Not available for mounted folders yet",

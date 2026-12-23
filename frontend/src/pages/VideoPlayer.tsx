@@ -12,12 +12,14 @@ import { useLocation, useNavigate, useParams } from 'react-router';
 import CollectionModal from '../components/CollectionModal';
 import ConfirmationModal from '../components/ConfirmationModal';
 import SubscribeModal from '../components/SubscribeModal';
+import { useVideoReDownload } from '../components/ManagePage/hooks/useVideoReDownload';
 import CommentsSection from '../components/VideoPlayer/CommentsSection';
 import UpNextSidebar from '../components/VideoPlayer/UpNextSidebar';
 import AudioModePlayer from '../components/VideoPlayer/AudioModePlayer';
 import AudioUpNextSidebar from '../components/VideoPlayer/AudioUpNextSidebar';
 import VideoControls from '../components/VideoPlayer/VideoControls';
 import QualityControl from '../components/VideoPlayer/VideoControls/QualityControl';
+import QualityStallNotice from '../components/VideoPlayer/VideoControls/QualityStallNotice';
 import CompatibilityPlayer from '../components/VideoPlayer/CompatibilityPlayer';
 import LiveTranslationStatusAlert from '../components/VideoPlayer/LiveTranslationStatusAlert';
 import VideoInfo from '../components/VideoPlayer/VideoInfo';
@@ -26,9 +28,12 @@ import { useLiveTranslationAvailability } from '../hooks/useLiveTranslationAvail
 import { useLiveTranslationSubtitleTrack } from '../hooks/useLiveTranslationSubtitleTrack';
 import { getLiveTranslationLanguageLabel } from '../utils/liveTranslationLanguages';
 import { useAuth } from '../contexts/AuthContext';
+import { useDownload } from '../contexts/DownloadContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useVideo } from '../contexts/VideoContext';
 import { useCloudStorageUrl } from '../hooks/useCloudStorageUrl';
+import { usePlaybackStalls } from '../hooks/usePlaybackStalls';
+import { useReplacedVideoFile } from '../hooks/useReplacedVideoFile';
 import { useSettings } from '../hooks/useSettings';
 import { useSponsorBlockSegments } from '../hooks/useSponsorBlockSegments';
 import { resolveSponsorBlockCategories, sponsorBlockProviderFor } from '../utils/sponsorBlock';
@@ -214,7 +219,13 @@ const VideoPlayer: React.FC = () => {
         ? undefined
         : video?.videoPath;
     // Get cloud storage URLs
-    const videoUrl = useCloudStorageUrl(mediaPath, isAudio ? 'audio' : 'video', video?.signedUrl);
+    const storedVideoUrl = useCloudStorageUrl(mediaPath, isAudio ? 'audio' : 'video', video?.signedUrl);
+    // After a re-download the same path holds another file, which the player
+    // and the browser cache only notice under another URL.
+    const replacedFile = useReplacedVideoFile({ videoId: id, video, videos, hasSettledDetail });
+    const videoUrl = replacedFile && storedVideoUrl && mediaPath?.startsWith('/videos/')
+        ? `${storedVideoUrl}?v=${encodeURIComponent(replacedFile)}`
+        : storedVideoUrl;
     // A native video may fall back to its source page; a remote one plays only
     // through the gateway.
     const originalPlayerSrc = (isRemoteVideo(video) ? videoUrl : videoUrl || video?.sourceUrl) || null;
@@ -226,6 +237,8 @@ const VideoPlayer: React.FC = () => {
         originalSrc: originalPlayerSrc,
         originalMediaPath: video?.videoPath,
     });
+    // Only watched while there is a smaller file to offer.
+    const stalls = usePlaybackStalls(videoElement, quality.lowerVariant ? quality.src : null);
     // Still null when nothing can play yet, as before: the players read a
     // missing source as "no source", though their props are typed string.
     const playerSrc = quality.src as string;
@@ -477,6 +490,28 @@ const VideoPlayer: React.FC = () => {
             confirmText: t('delete'),
             cancelText: t('cancel'),
             isDanger: true
+        });
+    };
+
+    const { handleReDownload, isReDownloading } = useVideoReDownload();
+    const { activeDownloads, queuedDownloads } = useDownload();
+    // Only what was downloaded from a page can be downloaded again.
+    const canReDownload = Boolean(video) && !isRemoteVideo(video) && isHttpUrl(video?.sourceUrl ?? '');
+    const isSourceDownloading = canReDownload && (
+        isReDownloading(video?.sourceUrl) ||
+        [...activeDownloads, ...queuedDownloads].some((download) => download.sourceUrl === video?.sourceUrl)
+    );
+
+    const handleReDownloadClick = () => {
+        if (!video) return;
+        setConfirmationModal({
+            isOpen: true,
+            title: t('redownloadVideo'),
+            message: t('redownloadVideoConfirm'),
+            onConfirm: () => handleReDownload(video),
+            confirmText: t('redownloadVideo'),
+            cancelText: t('cancel'),
+            isDanger: false
         });
     };
 
@@ -868,6 +903,15 @@ const VideoPlayer: React.FC = () => {
                                 durationSeconds={parseDuration(video.duration) || null}
                             />
                         ) : undefined}
+                        notice={stalls.isStalling && quality.lowerVariant ? (
+                            <QualityStallNotice
+                                quality={qualityLabel(quality.lowerVariant.height)}
+                                onSwitch={() => {
+                                    if (quality.lowerVariant) quality.switchTo(quality.lowerVariant.id);
+                                }}
+                                onDismiss={stalls.dismiss}
+                            />
+                        ) : undefined}
                         onSourceError={quality.handleSourceError}
                         poster={posterUrl || localPosterUrl || video?.thumbnailUrl}
                         autoPlay={autoPlay}
@@ -934,6 +978,8 @@ const VideoPlayer: React.FC = () => {
                             onUnsubscribe={handleUnsubscribe}
                             onToggleVisibility={can('canEdit') ? handleToggleVisibility : undefined}
                             onToggleLock={can('canEdit') ? handleToggleLock : undefined}
+                            onReDownload={canReDownload ? handleReDownloadClick : undefined}
+                            isReDownloading={isSourceDownloading}
                             onSeek={handleDescriptionSeek}
                         />
 

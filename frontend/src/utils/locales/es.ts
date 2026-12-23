@@ -826,6 +826,8 @@ export const es = {
   cleanupEmptyCollectionsFailed: "No se pudieron limpiar las colecciones vacías",
   deleteVideo: "Eliminar Video",
   redownloadVideo: "Volver a descargar video",
+  redownloadVideoConfirm:
+    "¿Volver a descargar este video desde su origen? El archivo nuevo sustituye al actual cuando termina la descarga, y se eliminan sus copias de menor calidad.",
   redownloadThumbnail: "Volver a descargar miniatura",
   noSourceUrlAvailable: "No hay URL de origen disponible",
   downloadAlreadyInProgress: "La descarga ya está en progreso",
@@ -1547,6 +1549,8 @@ export const es = {
     "Si quieres carpetas por autor sin colecciones de autor duplicadas en MyTube, usa Solo carpetas de autor.",
   authorOrganizationModeTemplateNote:
     "Las carpetas de autor ahora se aplican a presets legacy y no legacy. Las subcarpetas de la plantilla se crean dentro de la carpeta del autor cuando un modo de carpeta de autor esta activo.",
+  authorOrganizationModeExistingFiles:
+    "Esto solo se aplica a las descargas nuevas. Para mover los archivos que ya tienes, guarda primero la configuración y luego usa el cambio de nombre. También puede sacar archivos de las carpetas de listas de reproducción y colecciones.",
   cleanupAuthorCollections: "Limpiar colecciones de autor existentes",
   cleanupAuthorCollectionsDescription:
     "Despues de cambiar a Solo carpetas de autor, elimina los vinculos redundantes de colecciones de autor de videos que ya pertenecen a otra coleccion. Los archivos en disco no se moveran.",
@@ -2054,6 +2058,7 @@ export const es = {
   qualityInsufficientSpace: "No hay espacio suficiente (se necesitan al menos {required}, quedan {free})",
   qualityGenerated: "{quality} está listo",
   qualitySwitch: "Cambiar",
+  qualityStallSuggestion: "La reproducción se detiene una y otra vez. ¿Cambiar a {quality}?",
   qualityVariantUnavailable: "El archivo {quality} no está disponible; se volvió al original",
   qualityUnavailableCloud: "Aún no disponible para vídeos en la nube",
   qualityUnavailableMount: "Aún no disponible para carpetas montadas",

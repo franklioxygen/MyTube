@@ -19,6 +19,7 @@ import { useSettingsJobPolling } from '../../hooks/useSettingsJobPolling';
 import { Settings } from '../../types';
 import { api } from '../../utils/apiClient';
 import {
+    FILENAME_BATCH_RENAME_SECTION_ID,
     FILENAME_ID_SOURCE_SEMANTICS_VERSION,
     RenameJob,
     renameJobUrl,
@@ -109,7 +110,7 @@ const FilenameBatchRenameSection: React.FC<FilenameBatchRenameSectionProps> = ({
     const isRenameComplete = renameJob?.status === 'completed';
 
     return (
-        <Box sx={{ mt: 3 }}>
+        <Box sx={{ mt: 3 }} id={FILENAME_BATCH_RENAME_SECTION_ID}>
             <Typography variant="subtitle1" fontWeight={600} gutterBottom>
                 {t('filenameBatchRenameButton')}
             </Typography>

@@ -1,4 +1,4 @@
-import { Add, Cast, Delete, Lock, LockOpen, Share, Visibility, VisibilityOff } from '@mui/icons-material';
+import { Add, Cast, Delete, Lock, LockOpen, Replay, Share, Visibility, VisibilityOff } from '@mui/icons-material';
 import { Button, Menu, MenuItem, Stack, Tooltip, useMediaQuery, useTheme } from '@mui/material';
 import React, { useState } from 'react';
 import { useLanguage } from '../../../contexts/LanguageContext';
@@ -22,6 +22,8 @@ interface VideoActionButtonsProps {
     onToggleVisibility?: () => void;
     isTogglingLock?: boolean;
     onToggleLock?: () => void;
+    isReDownloading?: boolean;
+    onReDownload?: () => void;
 }
 
 const VideoActionButtons: React.FC<VideoActionButtonsProps> = ({
@@ -32,7 +34,9 @@ const VideoActionButtons: React.FC<VideoActionButtonsProps> = ({
     isTogglingVisibility = false,
     onToggleVisibility,
     isTogglingLock = false,
-    onToggleLock
+    onToggleLock,
+    isReDownloading = false,
+    onReDownload
 }) => {
     const { t } = useLanguage();
     const { handleShare: shareVideo } = useShareVideo(video);
@@ -307,6 +311,20 @@ const VideoActionButtons: React.FC<VideoActionButtonsProps> = ({
                             </Button>
                         </Tooltip>
                     )}
+                    {onReDownload && (
+                        <Tooltip title={t('redownloadVideo')} disableHoverListener={isTouch}>
+                            <Button
+                                variant="outlined"
+                                color="inherit"
+                                aria-label={t('redownloadVideo')}
+                                onClick={onReDownload}
+                                loading={isReDownloading}
+                                sx={{ minWidth: 'auto', p: 1, color: 'text.secondary', borderColor: 'text.secondary', '&:hover': { color: 'primary.main', borderColor: 'primary.main' } }}
+                            >
+                                <Replay />
+                            </Button>
+                        </Tooltip>
+                    )}
                     {onDelete && (
                         <Tooltip title={t('delete')} disableHoverListener={isTouch}>
                             <Button
@@ -338,6 +356,8 @@ const VideoActionButtons: React.FC<VideoActionButtonsProps> = ({
                     onToggleVisibility={onToggleVisibility}
                     isTogglingLock={isTogglingLock}
                     onToggleLock={onToggleLock}
+                    isReDownloading={isReDownloading}
+                    onReDownload={onReDownload}
                     isLocked={isLocked}
                     video={video}
                 />

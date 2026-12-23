@@ -46,6 +46,8 @@ const mockSetIsDeleting = vi.fn();
 const mockHandleSubtitlesToggle = vi.fn(), mockHandleLoopToggle = vi.fn(), mockScrollTo = vi.fn();
 const mockStatisticsRecordEvent = vi.fn();
 const mockHandleQualitySourceError = vi.fn();
+const mockHandleReDownload = vi.fn();
+const mockSwitchTo = vi.fn();
 
 // ---- Mutable mock state (overridable per test) ----
 
@@ -57,6 +59,9 @@ let mockVideoCollectionsReturn: Record<string, unknown>;
 let mockVideoRecommendationsReturn: unknown;
 let mockVideoPlayerSettingsReturn: Record<string, unknown>;
 let mockStatisticsIngestionReturn: Record<string, unknown>;
+let mockDownloads: { activeDownloads: unknown[]; queuedDownloads: unknown[] };
+let mockReplacedFile: string | null;
+let mockLowerVariant: { id: string; height: number } | null;
 
 // ---- Mock hooks ----
 
@@ -84,6 +89,18 @@ vi.mock('../../hooks/useSettings', () => ({
     useSettings: () => mockSettingsData,
 }));
 
+vi.mock('../../contexts/DownloadContext', () => ({
+    useDownload: () => mockDownloads,
+}));
+
+vi.mock('../../components/ManagePage/hooks/useVideoReDownload', () => ({
+    useVideoReDownload: () => ({ handleReDownload: mockHandleReDownload, isReDownloading: () => false }),
+}));
+
+vi.mock('../../hooks/useReplacedVideoFile', () => ({
+    useReplacedVideoFile: () => mockReplacedFile,
+}));
+
 vi.mock('../../hooks/useVideoQueries', () => ({
     useVideoQueries: () => mockVideoQueryReturn,
 }));
@@ -93,7 +110,7 @@ vi.mock('../../hooks/useSponsorBlockSegments', () => ({
     useSponsorBlockSegments: (videoId: string | undefined) => mockUseSponsorBlockSegments(videoId),
 }));
 
-vi.mock('../../hooks/useCloudStorageUrl', () => ({ useCloudStorageUrl: () => 'url' }));
+vi.mock('../../hooks/useCloudStorageUrl', () => ({ useCloudStorageUrl: (path?: string | null) => (path?.startsWith('/videos/') ? path : 'url') }));
 
 vi.mock('../../hooks/useVideoCollections', () => ({
     useVideoCollections: () => mockVideoCollectionsReturn,
@@ -135,6 +152,8 @@ vi.mock('../../hooks/useVideoQuality', () => ({
         data: undefined,
         selectedVariantId: null,
         select: vi.fn(),
+        switchTo: mockSwitchTo,
+        lowerVariant: mockLowerVariant,
         handleSourceError: mockHandleQualitySourceError,
         showControl: false,
         readyVariant: null,
@@ -308,6 +327,9 @@ function resetDefaults() {
         handleRemoveFromCollection: mockHandleRemoveFromCollection,
     };
 
+    mockDownloads = { activeDownloads: [], queuedDownloads: [] };
+    mockReplacedFile = null;
+    mockLowerVariant = null;
     mockVideoRecommendationsReturn = { relatedVideos: [] };
     mockLocationState = null;
 
@@ -574,6 +596,77 @@ describe('VideoPlayer', () => {
             } finally {
                 vi.unstubAllEnvs();
             }
+        });
+    });
+
+    describe('Stalling playback', () => {
+        const stallFor10Seconds = () => {
+            const media = document.createElement('video');
+            Object.defineProperty(media, 'paused', { value: false });
+            act(() => { capturedVideoControlsProps.onVideoElementReady?.(media); });
+            act(() => {
+                media.dispatchEvent(new Event('playing'));
+                media.dispatchEvent(new Event('waiting'));
+                vi.advanceTimersByTime(10_000);
+            });
+        };
+        beforeEach(() => { vi.useFakeTimers(); });
+        afterEach(() => { vi.useRealTimers(); });
+
+        it('offers the lower quality inside the player', () => {
+            mockLowerVariant = { id: 'v480', height: 480 };
+            render(<VideoPlayer />);
+            expect(capturedVideoControlsProps.notice).toBeUndefined();
+
+            stallFor10Seconds();
+            render(<>{capturedVideoControlsProps.notice as React.ReactNode}</>);
+            expect(screen.getByRole('status')).toHaveTextContent('qualityStallSuggestion:{"quality":"480P"}');
+            act(() => { screen.getByRole('button', { name: 'qualitySwitch' }).click(); });
+            expect(mockSwitchTo).toHaveBeenCalledWith('v480');
+        });
+
+        it('says nothing when there is no smaller file', () => {
+            render(<VideoPlayer />);
+            stallFor10Seconds();
+            expect(capturedVideoControlsProps.notice).toBeUndefined();
+        });
+    });
+
+    describe('Re-download', () => {
+        it('asks before downloading the video again', async () => {
+            render(<VideoPlayer />);
+            act(() => { (capturedVideoInfoProps.onReDownload as () => void)(); });
+            expect(capturedConfirmationModalProps.isOpen).toBe(true);
+            expect(capturedConfirmationModalProps.message).toBe('redownloadVideoConfirm');
+            expect(mockHandleReDownload).not.toHaveBeenCalled();
+
+            await act(async () => { await capturedConfirmationModalProps.onConfirm(); });
+            expect(mockHandleReDownload).toHaveBeenCalledWith(expect.objectContaining({ id: 'v1' }));
+        });
+
+        it('shows a download of this video that is already queued', () => {
+            mockDownloads.queuedDownloads = [{ id: 'd1', sourceUrl: mockVideo.sourceUrl }];
+            render(<VideoPlayer />);
+            expect(capturedVideoInfoProps.isReDownloading).toBe(true);
+        });
+
+        it.each([
+            ['an uploaded video', { sourceUrl: '' }],
+            ['a video of another instance', { origin: { kind: 'remote', instanceId: 'peer', instanceName: 'Peer' } }],
+        ])('is not offered for %s', (_case, overrides) => {
+            mockVideoQueryReturn.video = { ...mockVideo, ...overrides };
+            render(<VideoPlayer />);
+            expect(capturedVideoInfoProps.onReDownload).toBeUndefined();
+        });
+
+        it('plays the replaced file under a new URL', () => {
+            mockVideoQueryReturn.video = { ...mockVideo, videoPath: '/videos/test.mp4' };
+            const { rerender } = render(<VideoPlayer />);
+            expect(capturedVideoControlsProps.src).toBe('/videos/test.mp4');
+
+            mockReplacedFile = '250';
+            rerender(<VideoPlayer />);
+            expect(capturedVideoControlsProps.src).toBe('/videos/test.mp4?v=250');
         });
     });
 

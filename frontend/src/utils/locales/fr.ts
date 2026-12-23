@@ -828,6 +828,8 @@ export const fr = {
   cleanupEmptyCollectionsFailed: "Échec du nettoyage des collections vides",
   deleteVideo: "Supprimer la vidéo",
   redownloadVideo: "Re-télécharger la vidéo",
+  redownloadVideoConfirm:
+    "Télécharger à nouveau cette vidéo depuis sa source ? Le nouveau fichier remplace l'actuel une fois le téléchargement terminé, et ses copies de qualité inférieure sont supprimées.",
   redownloadThumbnail: "Retélécharger la miniature",
   noSourceUrlAvailable: "Aucune URL source disponible",
   downloadAlreadyInProgress: "Le téléchargement est déjà en cours",
@@ -1555,6 +1557,8 @@ export const fr = {
     "Si vous voulez des dossiers par auteur sans collections d'auteur en double dans MyTube, utilisez Dossiers d'auteur uniquement.",
   authorOrganizationModeTemplateNote:
     "Les dossiers d'auteur s'appliquent maintenant aux préréglages legacy et non legacy. Les sous-dossiers du modèle sont créés dans le dossier de l'auteur quand un mode de dossier auteur est activé.",
+  authorOrganizationModeExistingFiles:
+    "Ce réglage ne s'applique qu'aux nouveaux téléchargements. Pour déplacer les fichiers existants, enregistrez d'abord les paramètres, puis utilisez le renommage. Il peut aussi sortir des fichiers des dossiers de playlists et de collections.",
   cleanupAuthorCollections: "Nettoyer les collections d'auteur existantes",
   cleanupAuthorCollectionsDescription:
     "Après être passé à Dossiers d'auteur uniquement, supprimez les liens redondants de collections d'auteur pour les vidéos déjà présentes dans une autre collection. Les fichiers sur disque ne sont pas déplacés.",
@@ -2067,6 +2071,7 @@ export const fr = {
   qualityInsufficientSpace: "Espace libre insuffisant (au moins {required} nécessaires, {free} restants)",
   qualityGenerated: "{quality} est prête",
   qualitySwitch: "Changer",
+  qualityStallSuggestion: "La lecture se bloque régulièrement. Passer en {quality} ?",
   qualityVariantUnavailable: "Le fichier {quality} est indisponible ; retour à l'original",
   qualityUnavailableCloud: "Pas encore disponible pour les vidéos dans le cloud",
   qualityUnavailableMount: "Pas encore disponible pour les dossiers montés",

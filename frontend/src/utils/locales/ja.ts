@@ -812,6 +812,8 @@ export const ja = {
   cleanupEmptyCollectionsFailed: "空のコレクションのクリーンアップに失敗しました",
   deleteVideo: "動画を削除",
   redownloadVideo: "動画を再ダウンロード",
+  redownloadVideoConfirm:
+    "この動画をソースから再ダウンロードしますか？ダウンロードが完了すると、新しいファイルが現在のファイルに置き換わり、低画質のコピーは削除されます。",
   redownloadThumbnail: "サムネイルを再ダウンロード",
   noSourceUrlAvailable: "ソースURLがありません",
   downloadAlreadyInProgress: "ダウンロードは既に進行中です",
@@ -1519,6 +1521,8 @@ export const ja = {
     "MyTube 内に重複した作者コレクションを作らず、作者ごとのフォルダだけ使いたい場合は「作者フォルダのみ」を使ってください。",
   authorOrganizationModeTemplateNote:
     "作者フォルダは legacy と non-legacy の両方のファイル名プリセットに適用されます。作者フォルダモードが有効な場合、テンプレートのサブフォルダは作者フォルダ内に作成されます。",
+  authorOrganizationModeExistingFiles:
+    "この設定は新しいダウンロードにのみ適用されます。既存のファイルを移動するには、先に設定を保存してから名前の変更を実行してください。プレイリストやコレクションのフォルダ内のファイルも移動されることがあります。",
   cleanupAuthorCollections: "既存の作者コレクションを整理",
   cleanupAuthorCollectionsDescription:
     "「作者フォルダのみ」に切り替えた後、すでに別のコレクションに属している動画から冗長な作者コレクションの関連付けを削除します。ディスク上のファイルは移動しません。",
@@ -2015,6 +2019,7 @@ export const ja = {
   qualityInsufficientSpace: "空き容量が足りません（{required} 以上必要、残り {free}）",
   qualityGenerated: "{quality} の準備ができました",
   qualitySwitch: "切り替え",
+  qualityStallSuggestion: "再生が何度も止まっています。{quality} に切り替えますか？",
   qualityVariantUnavailable: "{quality} のファイルを利用できないため、オリジナルに戻しました",
   qualityUnavailableCloud: "クラウドの動画にはまだ対応していません",
   qualityUnavailableMount: "マウントしたフォルダーにはまだ対応していません",
