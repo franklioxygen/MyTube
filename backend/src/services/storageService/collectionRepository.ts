@@ -212,7 +212,8 @@ const sameShow = (a: string, b: string): boolean =>
 /**
  * The season of a collection, allocating the lowest free number of `show` the
  * first time. An existing season is returned unchanged, whatever `show` says.
- * Null when the collection does not exist.
+ * Null when the collection does not exist or is an automatic author collection,
+ * which holds an author's videos from every playlist.
  */
 export function getOrAssignCollectionSeason(
   collectionId: string,
@@ -225,11 +226,12 @@ export function getOrAssignCollectionSeason(
         id: collections.id,
         show: collections.seasonShow,
         number: collections.seasonNumber,
+        origin: collections.origin,
       })
       .from(collections)
       .all();
     const own = rows.find((row) => row.id === collectionId);
-    if (!own) return null;
+    if (!own || own.origin === "author_auto") return null;
     if (own.show && own.number) return { show: own.show, number: own.number };
 
     const taken = new Set(numbersInUse);

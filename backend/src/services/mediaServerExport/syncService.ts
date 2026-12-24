@@ -445,7 +445,6 @@ function syncEpisodeArtifacts(
       : undefined,
   });
   atomicWriteTextFile(plan.episodeNfoAbsolutePath, episodeNfo);
-  syncSeasonNfo(plan);
 }
 
 export function syncMediaServerArtifactsForVideo(
@@ -498,6 +497,8 @@ export function syncMediaServerArtifactsForRecord(
     if (plan.tvLayout.isTvCompatible && plan.tvLayout.showRootRelativeDir) {
       syncShowArtifacts(video, getLibraryVideos(options));
     }
+    // Last, so that a season.nfo that cannot be written costs no other file.
+    syncSeasonNfo(plan);
   } catch (error) {
     logger.error("Failed to sync media server artifacts", error, {
       videoId: video.id,
@@ -546,7 +547,10 @@ export function removeMediaServerArtifactsForVideo(
               planMediaServerExportPaths(candidate)?.seasonNfoAbsolutePath ===
                 seasonNfoPath
           );
-      if (!seasonStillHasEpisodes && !isUserSeasonNfo(seasonNfoPath)) {
+      if (
+        (options.removeSeasonNfo || !seasonStillHasEpisodes) &&
+        !isUserSeasonNfo(seasonNfoPath)
+      ) {
         removeOwnedArtifact(seasonNfoPath);
       }
     }

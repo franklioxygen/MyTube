@@ -16,6 +16,7 @@ import {
   resolveProxiedAxiosConfigForUrl,
 } from "./bilibiliConfig";
 import { buildBilibiliApiHeaders } from "./bilibiliHeaders";
+import { usesPlaylistSeason } from "../../filenameTemplate/playlistSeason";
 import type { FilenameTemplateSourceOptions } from "../../filenameTemplate/types";
 import {
   BilibiliAggregateDownloadResult,
@@ -695,6 +696,15 @@ export async function downloadCollection(
           `Reusing existing MyTube collection: ${getCollectionDisplayName(mytubeCollection)}`,
         );
       }
+    }
+
+    // A playlist that becomes a season needs a collection of its own; an
+    // automatic author collection can never be one (issue #411).
+    if (
+      mytubeCollection?.origin === "author_auto" &&
+      usesPlaylistSeason(storageService.getSettings())
+    ) {
+      mytubeCollection = undefined;
     }
 
     // Safety net: before creating a brand-new collection, reuse a same-named

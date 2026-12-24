@@ -12,7 +12,7 @@
 ### Feature
 
 - Open a video in any Android player with System player under "Play with..." ([#612](https://github.com/franklioxygen/MyTube/pull/612)). It hands the video to Android without naming an app, so Android opens the default video player or asks which installed player to use. The entry is shown only on Android.
-- Import playlists into a media server as seasons with the new naming preset "Media center - Season per playlist, by date" ([#624](https://github.com/franklioxygen/MyTube/pull/624), [#411](https://github.com/franklioxygen/MyTube/issues/411)). The author is the show, each playlist is a season with its own number, and episodes are numbered by upload date. Videos outside a playlist go to a season for their year. With NFO export on, a `season.nfo` gives each season the playlist's name. Existing presets and custom templates keep their paths; to convert a library, choose the preset and run "Rename existing files". Cleaning up sidecar files now also removes `tvshow.nfo` and the posters of shows with two or more episodes.
+- Import playlists into a media server as seasons with the new naming preset "Media center - Season per playlist, by date" ([#624](https://github.com/franklioxygen/MyTube/pull/624), [#411](https://github.com/franklioxygen/MyTube/issues/411)). The author is the show, each playlist is a season with its own number, and episodes are numbered by upload date. Videos outside a playlist go to a season for their year. With NFO export on, a `season.nfo` gives each season the playlist's name. Existing presets and custom templates keep their paths; to convert a library, choose the preset and run "Rename existing files".
 
 ### Fix
 

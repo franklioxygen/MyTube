@@ -38,8 +38,10 @@ interface SeasonPath {
   index: number;
 }
 
+// Paths stored by a native Windows install keep their backslashes.
 const SEASON_PATH_PATTERN =
-  /([^/:]+)\/Season (\d+)\/s(\d+)e(\d{6})(\d{3})(?!\d)/;
+  /([^\\/:]+)[\\/]Season (\d+)[\\/]s(\d+)e(\d{6})(\d{3})(?!\d)/;
+const SHOW_AND_SEASON_PATTERN = /([^\\/:]+)[\\/]season\s+(\d+)[\\/]/i;
 const SEASON_FOLDER_PATTERN = /^season\s+(\d+)$/i;
 const MAX_SAME_DAY_INDEX = 999;
 
@@ -49,7 +51,7 @@ const isYearSeason = (season: number): boolean => season >= 1000;
 /** Names used when a playlist's author could not be determined. */
 const PLACEHOLDER_SHOW_PATTERN = /^(?:Playlist Author|Bilibili \d+)$/;
 
-function usesPlaylistSeason(settings: NamingSettings): boolean {
+export function usesPlaylistSeason(settings: NamingSettings): boolean {
   const naming = toFilenameNamingRuntimeConfig(settings);
   return (
     naming.mode === "template" &&
@@ -74,8 +76,23 @@ function toShowFolder(name: string | undefined, uploader: string): string {
   return sanitizeSegment(replaceSegmentSeparators(usable)) || "Unknown";
 }
 
-function seasonNumbersOnDisk(show: string): Set<number> {
+/**
+ * Season numbers a show already uses without a collection holding them. The
+ * library is asked as well as the show's folder, because a template can put
+ * that folder below another one.
+ */
+function seasonNumbersInUse(show: string): Set<number> {
   const numbers = new Set<number>();
+  for (const videoPath of storageService.getVideoPathsContaining("Season ")) {
+    const match = SHOW_AND_SEASON_PATTERN.exec(videoPath);
+    if (
+      match &&
+      normalizePathSegmentForCompare(match[1]) ===
+        normalizePathSegmentForCompare(show)
+    ) {
+      numbers.add(Number(match[2]));
+    }
+  }
   try {
     const showDir = resolveSafeChildPath(VIDEOS_DIR, show);
     if (!pathExistsSafeSync(showDir, VIDEOS_DIR)) return numbers;
@@ -110,7 +127,7 @@ function highestStoredIndex(show: string, season: number, date: string): number 
   const number = String(season).padStart(2, "0");
   const key = episodeKey(show, season, date);
   return storageService
-    .getVideoPathsContaining(`/Season ${number}/s${number}e${date}`)
+    .getVideoPathsContaining(`s${number}e${date}`)
     .map(parseSeasonPath)
     .reduce(
       (highest, stored) =>
@@ -136,35 +153,30 @@ export function applyPlaylistSeason(
 ): FilenameTemplateContext {
   if (!usesPlaylistSeason(settings)) return context;
 
-  const date = `${context.uploadYear.slice(-2)}${context.uploadMonth}${context.uploadDay}`;
-  // A redownload carries no playlist context, so the video's own path decides:
-  // it stays in the season it is in.
+  // A redownload carries no playlist context and may come without an upload
+  // date, so a video that has its numbers keeps them.
   const current = source.existingLocalVideoId
     ? parseSeasonPath(
         storageService.getVideoById(source.existingLocalVideoId)?.videoPath
       )
     : null;
-  if (current?.date === date) {
+  if (current) {
     return {
       ...context,
       sourceCustomName: current.show,
       seasonNumber: current.season,
-      episodeNumber: toEpisodeNumber(date, current.index),
+      episodeNumber: toEpisodeNumber(current.date, current.index),
     };
   }
 
+  const date = `${context.uploadYear.slice(-2)}${context.uploadMonth}${context.uploadDay}`;
   let show = toShowFolder(context.sourceCustomName, context.uploader);
   let season = Number(context.uploadYear);
-  if (current && !isYearSeason(current.season)) {
-    ({ show, season } = current);
-  } else if (
-    context.sourceCollectionType === "playlist" &&
-    source.collectionId
-  ) {
+  if (context.sourceCollectionType === "playlist" && source.collectionId) {
     const assigned = storageService.getOrAssignCollectionSeason(
       source.collectionId,
       show,
-      seasonNumbersOnDisk(show)
+      seasonNumbersInUse(show)
     );
     if (assigned) ({ show, number: season } = assigned);
   }
@@ -303,7 +315,7 @@ export function assignStoredPlaylistSeasons(
         storageService.getOrAssignCollectionSeason(
           id,
           show,
-          seasonNumber ? new Set() : seasonNumbersOnDisk(show)
+          seasonNumber ? new Set() : seasonNumbersInUse(show)
         )
       );
     }

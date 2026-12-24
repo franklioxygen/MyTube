@@ -22,6 +22,10 @@ vi.mock("../../config/paths", async (importOriginal) => {
 vi.mock("../../utils/logger", () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
+vi.mock("../../services/mediaServerExport/nfoBuilders", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../../services/mediaServerExport/nfoBuilders")>();
+  return { ...original, buildSeasonNfo: vi.fn(original.buildSeasonNfo) };
+});
 
 import * as paths from "../../config/paths";
 import { getFilenameTemplatePresets } from "../../controllers/filenameTemplateController";
@@ -41,6 +45,7 @@ import { setCollectionTypeRowsLoaderForTests } from "../../services/filenameTemp
 import { validateTemplate } from "../../services/filenameTemplate/validators";
 import { syncMediaServerArtifactsForVideo } from "../../services/mediaServerExport";
 import { getActiveMediaServerExportJob, startMediaServerExportJob } from "../../services/mediaServerExport/jobService";
+import { buildSeasonNfo } from "../../services/mediaServerExport/nfoBuilders";
 import * as storage from "../../services/storageService";
 
 const PRESET = getPresetById("media_center_playlist_season")!.template;
@@ -191,6 +196,19 @@ describe("season numbers", () => {
     expect(download({ id: "b", collection: "two" })).toContain("/Season 03/");
   });
 
+  it("sees seasons of a show folder that the template puts below another folder", () => {
+    use(settingsFor(`Archive/${PRESET}`));
+    store("old", "Archive/Lei/Season 1/s01e20210101 - old.mp4");
+    playlist("one");
+    expect(download({ id: "a", collection: "one" })).toBe("Archive/Lei/Season 02/s02e220815001 - a.mp4");
+  });
+
+  it("never turns an automatic author collection into a season", () => {
+    playlist("auto", { origin: "author_auto" });
+    expect(download({ id: "a", collection: "auto" })).toBe("Lei/Season 2022/s2022e220815001 - a.mp4");
+    expect(season("auto")).toEqual({ show: null, number: null });
+  });
+
   it("keeps seasons unique across show names that share a folder on case-insensitive disks", () => {
     playlist("one");
     playlist("two");
@@ -283,6 +301,19 @@ describe("episode numbers", () => {
     download({ id: "a", collection: "one" });
     const original = download({ id: "b", collection: "one" });
     expect(plan({ id: "b", redownload: true })).toBe(original);
+    // Without an upload date the context is dated today.
+    expect(plan({ id: "b", redownload: true, date: "20261223" })).toBe(original);
+    const byYear = download({ id: "c" });
+    expect(plan({ id: "c", redownload: true, date: "20261223" })).toBe(byYear);
+  });
+
+  it("reads numbers from paths stored by a native Windows install", () => {
+    playlist("one");
+    download({ id: "a", collection: "one" });
+    sqlite.exec("UPDATE videos SET video_path = '/videos/Lei\\Season 01\\s01e220815001 - a.mp4'");
+    resetIssuedEpisodeIndexesForTests(); // as after a restart
+    expect(plan({ id: "b", collection: "one" })).toContain("e220815002");
+    expect(plan({ id: "a", redownload: true })).toBe("Lei/Season 01/s01e220815001 - a.mp4");
   });
 });
 
@@ -398,7 +429,19 @@ describe("season.nfo", () => {
     expect(read("Lei/Season 01/season.nfo")).toBe("<season>mine</season>");
   });
 
-  it("is kept by a rebuild and removed with the show files by a cleanup", async () => {
+  it("does not cost the other files when it cannot be written", () => {
+    storage.saveSettings({ ...settings, mediaServerExportMode: "nfo_and_source_json" });
+    playlist("one");
+    vi.mocked(buildSeasonNfo).mockImplementationOnce(() => {
+      throw new Error("disk full");
+    });
+    download({ id: "a", collection: "one", link: false });
+    expect(exists("Lei/Season 01/season.nfo")).toBe(false);
+    expect(exists("Lei/Season 01/s01e220815001 - a.info.json")).toBe(true);
+    expect(exists("Lei/tvshow.nfo")).toBe(true);
+  });
+
+  it("is kept by a rebuild and removed by a cleanup, which leaves the posters of the show", async () => {
     playlist("one");
     download({ id: "a", collection: "one" });
     download({ id: "b", collection: "one" });
@@ -408,8 +451,9 @@ describe("season.nfo", () => {
     };
     await run("nfo");
     expect(exists("Lei/Season 01/season.nfo")).toBe(true);
+    fs.outputFileSync(path.join(paths.VIDEOS_DIR, "Lei/poster.jpg"), "mine");
     await run("off");
-    expect(fs.readdirSync(path.join(paths.VIDEOS_DIR, "Lei"))).toEqual(["Season 01"]);
+    expect(read("Lei/poster.jpg")).toBe("mine");
     expect(fs.readdirSync(path.join(paths.VIDEOS_DIR, "Lei/Season 01")).every((name) => name.endsWith(".mp4"))).toBe(true);
   });
 });
