@@ -118,10 +118,36 @@ describe('TaskProcessor', () => {
     await taskProcessor.processTask({ ...mockTask });
 
     expect(downloadService.downloadYouTubeVideo).not.toHaveBeenCalled();
+    expect(storageService.addVideoToCollection).not.toHaveBeenCalled();
     expect(mockTaskRepository.updateProgress).toHaveBeenCalledWith(mockTask.id, expect.objectContaining({
         skippedCount: 1,
         currentVideoIndex: 1
     }));
+  });
+
+  it('adds a video that already exists to the playlist collection without moving its files', async () => {
+    mockVideoUrlFetcher.getAllVideoUrls.mockResolvedValue(['http://vid1', 'http://vid2']);
+    (storageService.getVideoBySourceUrl as any).mockImplementation((url: string) => ({
+      id: url === 'http://vid1' ? 'existing-1' : 'existing-2',
+    }));
+    // A link that fails must not stop the task.
+    (storageService.addVideoToCollection as any).mockImplementationOnce(() => {
+      throw new Error('database is locked');
+    });
+
+    await taskProcessor.processTask({ ...mockTask, collectionId: 'col-1' });
+
+    expect((storageService.addVideoToCollection as any).mock.calls).toEqual([
+      ['col-1', 'existing-1', { moveFiles: false }],
+      ['col-1', 'existing-2', { moveFiles: false }],
+    ]);
+    expect(downloadService.downloadYouTubeVideo).not.toHaveBeenCalled();
+    expect(mockTaskRepository.updateProgress).toHaveBeenLastCalledWith(mockTask.id, expect.objectContaining({
+        skippedCount: 2,
+        failedCount: 0,
+        currentVideoIndex: 2
+    }));
+    expect(mockTaskRepository.completeTask).toHaveBeenCalledWith(mockTask.id);
   });
 
   it('should handle download errors gracefully', async () => {
