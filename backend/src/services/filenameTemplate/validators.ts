@@ -26,7 +26,7 @@ const EXT_PLACEHOLDER_RE = /\.({{[ \t]*ext[ \t]*}}|%\(ext\)[sS])$/;
 const MAX_TEMPLATE_LENGTH = 2000;
 const ID_SOURCE_SEMANTICS_WARNING_CODE = "id_source_semantics_v2";
 const PLAYLIST_SEASON_UNDER_SHOW_RE =
-  /{{\s*source_custom_name\s*}}\/{{\s*season_by_playlist__episode_by_date\s*}}/;
+  /^{{\s*source_custom_name\s*}}\/{{\s*season_by_playlist__episode_by_date\s*}}/;
 const ID_ALIAS_RE = /{{\s*id\s*}}|%\(id\)[sS]/;
 
 export interface ValidationResult {
@@ -154,7 +154,7 @@ export function validateTemplate(
     warnings.push({
       code: "playlist_season_needs_show_folder",
       message:
-        "season_by_playlist__episode_by_date must come right after {{ source_custom_name }}/. Season and episode numbers are kept unique inside that folder only.",
+        "A template with season_by_playlist__episode_by_date must start with {{ source_custom_name }}/{{ season_by_playlist__episode_by_date }}. Otherwise season numbers can repeat and the NFO export does not recognize shows and seasons.",
     });
   }
 

@@ -334,12 +334,13 @@ function isUserSeasonNfo(targetPath: string): boolean {
 /**
  * Name a playlist season after its collection (issue #411). Looked up by the
  * folder rather than by membership, because a download is exported before it is
- * added to the collection. Seasons made by other presets have no collection and
- * so never get this file.
+ * added to the collection. Seasons made by other presets never get this file:
+ * they have no collection, or their folder is spelled "Season 1".
  */
 function syncSeasonNfo(plan: MediaServerExportPlan): void {
-  const { showRootName, seasonNumber } = plan.tvLayout;
+  const { showRootName, seasonNumber, seasonDirectoryName } = plan.tvLayout;
   if (!plan.seasonNfoAbsolutePath || !showRootName || !seasonNumber) return;
+  if (seasonDirectoryName !== `Season ${String(seasonNumber).padStart(2, "0")}`) return;
 
   const name = getSeasonCollectionName(showRootName, seasonNumber);
   if (!name || isUserSeasonNfo(plan.seasonNfoAbsolutePath)) return;

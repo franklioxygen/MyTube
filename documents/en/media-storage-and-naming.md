@@ -117,7 +117,7 @@ Limits:
 - A video that joins a playlist after it was downloaded, or that is retried from the download history, is filed by year. "Rename existing files" moves it into the season once it is in the playlist's collection.
 - "Rename existing files" applies the global template to the whole library, not the template of a single subscription.
 - An older playlist without a subscription does not become a season on its own, because it cannot be told from a hand-made collection.
-- Put the variable right after `{{ source_custom_name }}/`. Numbers are unique inside that folder only.
+- Start the template with `{{ source_custom_name }}/` and put the variable right after it. In other places season numbers can repeat, and the NFO export does not recognize shows and seasons.
 - Two channels with the same name share one show folder.
 - `tvshow.nfo` has no channel description. Plex mostly ignores `season.nfo`, so it is likely to show the season number instead of the playlist name.
 

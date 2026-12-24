@@ -415,6 +415,11 @@ describe("season.nfo", () => {
     expect(read("Lei/Season 01/s01e220815001 - a.nfo")).toContain("<episode>220815001</episode>");
     expect(exists("Lei/tvshow.nfo")).toBe(true);
     expect(exists("Lei/Season 2023/season.nfo")).toBe(false);
+
+    // The folder of the "Playlist - Season 1" presets.
+    store("c", "Lei/Season 1/s01e07 - c.mp4");
+    expect(exists("Lei/Season 1/s01e07 - c.nfo")).toBe(true);
+    expect(exists("Lei/Season 1/season.nfo")).toBe(false);
   });
 
   it("goes away with the last episode of the season, not before", () => {
@@ -509,4 +514,5 @@ it("warns when the variable is not directly below the show folder", () => {
   const codes = (template: string) => validateTemplate(template, "playlist").warnings.map((w) => w.code);
   expect(codes(PRESET)).toEqual([]);
   expect(codes(PRESET.replace("source_custom_name", "uploader"))).toEqual(["playlist_season_needs_show_folder"]);
+  expect(codes(`Archive/${PRESET}`)).toEqual(["playlist_season_needs_show_folder"]);
 });
