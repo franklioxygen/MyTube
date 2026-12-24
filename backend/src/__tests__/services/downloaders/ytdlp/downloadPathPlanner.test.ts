@@ -30,6 +30,9 @@ vi.mock("../../../../services/filenameTemplate/renderer", () => ({
 vi.mock("../../../../services/filenameTemplate/sourceOptions", () => ({
   enrichSourceOptionsForDownload: vi.fn((opts: unknown) => opts),
 }));
+vi.mock("../../../../services/filenameTemplate/playlistSeason", () => ({
+  applyPlaylistSeason: vi.fn((context: unknown) => context),
+}));
 vi.mock("../../../../services/filenameTemplate/outputPathAllocator", () => ({
   allocateOutputFamilySync: vi.fn((input: any) => ({
     videoRelativePath: input.videoRelativePath,

@@ -16,6 +16,7 @@ import {
   resolveProxiedAxiosConfigForUrl,
 } from "./bilibiliConfig";
 import { buildBilibiliApiHeaders } from "./bilibiliHeaders";
+import { usesPlaylistSeason } from "../../filenameTemplate/playlistSeason";
 import type { FilenameTemplateSourceOptions } from "../../filenameTemplate/types";
 import {
   BilibiliAggregateDownloadResult,
@@ -697,6 +698,15 @@ export async function downloadCollection(
       }
     }
 
+    // A playlist that becomes a season needs a collection of its own; an
+    // automatic author collection can never be one (issue #411).
+    if (
+      mytubeCollection?.origin === "author_auto" &&
+      usesPlaylistSeason(storageService.getSettings())
+    ) {
+      mytubeCollection = undefined;
+    }
+
     // Safety net: before creating a brand-new collection, reuse a same-named
     // non-author collection if one already exists. This prevents two collections
     // with the same name when the legacy resolver fails to match.
@@ -810,6 +820,7 @@ export async function downloadCollection(
           sourceCollectionName: collectionName || title || "Collection",
           sourceCollectionType: "playlist",
           mediaPlaylistIndex: videoNumber,
+          collectionId: mytubeCollection.id,
         };
         const downloadPart = () =>
           downloadSinglePart(
@@ -1098,6 +1109,7 @@ export async function downloadRemainingParts(
           sourceCollectionName: collectionName || seriesTitle,
           sourceCollectionType: "playlist",
           mediaPlaylistIndex: part,
+          collectionId: collectionId ?? undefined,
         } // filenameTemplateSourceOptions
       );
 

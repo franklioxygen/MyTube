@@ -393,6 +393,7 @@ describe("downloadService", () => {
           sourceCollectionName: "Series",
           sourceCollectionType: "playlist",
           mediaPlaylistIndex: 1,
+          collectionId: "collection-1",
         },
       );
       expect(result).toEqual(

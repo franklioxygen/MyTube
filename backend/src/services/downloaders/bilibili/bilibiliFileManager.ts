@@ -24,6 +24,7 @@ import {
   resolveSafeChildPath,
   sanitizePathSegment,
 } from "../../../utils/security";
+import { applyPlaylistSeason } from "../../filenameTemplate/playlistSeason";
 import { planVideoOutputPaths } from "../../filenameTemplate/renderer";
 import { enrichSourceOptionsForDownload } from "../../filenameTemplate/sourceOptions";
 import { FilenameTemplateContext, FilenameTemplateSourceOptions } from "../../filenameTemplate/types";
@@ -302,7 +303,10 @@ export function renameFilesWithMetadata(
 
     const planned = planVideoOutputPaths({
       settings: options?.settings || {},
-      context: ctx,
+      context: applyPlaylistSeason(ctx, options?.settings || {}, {
+        collectionId: srcOpts.collectionId,
+        existingLocalVideoId: options?.existingLocalVideoId,
+      }),
       videoExtension: mergeOutputFormat,
       thumbnailExtension: "jpg",
       moveThumbnailsToVideoFolder: moveThumbnails,

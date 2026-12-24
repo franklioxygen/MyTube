@@ -184,6 +184,7 @@ export function mediaServerExportJobUrl(jobId: string): string {
 export const PRESET_FALLBACK_OPTIONS = [
     { value: 'legacy', labelKey: 'filenamePresetLegacy', fallbackLabel: 'Current compatible mode (Title-Author-Year)' },
     { value: 'media_center_date_index', labelKey: 'filenamePresetMediaCenterDateIndex', fallbackLabel: 'Media center - Season/Episode by date and index' },
+    { value: 'media_center_playlist_season', labelKey: 'filenamePresetMediaCenterPlaylistSeason', fallbackLabel: 'Media center - Season per playlist, by date' },
     { value: 'playlist_static_index', labelKey: 'filenamePresetPlaylistStaticIndex', fallbackLabel: 'Playlist - Season 1 / Episode by index' },
     { value: 'playlist_static_date', labelKey: 'filenamePresetPlaylistStaticDate', fallbackLabel: 'Playlist - Season 1 / Episode by date' },
     { value: 'source_date_flat', labelKey: 'filenamePresetSourceDateFlat', fallbackLabel: 'Source - Date then title' },
@@ -208,6 +209,8 @@ export function getPresetLabelFallback(labelKey: TranslationKey): string {
             return 'Current compatible mode (Title-Author-Year)';
         case 'filenamePresetMediaCenterDateIndex':
             return 'Media center - Season/Episode by date and index';
+        case 'filenamePresetMediaCenterPlaylistSeason':
+            return 'Media center - Season per playlist, by date';
         case 'filenamePresetPlaylistStaticIndex':
             return 'Playlist - Season 1 / Episode by index';
         case 'filenamePresetPlaylistStaticDate':

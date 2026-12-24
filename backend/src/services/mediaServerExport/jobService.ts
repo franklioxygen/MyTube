@@ -183,6 +183,7 @@ function processOneVideo(
     if (job.action === "cleanup") {
       removeMediaServerArtifactsForVideo(video, {
         libraryVideos: allVideos,
+        removeSeasonNfo: true,
       });
     } else {
       syncMediaServerArtifactsForRecord(video, {

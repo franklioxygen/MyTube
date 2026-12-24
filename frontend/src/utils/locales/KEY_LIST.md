@@ -11,7 +11,7 @@ UPDATE_KEY_LIST=1 npx vitest run src/utils/locales/__tests__/localeParity.test.t
 
 This list is intentionally unnumbered. When new keys are inserted, only the local section order changes.
 
-Total keys: 1698
+Total keys: 1700
 
 ## Summary
 
@@ -62,8 +62,8 @@ Total keys: 1698
 | History Filter | 33 | `filterAll` | `browserVideoFormatNotSupported` |
 | RSS Feed Settings | 42 | `rssFeedSettings` | `rssDays` |
 | Role-based settings middleware errors | 5 | `settingsApiKeyForbidden` | `settingsAuthRequired` |
-| Filename template | 37 | `filenameTemplate` | `filenameBatchRenameError` |
-| Filename template reference (information panel) | 45 | `filenameRefInformationTitle` | `filenameRefItemNestedPathDesc` |
+| Filename template | 38 | `filenameTemplate` | `filenameBatchRenameError` |
+| Filename template reference (information panel) | 46 | `filenameRefInformationTitle` | `filenameRefItemNestedPathDesc` |
 | Statistics | 87 | `statisticsTitle` | `openCollection` |
 | Gesture Login (admin only) | 58 | `or` | `danmakuDelete` |
 | Player quality (variants) | 30 | `quality` | `qualityCancelFailed` |
@@ -1663,6 +1663,7 @@ Total keys: 1698
 | `filenamePresetLabel` |
 | `filenamePresetLegacy` |
 | `filenamePresetMediaCenterDateIndex` |
+| `filenamePresetMediaCenterPlaylistSeason` |
 | `filenamePresetChannelYearDateIndex` |
 | `filenamePresetPlaylistStaticIndex` |
 | `filenamePresetPlaylistStaticDate` |
@@ -1737,6 +1738,7 @@ Total keys: 1698
 | `filenameRefItemSeasonEpisodeFromDateDesc` |
 | `filenameRefItemSeasonEpisodeIndexFromDateDesc` |
 | `filenameRefItemSeasonByYearEpisodeByDateDesc` |
+| `filenameRefItemSeasonByPlaylistEpisodeByDateDesc` |
 | `filenameRefItemSeasonByYearEpisodeByDateAndIndexDesc` |
 | `filenameRefItemStaticSeasonEpisodeByIndexDesc` |
 | `filenameRefItemStaticSeasonEpisodeByDateDesc` |

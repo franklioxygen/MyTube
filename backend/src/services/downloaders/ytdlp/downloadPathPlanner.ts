@@ -9,6 +9,7 @@ import {
   allocateOutputFamilySync,
   type OutputFamilyReservation,
 } from "../../filenameTemplate/outputPathAllocator";
+import { applyPlaylistSeason } from "../../filenameTemplate/playlistSeason";
 import { planVideoOutputPaths } from "../../filenameTemplate/renderer";
 import { enrichSourceOptionsForDownload } from "../../filenameTemplate/sourceOptions";
 import { FilenameTemplateSourceOptions } from "../../filenameTemplate/types";
@@ -139,10 +140,17 @@ export function planDownloadPaths(
         uploadDate: videoDate,
       }
     );
-    const context = buildContextFromYtDlpInfo(videoUrl, info, {
-      ...sourceOptions,
-      downloadedAtMs: args.downloadedAtMs,
-    });
+    const context = applyPlaylistSeason(
+      buildContextFromYtDlpInfo(videoUrl, info, {
+        ...sourceOptions,
+        downloadedAtMs: args.downloadedAtMs,
+      }),
+      settings,
+      {
+        collectionId: sourceOptions.collectionId,
+        existingLocalVideoId: args.existingLocalVideoId,
+      }
+    );
     const planned = planVideoOutputPaths({
       settings,
       context,

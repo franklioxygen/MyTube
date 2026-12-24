@@ -28,6 +28,9 @@ export interface FilenameTemplateContext {
   sourceCollectionType: "channel" | "playlist" | "single" | "unknown";
   mediaPlaylistIndex?: number;
   mediaPlaylistIndexWithinDate?: number;
+  // Set only when the template uses `season_by_playlist__episode_by_date`.
+  seasonNumber?: number;
+  episodeNumber?: number;
   platform: "youtube" | "bilibili" | "twitch" | "missav" | "local" | "unknown";
   sourceUrl?: string;
   rawInfo?: Record<string, unknown>;
@@ -45,6 +48,11 @@ export interface FilenameTemplateSourceOptions {
   // defaults to mediaPlaylistIndex when omitted.
   mediaPlaylistIndexWithinDate?: number;
   downloadedAtMs?: number | string | null;
+  // MyTube collection the video is downloaded for. Unlike sourceCollectionId,
+  // which is a template variable and may hold the platform's playlist id.
+  collectionId?: string;
+  seasonNumber?: number;
+  episodeNumber?: number;
 }
 
 export interface RenderFilenameTemplateInput {

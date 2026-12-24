@@ -714,6 +714,7 @@ export class TaskProcessor {
       sourceCollectionName,
       sourceCollectionType,
       mediaPlaylistIndex: videoIndex + 1,
+      collectionId: task.collectionId,
     };
   }
 

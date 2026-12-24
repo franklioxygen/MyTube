@@ -278,6 +278,8 @@ export function buildContextFromVideoRecord(
     sourceCollectionType: options.sourceCollectionType || "unknown",
     mediaPlaylistIndex: options.mediaPlaylistIndex,
     mediaPlaylistIndexWithinDate: options.mediaPlaylistIndexWithinDate,
+    seasonNumber: options.seasonNumber,
+    episodeNumber: options.episodeNumber,
     platform,
     sourceUrl: video.sourceUrl,
   };

@@ -51,6 +51,7 @@ function buildExpectedArtifactPaths(allVideos: Video[]): Set<string> {
     addExpectedPath(expected, plan.episodeSourceJsonAbsolutePath);
     addExpectedPath(expected, plan.episodeThumbAliasAbsolutePath);
     addExpectedPath(expected, plan.showNfoAbsolutePath);
+    addExpectedPath(expected, plan.seasonNfoAbsolutePath);
     for (const posterPath of plan.showPosterAbsolutePaths) {
       addExpectedPath(expected, posterPath);
     }
@@ -101,7 +102,7 @@ function isWithinMarkerReadLimit(targetPath: string): boolean {
   }
 }
 
-function isMytubeGeneratedNfo(targetPath: string): boolean {
+export function isMytubeGeneratedNfo(targetPath: string): boolean {
   if (!isWithinMarkerReadLimit(targetPath)) {
     return false;
   }

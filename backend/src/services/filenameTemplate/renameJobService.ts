@@ -23,6 +23,7 @@ import { planMediaServerExportPaths } from "../mediaServerExport/pathPlanner";
 import {
   resolveFilenameNamingConfig,
 } from "./config";
+import { assignStoredPlaylistSeasons } from "./playlistSeason";
 import { planVideoOutputPaths } from "./renderer";
 import { acquireRenameLock, releaseRenameLock } from "./renameLockService";
 import {
@@ -162,10 +163,12 @@ export async function startRenameJob(
  * indexes from the snapshot.
  */
 function precomputeSourceOptions(
-  allVideos: Video[]
+  allVideos: Video[],
+  settings: RenameJobSettings
 ): Map<string, FilenameTemplateSourceOptions> {
   const sourceOptionsByVideoId = buildStoredSourceOptionsMap(allVideos);
   assignDateCollisionIndexes(allVideos, sourceOptionsByVideoId);
+  assignStoredPlaylistSeasons(allVideos, sourceOptionsByVideoId, settings);
   return sourceOptionsByVideoId;
 }
 
@@ -240,7 +243,7 @@ async function processRenameJob(
   moveThumbnailsToVideoFolder: boolean,
   moveSubtitlesToVideoFolder: boolean
 ): Promise<void> {
-  const sourceOptionsByVideoId = precomputeSourceOptions(allVideos);
+  const sourceOptionsByVideoId = precomputeSourceOptions(allVideos, settings);
 
   for (const video of allVideos) {
     if (job.cancelRequested) {

@@ -1419,6 +1419,7 @@ describe("videoDownloadController extra coverage", () => {
         sourceCollectionName: "Resolved Collection Name",
         sourceCollectionType: "playlist",
         mediaPlaylistIndex: 1,
+        collectionId: "col-download",
       },
     );
     expect(storageService.linkVideoToCollection).toHaveBeenCalledWith(

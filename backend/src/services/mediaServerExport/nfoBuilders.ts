@@ -110,6 +110,15 @@ export function buildEpisodeNfo(input: EpisodeNfoInput): string {
   return `${lines.join("\n")}\n`;
 }
 
+export function buildSeasonNfo(title: string, seasonNumber: number): string {
+  const lines = [GENERATED_XML_COMMENT, "<season>"];
+  appendTag(lines, "title", title);
+  appendTag(lines, "seasonnumber", seasonNumber);
+  lines.push("</season>");
+
+  return `${lines.join("\n")}\n`;
+}
+
 export interface ShowNfoInput {
   showTitle: string;
   plot: string;

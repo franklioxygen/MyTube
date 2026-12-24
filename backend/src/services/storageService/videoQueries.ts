@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, like, or } from "drizzle-orm";
 import { db } from "../../db";
 import { videos } from "../../db/schema";
 import { DatabaseError } from "../../errors/DownloadErrors";
@@ -57,6 +57,16 @@ export function getMediaServerArtifactOwners(): import("./types").Video[] {
     id: videos.id, title: videos.title, createdAt: videos.createdAt, sourceUrl: videos.sourceUrl,
     videoPath: videos.videoPath,
   }).from(videos).all() as import("./types").Video[];
+}
+
+/** Stored paths containing `fragment`, which must hold no LIKE wildcards. */
+export function getVideoPathsContaining(fragment: string): string[] {
+  return db
+    .select({ videoPath: videos.videoPath })
+    .from(videos)
+    .where(like(videos.videoPath, `%${fragment}%`))
+    .all()
+    .map((row) => row.videoPath ?? "");
 }
 
 /** Ownership checks do not need tags, descriptions, or playback metadata. */

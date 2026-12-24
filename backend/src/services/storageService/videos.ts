@@ -8,6 +8,7 @@ export {
   getVideosForExport,
   getArtifactOwners,
   getVideoSummaries,
+  getVideoPathsContaining,
   getVideoBySourceUrl,
   getVideoById,
   getVideoPartBySourceUrl,
