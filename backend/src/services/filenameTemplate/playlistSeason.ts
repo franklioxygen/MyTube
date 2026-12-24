@@ -45,9 +45,6 @@ const SHOW_AND_SEASON_PATTERN = /([^\\/:]+)[\\/]season\s+(\d+)[\\/]/i;
 const SEASON_FOLDER_PATTERN = /^season\s+(\d+)$/i;
 const MAX_SAME_DAY_INDEX = 999;
 
-/** Videos outside every playlist are filed under their upload year instead. */
-const isYearSeason = (season: number): boolean => season >= 1000;
-
 /** Names used when a playlist's author could not be determined. */
 const PLACEHOLDER_SHOW_PATTERN = /^(?:Playlist Author|Bilibili \d+)$/;
 
@@ -365,30 +362,22 @@ export function assignStoredPlaylistSeasons(
   }
 }
 
-/** Where a video goes when no playlist claims it: its upload year. */
+/** Where a video goes when no playlist claims it: its place, or its upload year. */
 function placeWithoutPlaylist(
   video: Video,
   current: SeasonPath | null,
   options: FilenameTemplateSourceOptions | undefined
 ): Pick<StoredPlacement, "show" | "season" | "date"> {
+  // Trust the name of a file that has its numbers. The stored date can be the
+  // day of a redownload whose metadata had none, and a collection link that
+  // failed must not undo the download's placement.
+  if (current) return current;
+
   const uploadDate = (video.date || "").replace(/[^0-9]/g, "").slice(0, 8);
-  // A missing upload date is filled with today's, which would move the file
-  // again tomorrow. Trust the date already in its name.
-  const date = uploadDate.slice(2) || current?.date || todayAsDate();
-  const year =
-    Number(uploadDate.slice(0, 4)) ||
-    (current && isYearSeason(current.season)
-      ? current.season
-      : new Date().getFullYear());
-  // A file already in a playlist season stays there: its collection link may
-  // have failed, and that must not undo the download's placement.
-  if (current && (!isYearSeason(current.season) || current.season === year)) {
-    return { show: current.show, season: current.season, date };
-  }
   return {
     show: toShowFolder(options?.sourceCustomName, video.author || "Unknown"),
-    season: year,
-    date,
+    season: Number(uploadDate.slice(0, 4)) || new Date().getFullYear(),
+    date: uploadDate.slice(2) || todayAsDate(),
   };
 }
 

@@ -376,6 +376,17 @@ describe("batch rename", () => {
     expect(options.get("a")).toMatchObject({ seasonNumber: 1, episodeNumber: 220815001 });
   });
 
+  it("does not move a video whose redownload came without an upload date", async () => {
+    playlist("one");
+    download({ id: "a", collection: "one" });
+    download({ id: "b" });
+    const before = [pathOf("a"), pathOf("b")];
+    // The downloader then stores the day of the redownload.
+    sqlite.exec("UPDATE videos SET date = '20261223'");
+    expect(await rename()).toEqual({ a: "skipped", b: "skipped" });
+    expect([pathOf("a"), pathOf("b")]).toEqual(before);
+  });
+
   it("counts numbers held by files in cloud storage", () => {
     playlist("one");
     download({ id: "cloud", collection: "one" });
