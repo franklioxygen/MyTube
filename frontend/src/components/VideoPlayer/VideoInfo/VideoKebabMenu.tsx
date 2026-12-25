@@ -1,4 +1,4 @@
-import { Add, Cast, Close, Delete, Label, Lock, LockOpen, Share, Visibility, VisibilityOff } from '@mui/icons-material';
+import { Add, Cast, Close, Delete, Label, Lock, LockOpen, Replay, Share, Visibility, VisibilityOff } from '@mui/icons-material';
 import { Box, Button, Divider, IconButton, Menu, Stack, Tooltip, Typography, useMediaQuery, useTheme } from '@mui/material';
 import React, { useId } from 'react';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -19,6 +19,8 @@ interface VideoKebabMenuProps {
     onToggleVisibility?: () => void;
     isTogglingLock?: boolean;
     onToggleLock?: () => void;
+    isReDownloading?: boolean;
+    onReDownload?: () => void;
     isLocked?: boolean;
     onAddTag?: () => void;
     video?: { visibility?: number };
@@ -47,6 +49,8 @@ const VideoKebabMenu: React.FC<VideoKebabMenuProps> = ({
     onToggleVisibility,
     isTogglingLock = false,
     onToggleLock,
+    isReDownloading = false,
+    onReDownload,
     isLocked = false,
     onAddTag,
     video,
@@ -85,6 +89,9 @@ const VideoKebabMenu: React.FC<VideoKebabMenuProps> = ({
         if (onAddToCollection) {
             actions.push({ id: 'collection', label: t('addToCollection'), icon: <Add />, onClick: onAddToCollection });
         }
+        if (onReDownload) {
+            actions.push({ id: 'redownload', label: t('redownloadVideo'), icon: <Replay />, onClick: onReDownload, loading: isReDownloading });
+        }
         if (onDelete) {
             actions.push({ id: 'delete', label: t('delete'), icon: <Delete />, onClick: onDelete, loading: isDeleting, destructive: true });
         }
@@ -100,7 +107,7 @@ const VideoKebabMenu: React.FC<VideoKebabMenuProps> = ({
     };
 
     if (isMobile) {
-        const mobileOrder = ['share', 'playWith', 'collection', 'tag', 'visibility', 'lock', 'delete'];
+        const mobileOrder = ['share', 'playWith', 'collection', 'tag', 'visibility', 'lock', 'redownload', 'delete'];
         const mobileActions = [...actions].sort((a, b) => mobileOrder.indexOf(a.id) - mobileOrder.indexOf(b.id));
 
         return (

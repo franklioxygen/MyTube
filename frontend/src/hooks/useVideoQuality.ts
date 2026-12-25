@@ -3,7 +3,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useSnackbar } from '../contexts/SnackbarContext';
 import type { Video, VideoVariant, VideoVariantJob } from '../types';
 import { isRemoteVideo } from '../utils/libraryItem';
-import { pickVariantForPreference, qualityLabel } from '../utils/videoQuality';
+import { pickLowerVariant, pickVariantForPreference, qualityLabel } from '../utils/videoQuality';
 import { usePreferredQuality } from './usePreferredQuality';
 import { useVideoVariants } from './useVideoVariants';
 
@@ -78,6 +78,12 @@ export function useVideoQuality({ videoId, video, originalSrc, originalMediaPath
         setPreference(height ?? 'original');
     };
 
+    // For this video only: an offer taken because playback stalls now says
+    // nothing about the quality the device should open videos in.
+    const switchTo = (variantId: string) => {
+        if (videoId) setChoice({ videoId, variantId });
+    };
+
     // A variant that fails to load falls back to the original, which the
     // player resumes at the same position.
     const handleSourceError = () => {
@@ -117,6 +123,8 @@ export function useVideoQuality({ videoId, video, originalSrc, originalMediaPath
         data,
         selectedVariantId: selectedVariant?.id ?? null,
         select,
+        switchTo,
+        lowerVariant: playsElsewhere ? null : pickLowerVariant(data, selectedVariant),
         handleSourceError,
         showControl,
         readyVariant,

@@ -1,6 +1,9 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Settings } from '../../../types';
+import FilenameBatchRenameSection from '../FilenameBatchRenameSection';
 import FileOrganizationSettings from '../FileOrganizationSettings';
 
 // Mock language context
@@ -91,6 +94,34 @@ describe('FileOrganizationSettings', () => {
         );
 
         expect(screen.getByText('authorOrganizationModeTemplateNote')).toBeInTheDocument();
+    });
+
+    it('should point at the rename that moves existing files', async () => {
+        const user = userEvent.setup();
+        // jsdom has no scrollIntoView.
+        const scrollIntoView = vi.fn();
+        Element.prototype.scrollIntoView = scrollIntoView;
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <FilenameBatchRenameSection
+                    settings={{} as Settings}
+                    namingMode="legacy"
+                    effectiveTemplate=""
+                    currentTemplateInvalid={false}
+                />
+                <FileOrganizationSettings {...defaultProps} />
+            </QueryClientProvider>
+        );
+
+        expect(screen.getByText('authorOrganizationModeExistingFiles')).toBeInTheDocument();
+        const [renameButton, link] = screen.getAllByRole('button', { name: 'filenameBatchRenameButton' });
+        await user.click(link);
+        const heading = screen.getByRole('heading', { name: 'filenameBatchRenameButton' });
+        expect(scrollIntoView.mock.contexts).toEqual([heading]);
+        // The keyboard goes along.
+        expect(heading).toHaveFocus();
+        await user.tab();
+        expect(renameButton).toHaveFocus();
     });
 
     it('should show author collection cleanup action in folder-only mode', async () => {

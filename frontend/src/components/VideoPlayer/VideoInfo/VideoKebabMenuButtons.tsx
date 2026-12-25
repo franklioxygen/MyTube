@@ -18,6 +18,8 @@ interface VideoKebabMenuButtonsProps {
     onToggleVisibility?: () => void;
     isTogglingLock?: boolean;
     onToggleLock?: () => void;
+    isReDownloading?: boolean;
+    onReDownload?: () => void;
     isLocked?: boolean;
     onAddTag?: () => void;
     video?: { visibility?: number };
@@ -34,6 +36,8 @@ const VideoKebabMenuButtons: React.FC<VideoKebabMenuButtonsProps> = ({
     onToggleVisibility,
     isTogglingLock = false,
     onToggleLock,
+    isReDownloading = false,
+    onReDownload,
     isLocked = false,
     onAddTag,
     video,
@@ -105,6 +109,8 @@ const VideoKebabMenuButtons: React.FC<VideoKebabMenuButtonsProps> = ({
                         onToggleVisibility={onToggleVisibility}
                         isTogglingLock={isTogglingLock}
                         onToggleLock={onToggleLock}
+                        isReDownloading={isReDownloading}
+                        onReDownload={onReDownload}
                         isLocked={isLocked}
                         onAddTag={onAddTag}
                         video={video}

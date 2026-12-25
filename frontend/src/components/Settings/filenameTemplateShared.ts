@@ -4,6 +4,9 @@
 import { Settings } from '../../types';
 import { TranslationKey } from '../../utils/translations';
 
+/** Lets the author organization setting point at the rename that applies it to existing files. */
+export const FILENAME_BATCH_RENAME_SECTION_ID = 'filenameBatchRename-section';
+
 export type PreviewScenario = 'channel' | 'playlist' | 'single';
 
 export const PREVIEW_SCENARIO_ORDER: PreviewScenario[] = ['channel', 'playlist', 'single'];

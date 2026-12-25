@@ -4,6 +4,7 @@ import {
     Button,
     FormControl,
     FormControlLabel,
+    Link,
     Radio,
     RadioGroup,
     Switch,
@@ -12,6 +13,7 @@ import {
 import React from 'react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import type { AuthorOrganizationMode, Settings, UploadFilenameMode } from '../../types';
+import { FILENAME_BATCH_RENAME_SECTION_ID } from './filenameTemplateShared';
 
 interface FileOrganizationSettingsProps {
     onCleanupAuthorCollections: () => void;
@@ -155,6 +157,23 @@ const FileOrganizationSettings: React.FC<FileOrganizationSettingsProps> = ({
                         />
                     </RadioGroup>
                 </FormControl>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+                    {t('authorOrganizationModeExistingFiles')}{' '}
+                    <Link
+                        component="button"
+                        type="button"
+                        variant="body2"
+                        onClick={() => {
+                            const heading = document.getElementById(FILENAME_BATCH_RENAME_SECTION_ID);
+                            // Tab goes on from there, not from this link further down.
+                            heading?.focus({ preventScroll: true });
+                            heading?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }}
+                        sx={{ verticalAlign: 'baseline', textAlign: 'left' }}
+                    >
+                        {t('filenameBatchRenameButton')}
+                    </Link>
+                </Typography>
                 <Alert severity="info" sx={{ mt: 2 }}>
                     {t('authorOrganizationModeRecommendation')}
                 </Alert>

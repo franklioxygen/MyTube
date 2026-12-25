@@ -806,6 +806,8 @@ export const ko = {
   cleanupEmptyCollectionsFailed: "빈 컬렉션 정리에 실패했습니다",
   deleteVideo: "동영상 삭제",
   redownloadVideo: "동영상 다시 다운로드",
+  redownloadVideoConfirm:
+    "이 동영상을 소스에서 다시 다운로드할까요? 다운로드가 끝나면 새 파일이 현재 파일을 대체하고, 저화질 사본은 삭제됩니다.",
   redownloadThumbnail: "썸네일 다시 다운로드",
   noSourceUrlAvailable: "소스 URL을 사용할 수 없습니다",
   downloadAlreadyInProgress: "다운로드가 이미 진행 중입니다",
@@ -1502,6 +1504,8 @@ export const ko = {
     "MyTube 안에서 중복된 작성자 컬렉션 없이 작성자별 폴더만 원하면 작성자 폴더만을 사용하세요.",
   authorOrganizationModeTemplateNote:
     "작성자 폴더는 legacy 및 non-legacy 파일명 프리셋 모두에 적용됩니다. 작성자 폴더 모드가 활성화되면 템플릿 하위 폴더는 작성자 폴더 안에 생성됩니다.",
+  authorOrganizationModeExistingFiles:
+    "이 설정은 새 다운로드에만 적용됩니다. 기존 파일을 옮기려면 먼저 설정을 저장한 다음 이름 변경 기능을 사용하세요. 재생목록 및 컬렉션 폴더의 파일도 옮겨질 수 있습니다.",
   cleanupAuthorCollections: "기존 작성자 컬렉션 정리",
   cleanupAuthorCollectionsDescription:
     "작성자 폴더만으로 전환한 뒤 이미 다른 컬렉션에 속한 비디오에서 중복된 작성자 컬렉션 링크를 제거합니다. 디스크의 파일은 이동하지 않습니다.",
@@ -1997,6 +2001,7 @@ export const ko = {
   qualityInsufficientSpace: "여유 공간이 부족합니다(최소 {required} 필요, 남은 공간 {free})",
   qualityGenerated: "{quality} 준비 완료",
   qualitySwitch: "전환",
+  qualityStallSuggestion: "재생이 계속 끊깁니다. {quality}(으)로 전환할까요?",
   qualityVariantUnavailable: "{quality} 파일을 사용할 수 없어 원본으로 되돌렸습니다",
   qualityUnavailableCloud: "클라우드 동영상은 아직 지원하지 않습니다",
   qualityUnavailableMount: "마운트한 폴더는 아직 지원하지 않습니다",

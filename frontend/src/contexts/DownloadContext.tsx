@@ -240,6 +240,8 @@ export const DownloadProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
         if (hasCompleted) {
             fetchVideos();
+            // A re-download deletes the quality copies made from the old file.
+            void queryClient.invalidateQueries({ queryKey: ['videoVariants'] });
 
             // Play task complete sound if enabled
             if (settings?.playSoundOnTaskComplete && INFO_SOUNDS[settings.playSoundOnTaskComplete]) {
@@ -269,7 +271,7 @@ export const DownloadProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                 lastPersistedCountsRef.current = null;
             }
         }
-    }, [activeDownloads, queuedDownloads, fetchVideos, settings]);
+    }, [activeDownloads, queuedDownloads, fetchVideos, queryClient, settings]);
 
     const checkBackendDownloadStatus = useCallback(async () => {
         await queryClient.invalidateQueries({ queryKey: ['downloadStatus'] });

@@ -118,6 +118,20 @@ describe('useVideoQuality', () => {
         expect(localStorage.getItem(QUALITY_PREFERENCE_STORAGE_KEY)).toBe('original');
     });
 
+    it('offers the next smaller copy, and takes the offer for this video only', () => {
+        settle(list([480, 720]));
+        const { result } = renderQuality();
+        expect(result.current.lowerVariant?.id).toBe('v720');
+
+        act(() => result.current.switchTo('v720'));
+        expect(result.current.selectedVariantId).toBe('v720');
+        expect(localStorage.getItem(QUALITY_PREFERENCE_STORAGE_KEY)).toBeNull();
+        expect(result.current.lowerVariant?.id).toBe('v480');
+
+        act(() => result.current.switchTo('v480'));
+        expect(result.current.lowerVariant).toBeNull();
+    });
+
     it('falls back to the original when a variant fails to load', () => {
         settle(list([480]));
         const { result } = renderQuality();

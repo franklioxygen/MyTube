@@ -831,6 +831,8 @@ export const de = {
   cleanupEmptyCollectionsFailed: "Leere Sammlungen konnten nicht aufgeräumt werden",
   deleteVideo: "Video Löschen",
   redownloadVideo: "Video erneut herunterladen",
+  redownloadVideoConfirm:
+    "Dieses Video erneut von der Quelle herunterladen? Nach Abschluss des Downloads ersetzt die neue Datei die aktuelle, und die Kopien in niedrigerer Qualität werden gelöscht.",
   redownloadThumbnail: "Vorschaubild erneut herunterladen",
   noSourceUrlAvailable: "Keine Quell-URL verfügbar",
   downloadAlreadyInProgress: "Download läuft bereits",
@@ -1548,6 +1550,8 @@ export const de = {
     "Wenn du autorbasierte Ordner ohne doppelte Autorensammlungen in MyTube willst, verwende Nur Autorenordner.",
   authorOrganizationModeTemplateNote:
     "Autorenordner gelten fuer Legacy- und Nicht-Legacy-Dateinamenvorlagen. Template-Unterordner werden im Autorenordner erstellt, wenn ein Autorenordner-Modus aktiviert ist.",
+  authorOrganizationModeExistingFiles:
+    "Dies gilt nur für neue Downloads. Um vorhandene Dateien zu verschieben, speichern Sie zuerst die Einstellungen und verwenden Sie dann die Umbenennung. Dabei können auch Dateien aus Playlist- und Sammlungsordnern verschoben werden.",
   cleanupAuthorCollections: "Vorhandene Autorensammlungen bereinigen",
   cleanupAuthorCollectionsDescription:
     "Nach dem Wechsel zu Nur Autorenordner werden redundante Autorensammlungs-Links von Videos entfernt, die bereits zu einer anderen Sammlung gehören. Dateien auf der Festplatte werden nicht verschoben.",
@@ -2056,6 +2060,7 @@ export const de = {
   qualityInsufficientSpace: "Nicht genug freier Speicher (mindestens {required} nötig, {free} frei)",
   qualityGenerated: "{quality} ist fertig",
   qualitySwitch: "Wechseln",
+  qualityStallSuggestion: "Die Wiedergabe stockt immer wieder. Zu {quality} wechseln?",
   qualityVariantUnavailable: "Die {quality}-Datei ist nicht verfügbar; zurück zum Original gewechselt",
   qualityUnavailableCloud: "Für Cloud-Videos noch nicht verfügbar",
   qualityUnavailableMount: "Für eingebundene Ordner noch nicht verfügbar",

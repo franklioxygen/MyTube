@@ -778,6 +778,8 @@ export const zh = {
   cleanupEmptyCollectionsFailed: "清理空合集失败",
   deleteVideo: "删除视频",
   redownloadVideo: "重新下载视频",
+  redownloadVideoConfirm:
+    "要从来源重新下载这个视频吗？下载完成后，新文件会替换当前文件，已生成的低画质副本会被删除。",
   redownloadThumbnail: "重新下载缩略图",
   noSourceUrlAvailable: "没有可用的来源 URL",
   downloadAlreadyInProgress: "下载已在进行中",
@@ -1454,6 +1456,8 @@ export const zh = {
     "如果你想保留按作者分文件夹、但不想在 MyTube 里出现重复的作者合集，推荐使用“仅作者文件夹”。",
   authorOrganizationModeTemplateNote:
     "作者文件夹现在同时适用于 legacy 和非 legacy 文件名预设。启用作者文件夹模式时，模板子文件夹会创建在作者文件夹内。",
+  authorOrganizationModeExistingFiles:
+    "此设置只对新下载生效。要移动已有文件，请先保存设置，再使用重命名功能。播放列表和合集文件夹里的文件也可能被移出。",
   cleanupAuthorCollections: "清理现有作者合集",
   cleanupAuthorCollectionsDescription:
     "切换到“仅作者文件夹”后，移除已经属于其他合集的视频上的冗余作者合集关联。不会移动磁盘上的文件。",
@@ -1916,6 +1920,7 @@ export const zh = {
   qualityInsufficientSpace: "可用空间不足（需要至少 {required}，剩余 {free}）",
   qualityGenerated: "{quality} 已生成",
   qualitySwitch: "切换",
+  qualityStallSuggestion: "播放反复卡顿，要切换到 {quality} 吗？",
   qualityVariantUnavailable: "{quality} 文件不可用，已切回原始清晰度",
   qualityUnavailableCloud: "云端视频暂不支持",
   qualityUnavailableMount: "挂载目录暂不支持",

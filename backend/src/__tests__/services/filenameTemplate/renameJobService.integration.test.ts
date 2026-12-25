@@ -412,4 +412,42 @@ describe("renameJobService allocator-backed filesystem collision handling", () =
       )
     ).toBe("video");
   });
+
+  // The settings page points at this job for applying a changed author
+  // organization to files that are already downloaded (issue #509).
+  it.each([
+    ["root", "/videos/original.mp4", "author_folder_only", "/videos/Some Author/"],
+    ["root", "/videos/original.mp4", "author_collection_linked", "/videos/Some Author/"],
+    ["author_folder_only", "/videos/Some Author/original.mp4", "root", "/videos/"],
+    // Default naming has no collection part, so a collection folder is left too.
+    ["root", "/videos/Playlist/original.mp4", "author_folder_only", "/videos/Some Author/"],
+  ])(
+    "moves an existing file with default naming when author organization goes from %s (%s) to %s",
+    async (_from, videoPath, mode, expectedFolder) => {
+      storageState.videos = [
+        makeVideo({
+          author: "Some Author",
+          videoPath,
+          thumbnailFilename: undefined,
+          thumbnailPath: undefined,
+        }),
+      ];
+      const oldFile = path.join(testPaths.root, videoPath);
+      fs.outputFileSync(oldFile, "video");
+
+      await startRenameJob(
+        { downloadFilenamePresetId: "legacy", authorOrganizationMode: mode },
+        false,
+        false
+      );
+      await waitForJobToFinish();
+
+      const newVideoPath = getActiveRenameJob()?.items[0]?.newVideoPath;
+      expect(path.posix.dirname(newVideoPath ?? "")).toBe(
+        path.posix.normalize(expectedFolder).replace(/\/$/, "")
+      );
+      expect(fs.readFileSync(path.join(testPaths.root, newVideoPath ?? ""), "utf8")).toBe("video");
+      expect(fs.existsSync(oldFile)).toBe(false);
+    }
+  );
 });

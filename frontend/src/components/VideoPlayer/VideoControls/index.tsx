@@ -72,6 +72,8 @@ interface VideoControlsProps {
     sponsorBlockProvider?: SponsorBlockProvider;
     /** The quality button; placed after the speed control. */
     qualityControl?: React.ReactNode;
+    /** Shown over the top of the picture, in fullscreen too. */
+    notice?: React.ReactNode;
     /** Called when the current source fails to load (not for an emptied source). */
     onSourceError?: () => void;
 }
@@ -113,6 +115,7 @@ const VideoControls: React.FC<VideoControlsProps> = ({
     sponsorBlockCategories = DEFAULT_SPONSORBLOCK_CATEGORIES,
     sponsorBlockProvider,
     qualityControl,
+    notice,
     onSourceError,
 }) => {
     const [danmakuContainer, setDanmakuContainer] = useState<HTMLDivElement | null>(null);
@@ -446,6 +449,7 @@ const VideoControls: React.FC<VideoControlsProps> = ({
                         onSkip={sponsorSkip.skipNow}
                         raised={isFullscreen && controlsVisible}
                     />
+                    {notice}
                 </Box>
                 <Box
                     sx={{

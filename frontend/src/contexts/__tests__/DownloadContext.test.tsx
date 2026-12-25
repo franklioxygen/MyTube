@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, renderHook, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { videoVariantsQueryKey } from '../../hooks/useVideoVariants';
 import { DownloadProvider, useDownload } from '../DownloadContext';
 
 const mockShowSnackbar = vi.fn();
@@ -232,6 +233,24 @@ describe('DownloadContext', () => {
     });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['downloadStatus'] });
     expect(mockShowSnackbar).toHaveBeenCalledWith('videoDownloading');
+  });
+
+  it('re-reads the library and the quality copies when a download finishes', async () => {
+    const { wrapper, queryClient } = createWrapper();
+    const copies = videoVariantsQueryKey('film');
+    queryClient.setQueryData(copies, { variants: [], jobs: [] });
+    const setStatus = (activeDownloads: { id: string }[]) =>
+      act(() => { queryClient.setQueryData(['downloadStatus'], { activeDownloads, queuedDownloads: [] }); });
+    const { result } = renderHook(() => useDownload(), { wrapper });
+    await waitFor(() => expect(mockApiGet).toHaveBeenCalledWith('/download-status'));
+
+    setStatus([{ id: 'dl-1' }]);
+    await waitFor(() => expect(result.current.activeDownloads).toHaveLength(1));
+    expect(queryClient.getQueryState(copies)?.isInvalidated).toBe(false);
+
+    setStatus([]);
+    await waitFor(() => expect(queryClient.getQueryState(copies)?.isInvalidated).toBe(true));
+    expect(mockFetchVideos).toHaveBeenCalledTimes(1);
   });
 
   it('starts audio-only downloads directly and keeps MissAV video-only', async () => {

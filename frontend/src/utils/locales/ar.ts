@@ -804,6 +804,8 @@ export const ar = {
   cleanupEmptyCollectionsFailed: "فشل تنظيف المجموعات الفارغة",
   deleteVideo: "حذف الفيديو",
   redownloadVideo: "إعادة تحميل الفيديو",
+  redownloadVideoConfirm:
+    "هل تريد تنزيل هذا الفيديو من مصدره مرة أخرى؟ يحل الملف الجديد محل الحالي عند اكتمال التنزيل، وتُحذف نسخه الأقل جودة.",
   redownloadThumbnail: "إعادة تنزيل الصورة المصغرة",
   noSourceUrlAvailable: "لا يتوفر رابط مصدر",
   downloadAlreadyInProgress: "التنزيل قيد التقدم بالفعل",
@@ -1499,6 +1501,8 @@ export const ar = {
     "إذا كنت تريد مجلدات حسب المؤلف بدون مجموعات مؤلف مكررة داخل MyTube فاستخدم مجلدات المؤلف فقط.",
   authorOrganizationModeTemplateNote:
     "تنطبق مجلدات المؤلف على إعدادات أسماء الملفات legacy وغير legacy. يتم إنشاء مجلدات القالب الفرعية داخل مجلد المؤلف عند تفعيل وضع مجلد المؤلف.",
+  authorOrganizationModeExistingFiles:
+    "ينطبق هذا على التنزيلات الجديدة فقط. لنقل الملفات الموجودة لديك، احفظ الإعدادات أولاً ثم استخدم إعادة التسمية. وقد تنقل أيضًا ملفات من مجلدات قوائم التشغيل والمجموعات.",
   cleanupAuthorCollections: "تنظيف مجموعات المؤلف الحالية",
   cleanupAuthorCollectionsDescription:
     "بعد التبديل إلى مجلدات المؤلف فقط، أزل روابط مجموعات المؤلف الزائدة من الفيديوهات التي تنتمي بالفعل إلى مجموعة أخرى. لن يتم نقل الملفات على القرص.",
@@ -2000,6 +2004,7 @@ export const ar = {
   qualityInsufficientSpace: "لا توجد مساحة كافية (يلزم {required} على الأقل، والمتبقي {free})",
   qualityGenerated: "{quality} جاهزة",
   qualitySwitch: "تبديل",
+  qualityStallSuggestion: "يتوقف التشغيل بشكل متكرر. هل تريد التبديل إلى {quality}؟",
   qualityVariantUnavailable: "ملف {quality} غير متاح، فعُدنا إلى الجودة الأصلية",
   qualityUnavailableCloud: "غير متاح لفيديوهات السحابة بعد",
   qualityUnavailableMount: "غير متاح للمجلدات المركّبة بعد",
