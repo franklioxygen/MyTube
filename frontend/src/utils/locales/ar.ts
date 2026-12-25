@@ -1730,6 +1730,8 @@ export const ar = {
   filenamePresetLegacy: "الوضع المتوافق الحالي (العنوان-المؤلف-السنة)",
   filenamePresetMediaCenterDateIndex:
     "مركز الوسائط – الموسم/الحلقة حسب التاريخ والفهرس",
+  filenamePresetMediaCenterPlaylistSeason:
+    "مركز الوسائط – موسم لكل قائمة تشغيل، حسب التاريخ",
   filenamePresetChannelYearDateIndex:
     "القناة – الموسم/الحلقة حسب السنة والتاريخ",
   filenamePresetPlaylistStaticIndex:
@@ -1817,6 +1819,8 @@ export const ar = {
   filenameRefItemSeasonEpisodeFromDateDesc: 'مفتاح الحلقة المستند إلى التاريخ.',
   filenameRefItemSeasonEpisodeIndexFromDateDesc: 'مفتاح الحلقة المستند إلى التاريخ مع لاحقة فهرس يومي برقمين.',
   filenameRefItemSeasonByYearEpisodeByDateDesc: 'مجلد الموسم مع مفتاح الحلقة المستند إلى التاريخ.',
+  filenameRefItemSeasonByPlaylistEpisodeByDateDesc:
+    "موسم واحد لكل قائمة تشغيل مع رقم حلقة يعتمد على التاريخ. تنتقل مقاطع الفيديو خارج أي قائمة إلى موسم سنتها. ضعه مباشرة بعد {{ source_custom_name }}/.",
   filenameRefItemSeasonByYearEpisodeByDateAndIndexDesc: 'مجلد الموسم مع مفتاح الحلقة المستند إلى التاريخ ولاحقة الفهرس اليومي.',
   filenameRefItemStaticSeasonEpisodeByIndexDesc: 'مجلد الموسم 1 مع رقم حلقة برقمين وفق ترتيب قائمة التشغيل.',
   filenameRefItemStaticSeasonEpisodeByDateDesc: 'مجلد الموسم 1 مع مفتاح الحلقة المستند إلى التاريخ.',

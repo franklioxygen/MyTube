@@ -1768,6 +1768,8 @@ export const pt = {
   filenamePresetLegacy: "Modo compatível atual (Título-Autor-Ano)",
   filenamePresetMediaCenterDateIndex:
     "Central de mídia – Temporada/Episódio por data e índice",
+  filenamePresetMediaCenterPlaylistSeason:
+    "Central de mídia – Temporada por playlist, por data",
   filenamePresetChannelYearDateIndex:
     "Canal – Temporada/Episódio por ano e data",
   filenamePresetPlaylistStaticIndex:
@@ -1856,6 +1858,8 @@ export const pt = {
   filenameRefItemSeasonEpisodeFromDateDesc: 'Chave de episódio baseada em data.',
   filenameRefItemSeasonEpisodeIndexFromDateDesc: 'Chave de episódio baseada em data com sufixo de índice diário de dois dígitos.',
   filenameRefItemSeasonByYearEpisodeByDateDesc: 'Pasta de temporada mais chave de episódio baseada em data.',
+  filenameRefItemSeasonByPlaylistEpisodeByDateDesc:
+    "Uma temporada por playlist com número de episódio baseado na data. Vídeos fora de uma playlist vão para a temporada do seu ano. Use logo após {{ source_custom_name }}/.",
   filenameRefItemSeasonByYearEpisodeByDateAndIndexDesc:
     'Pasta de temporada mais chave de episódio baseada em data com sufixo de índice diário.',
   filenameRefItemStaticSeasonEpisodeByIndexDesc:

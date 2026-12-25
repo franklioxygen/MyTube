@@ -66,6 +66,7 @@ export {
     getVideosStrict,
     getArtifactOwners,
     getVideoSummaries,
+    getVideoPathsContaining,
     getVideosListETag,
     getVisitorVisibleAuthors,
     getVisitorVisibleVideoIds,
@@ -110,7 +111,11 @@ export {
     renameCollection,
     saveCollection
 } from "./collections";
-export { getCollectionVideoPaths } from "./collectionRepository";
+export {
+    getCollectionVideoPaths,
+    getOrAssignCollectionSeason,
+    getSeasonCollectionName
+} from "./collectionRepository";
 
 // Author Collection Utils
 export {

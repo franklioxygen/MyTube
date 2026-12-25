@@ -20,6 +20,7 @@ export interface MediaServerExportPlan {
   episodeSourceJsonAbsolutePath: string;
   episodeThumbAliasAbsolutePath: string;
   showNfoAbsolutePath?: string;
+  seasonNfoAbsolutePath?: string;
   showPosterAbsolutePaths: string[];
   tvLayout: ParsedTvLayout;
 }
@@ -36,6 +37,9 @@ export interface RemoveMediaServerArtifactsOptions {
   // A library-row deletion must preserve sidecars used by remaining rows.
   // An explicit export cleanup/rebuild still needs to remove those artifacts.
   preserveSharedArtifacts?: boolean;
+  // Also remove season.nfo while the season still has episodes. There is no
+  // such switch for the show's posters: nothing in them says who made them.
+  removeSeasonNfo?: boolean;
 }
 
 export interface MediaServerExportJobItem {

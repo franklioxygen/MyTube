@@ -225,6 +225,13 @@ export const FILENAME_TEMPLATE_REFERENCE_SECTIONS: FilenameTemplateReferenceSect
           kind: "liquid",
         },
         {
+          key: "season_by_playlist__episode_by_date",
+          token: "{{ season_by_playlist__episode_by_date }}",
+          descriptionKey: "filenameRefItemSeasonByPlaylistEpisodeByDateDesc",
+          example: "Season 01/s01e260430001",
+          kind: "liquid",
+        },
+        {
           key: "season_by_year__episode_by_date_and_index",
           token: "{{ season_by_year__episode_by_date_and_index }}",
           descriptionKey:

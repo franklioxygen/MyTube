@@ -567,6 +567,27 @@ export function ensureVideoAutoTagsColumn(): void {
 }
 
 /**
+ * Self-heal for migration 0036's collections season columns (issue #411).
+ * Drizzle names every schema column when it reads or inserts a collection, so
+ * a restored database without them would fail on both.
+ */
+export function ensureCollectionSeasonColumns(): void {
+  const columns = columnNames(
+    sqlite.prepare("PRAGMA table_info(collections)").all()
+  );
+  if (columns.length === 0) return;
+  for (const [name, type] of [
+    ["season_show", "TEXT"],
+    ["season_number", "INTEGER"],
+  ]) {
+    if (columns.includes(name)) continue;
+    logger.info(`Migrating database: Adding ${name} column to collections table...`);
+    sqlite.prepare(`ALTER TABLE collections ADD COLUMN ${name} ${type}`).run();
+    logger.info(`Migration successful: ${name} added.`);
+  }
+}
+
+/**
  * Self-heal for migrations 0032 and 0033's federation tables. Like the gesture
  * table, a new table is not recovered by the column checks when drizzle aborts
  * its batch, so every federation request would fail with "no such table".
@@ -918,6 +939,7 @@ export function migrateColumnsAndTables(): void {
     }
 
     ensureVideoAutoTagsColumn();
+    ensureCollectionSeasonColumns();
 
     try {
       sqlite

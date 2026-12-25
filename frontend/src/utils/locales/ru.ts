@@ -1764,6 +1764,8 @@ export const ru = {
   filenamePresetLegacy: "Текущий совместимый режим (Название-Автор-Год)",
   filenamePresetMediaCenterDateIndex:
     "Медиацентр — сезон/эпизод по дате и индексу",
+  filenamePresetMediaCenterPlaylistSeason:
+    "Медиацентр — сезон на плейлист, по дате",
   filenamePresetChannelYearDateIndex:
     "Канал – сезон/эпизод по году и дате",
   filenamePresetPlaylistStaticIndex:
@@ -1853,6 +1855,8 @@ export const ru = {
   filenameRefItemSeasonEpisodeFromDateDesc: 'Ключ эпизода на основе даты.',
   filenameRefItemSeasonEpisodeIndexFromDateDesc: 'Ключ эпизода на основе даты с двузначным суффиксом дневного индекса.',
   filenameRefItemSeasonByYearEpisodeByDateDesc: 'Папка сезона плюс ключ эпизода на основе даты.',
+  filenameRefItemSeasonByPlaylistEpisodeByDateDesc:
+    "Один сезон на плейлист, номер эпизода на основе даты. Видео вне плейлиста попадают в сезон своего года. Размещайте сразу после {{ source_custom_name }}/.",
   filenameRefItemSeasonByYearEpisodeByDateAndIndexDesc: 'Папка сезона плюс ключ эпизода на основе даты с суффиксом дневного индекса.',
   filenameRefItemStaticSeasonEpisodeByIndexDesc: 'Папка «Сезон 1» плюс двузначный номер эпизода по порядку плейлиста.',
   filenameRefItemStaticSeasonEpisodeByDateDesc: 'Папка «Сезон 1» плюс ключ эпизода на основе даты.',

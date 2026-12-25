@@ -564,6 +564,22 @@ export class TaskProcessor {
     );
     if (existingVideo) {
       logger.debug(`Video ${videoUrl} already exists, skipping`);
+      // It is still part of the playlist. Only the link is new: the files stay
+      // where the download that brought them in put them.
+      if (task.collectionId) {
+        try {
+          storageService.addVideoToCollection(
+            task.collectionId,
+            existingVideo.id,
+            { moveFiles: false }
+          );
+        } catch (error) {
+          logger.error(
+            `Error adding existing video to collection ${task.collectionId}:`,
+            error
+          );
+        }
+      }
       progressState.skippedCount += 1;
       progressState.currentVideoIndex = videoIndex + 1;
       await this.persistProgress(task.id, progressState);
@@ -714,6 +730,7 @@ export class TaskProcessor {
       sourceCollectionName,
       sourceCollectionType,
       mediaPlaylistIndex: videoIndex + 1,
+      collectionId: task.collectionId,
     };
   }
 

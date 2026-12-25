@@ -260,6 +260,11 @@ export const collections = sqliteTable(
     sourceType: text("source_type"),
     sourceMid: text("source_mid"),
     sourceId: text("source_id"),
+    // Playlist-as-season naming (issue #411): the show folder this playlist is a
+    // season of, and its number there. Allocated once by playlistSeason.ts and
+    // kept out of saveCollection(), whose full-row upsert would clear them.
+    seasonShow: text("season_show"),
+    seasonNumber: integer("season_number"),
   },
   (table) => ({
     // name/title lookups (getCollectionByName) used in playlist subscription checks.

@@ -35,6 +35,15 @@ export const FILENAME_TEMPLATE_PRESETS: FilenameTemplatePreset[] = [
     recommendedSourceTypes: ["channel"],
   },
   {
+    id: "media_center_playlist_season",
+    kind: "template",
+    labelKey: "filenamePresetMediaCenterPlaylistSeason",
+    descriptionKey: "filenamePresetMediaCenterPlaylistSeason",
+    template:
+      "{{ source_custom_name }}/{{ season_by_playlist__episode_by_date }} - {{ title }}.{{ ext }}",
+    recommendedSourceTypes: ["playlist"],
+  },
+  {
     id: "playlist_static_index",
     kind: "template",
     labelKey: "filenamePresetPlaylistStaticIndex",

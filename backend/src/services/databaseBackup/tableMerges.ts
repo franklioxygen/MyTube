@@ -175,6 +175,10 @@ function mergeCollections(
             id: insertId,
             name: collectionLabel,
             created_at: createdAt,
+            // Season numbers are unique per show within one library, so an
+            // imported one could already be taken here.
+            season_show: null,
+            season_number: null,
           })
         );
       }

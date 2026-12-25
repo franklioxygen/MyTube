@@ -1731,6 +1731,8 @@ export const ko = {
   filenamePresetLegacy: "현재 호환 모드(제목-작성자-연도)",
   filenamePresetMediaCenterDateIndex:
     "미디어 센터 - 날짜와 번호 기준 시즌/에피소드",
+  filenamePresetMediaCenterPlaylistSeason:
+    "미디어 센터 - 재생목록별 시즌, 날짜 기준",
   filenamePresetChannelYearDateIndex:
     "채널 – 연도와 날짜 기준 시즌/에피소드",
   filenamePresetPlaylistStaticIndex:
@@ -1816,6 +1818,8 @@ export const ko = {
   filenameRefItemSeasonEpisodeFromDateDesc: '날짜 기반 에피소드 키.',
   filenameRefItemSeasonEpisodeIndexFromDateDesc: '하루 두 자리 인덱스 접미사가 있는 날짜 기반 에피소드 키.',
   filenameRefItemSeasonByYearEpisodeByDateDesc: '연도별 시즌 폴더와 날짜 기반 에피소드 키.',
+  filenameRefItemSeasonByPlaylistEpisodeByDateDesc:
+    "재생목록마다 시즌 하나와 날짜 기반 에피소드 번호를 사용합니다. 재생목록에 없는 동영상은 해당 연도 시즌으로 들어갑니다. {{ source_custom_name }}/ 바로 뒤에 사용하세요.",
   filenameRefItemSeasonByYearEpisodeByDateAndIndexDesc: '연도별 시즌 폴더와 날짜 기반 에피소드 키(하루 인덱스 접미사 포함).',
   filenameRefItemStaticSeasonEpisodeByIndexDesc: '시즌 1 폴더와 재생목록 순서의 두 자리 에피소드 번호.',
   filenameRefItemStaticSeasonEpisodeByDateDesc: '시즌 1 폴더와 날짜 기반 에피소드 키.',

@@ -3,6 +3,7 @@ import { db } from "../../db";
 import { collections, collectionVideos, videos } from "../../db/schema";
 import { DatabaseError } from "../../errors/DownloadErrors";
 import { logger } from "../../utils/logger";
+import { normalizePathSegmentForCompare } from "../filenameTemplate/organizationPath";
 import { Collection, CollectionOrigin } from "./types";
 
 /**
@@ -196,6 +197,72 @@ export function getCollectionsByVideoId(videoId: string): Collection[] {
     );
     return [];
   }
+}
+
+/** The season a playlist collection is exported as (issue #411). */
+export interface CollectionSeason {
+  /** Show folder name, exactly as it appears on disk. */
+  show: string;
+  number: number;
+}
+
+const sameShow = (a: string, b: string): boolean =>
+  normalizePathSegmentForCompare(a) === normalizePathSegmentForCompare(b);
+
+/**
+ * The season of a collection, allocating the lowest free number of `show` the
+ * first time. An existing season is returned unchanged, whatever `show` says.
+ * Null when the collection does not exist or is an automatic author collection,
+ * which holds an author's videos from every playlist.
+ */
+export function getOrAssignCollectionSeason(
+  collectionId: string,
+  show: string,
+  numbersInUse: ReadonlySet<number>
+): CollectionSeason | null {
+  return db.transaction((tx) => {
+    const rows = tx
+      .select({
+        id: collections.id,
+        show: collections.seasonShow,
+        number: collections.seasonNumber,
+        origin: collections.origin,
+      })
+      .from(collections)
+      .all();
+    const own = rows.find((row) => row.id === collectionId);
+    if (!own || own.origin === "author_auto") return null;
+    if (own.show && own.number) return { show: own.show, number: own.number };
+
+    const taken = new Set(numbersInUse);
+    for (const row of rows) {
+      if (row.show && row.number && sameShow(row.show, show)) {
+        taken.add(row.number);
+      }
+    }
+    let number = 1;
+    while (taken.has(number)) number += 1;
+
+    tx.update(collections)
+      .set({ seasonShow: show, seasonNumber: number })
+      .where(eq(collections.id, collectionId))
+      .run();
+    return { show, number };
+  });
+}
+
+/** Name of the collection exported as this season, if any. */
+export function getSeasonCollectionName(
+  show: string,
+  number: number
+): string | null {
+  const row = db
+    .select({ name: collections.name, show: collections.seasonShow })
+    .from(collections)
+    .where(eq(collections.seasonNumber, number))
+    .all()
+    .find((candidate) => candidate.show && sameShow(candidate.show, show));
+  return row?.name ?? null;
 }
 
 /**

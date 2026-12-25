@@ -1662,6 +1662,8 @@ export const zh = {
   filenamePresetLabel: "命名模式",
   filenamePresetLegacy: "当前兼容模式（标题-作者-年份）",
   filenamePresetMediaCenterDateIndex: "媒体中心 – 按日期和序号分季/集",
+  filenamePresetMediaCenterPlaylistSeason:
+    "媒体中心 – 每个播放列表一季，按日期分集",
   filenamePresetChannelYearDateIndex: "频道 – 按年份和日期分季/集",
   filenamePresetPlaylistStaticIndex: "播放列表 – 第1季 / 按序号分集",
   filenamePresetPlaylistStaticDate: "播放列表 – 第1季 / 按日期分集",
@@ -1736,6 +1738,8 @@ export const zh = {
   filenameRefItemSeasonEpisodeFromDateDesc: '基于日期的剧集键。',
   filenameRefItemSeasonEpisodeIndexFromDateDesc: '基于日期的剧集键，并附加每日两位数序号后缀。',
   filenameRefItemSeasonByYearEpisodeByDateDesc: '按年份的季文件夹加基于日期的剧集键。',
+  filenameRefItemSeasonByPlaylistEpisodeByDateDesc:
+    "每个播放列表一季，集号基于日期。不在播放列表里的视频归入对应年份的季。请紧跟在 {{ source_custom_name }}/ 后面使用。",
   filenameRefItemSeasonByYearEpisodeByDateAndIndexDesc: '按年份的季文件夹加基于日期的剧集键（含每日序号后缀）。',
   filenameRefItemStaticSeasonEpisodeByIndexDesc: '第 1 季文件夹加按播放列表顺序的两位数剧集编号。',
   filenameRefItemStaticSeasonEpisodeByDateDesc: '第 1 季文件夹加基于日期的剧集键。',

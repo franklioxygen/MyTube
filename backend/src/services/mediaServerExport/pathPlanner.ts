@@ -6,7 +6,7 @@ import type { Video } from "../storageService";
 import type { MediaServerExportPlan, ParsedTvLayout } from "./types";
 
 const TV_EPISODE_TOKEN_PATTERN =
-  /^s(?<season>\d{1,4})e(?<episode>\d{2,8})(?:[^0-9].*)?$/i;
+  /^s(?<season>\d{1,4})e(?<episode>\d{2,9})(?:[^0-9].*)?$/i;
 
 function parseSeasonDirectory(
   seasonDirectoryName: string
@@ -102,6 +102,14 @@ export function planMediaServerExportPaths(
     showNfoAbsolutePath: showRootAbsolutePath
       ? resolveSafeChildPath(showRootAbsolutePath, "tvshow.nfo")
       : undefined,
+    // Written only for playlist seasons, see syncSeasonNfo().
+    seasonNfoAbsolutePath:
+      showRootAbsolutePath && tvLayout.seasonDirectoryName
+        ? resolveSafeChildPath(
+            resolveSafeChildPath(showRootAbsolutePath, tvLayout.seasonDirectoryName),
+            "season.nfo"
+          )
+        : undefined,
     showPosterAbsolutePaths: showRootAbsolutePath
       ? ["show.jpg", "poster.jpg", "folder.jpg"].map((filename) =>
           resolveSafeChildPath(showRootAbsolutePath, filename)

@@ -12,7 +12,7 @@ export interface OrganizationContext {
   author?: string | null;
 }
 
-function normalizePathSegmentForCompare(value: string): string {
+export function normalizePathSegmentForCompare(value: string): string {
   return value.normalize("NFKC").toLocaleLowerCase();
 }
 

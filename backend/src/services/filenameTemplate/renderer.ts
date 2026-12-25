@@ -418,7 +418,11 @@ export function planVideoOutputPaths(input: {
 
   const organized = applyPhysicalOrganization(rendered.relativePath, {
     mode: input.settings?.authorOrganizationMode,
-    author: context.uploader || context.channel || context.artistName,
+    // A playlist season belongs to the playlist's show, also for a guest upload.
+    author:
+      context.seasonNumber !== undefined
+        ? context.sourceCustomName
+        : context.uploader || context.channel || context.artistName,
   });
   const videoRelativePath = organized.relativePath;
   const videoAbsolutePath = resolveSafeChildPath(VIDEOS_DIR, videoRelativePath);

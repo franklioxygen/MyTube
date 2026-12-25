@@ -1785,6 +1785,8 @@ export const de = {
   filenamePresetLegacy: "Aktueller kompatibler Modus (Titel-Autor-Jahr)",
   filenamePresetMediaCenterDateIndex:
     "Mediencenter – Staffel/Folge nach Datum und Index",
+  filenamePresetMediaCenterPlaylistSeason:
+    "Mediencenter – Staffel pro Playlist, nach Datum",
   filenamePresetChannelYearDateIndex:
     "Kanal – Staffel/Folge nach Jahr und Datum",
   filenamePresetPlaylistStaticIndex:
@@ -1872,6 +1874,8 @@ export const de = {
   filenameRefItemSeasonEpisodeFromDateDesc: 'Datumsbasierter Episodenschlüssel.',
   filenameRefItemSeasonEpisodeIndexFromDateDesc: 'Datumsbasierter Episodenschlüssel mit zweistelligem Tagesindex-Suffix.',
   filenameRefItemSeasonByYearEpisodeByDateDesc: 'Staffelordner plus datumsbasierter Episodenschlüssel.',
+  filenameRefItemSeasonByPlaylistEpisodeByDateDesc:
+    "Eine Staffel pro Playlist mit datumsbasierter Folgennummer. Videos außerhalb einer Playlist kommen in eine Staffel ihres Jahres. Direkt nach {{ source_custom_name }}/ verwenden.",
   filenameRefItemSeasonByYearEpisodeByDateAndIndexDesc: 'Staffelordner plus datumsbasierter Episodenschlüssel mit Tagesindex-Suffix.',
   filenameRefItemStaticSeasonEpisodeByIndexDesc:
     'Ordner Staffel 1 plus zweistellige Episodennummer aus der Wiedergabelisten-Reihenfolge.',

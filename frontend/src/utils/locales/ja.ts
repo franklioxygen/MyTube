@@ -1753,6 +1753,8 @@ export const ja = {
   filenamePresetLegacy: "現在の互換モード（タイトル-作者-年）",
   filenamePresetMediaCenterDateIndex:
     "メディアセンター - 日付と連番でシーズン/エピソード",
+  filenamePresetMediaCenterPlaylistSeason:
+    "メディアセンター - 再生リストごとのシーズン、日付順",
   filenamePresetChannelYearDateIndex:
     "チャンネル – 年と日付ごとのシーズン/エピソード",
   filenamePresetPlaylistStaticIndex:
@@ -1838,6 +1840,8 @@ export const ja = {
   filenameRefItemSeasonEpisodeFromDateDesc: '日付ベースのエピソードキー。',
   filenameRefItemSeasonEpisodeIndexFromDateDesc: '日付ベースのエピソードキーに 1 日あたり 2 桁のインデックスサフィックス付き。',
   filenameRefItemSeasonByYearEpisodeByDateDesc: '年別シーズンフォルダーと日付ベースのエピソードキー。',
+  filenameRefItemSeasonByPlaylistEpisodeByDateDesc:
+    "再生リストごとに 1 シーズン、エピソード番号は日付ベースです。再生リストにない動画は年別のシーズンに入ります。{{ source_custom_name }}/ の直後に置いてください。",
   filenameRefItemSeasonByYearEpisodeByDateAndIndexDesc: '年別シーズンフォルダーと日付ベースのエピソードキー（1 日あたりインデックスサフィックス付き）。',
   filenameRefItemStaticSeasonEpisodeByIndexDesc: 'シーズン 1 フォルダーとプレイリスト順の 2 桁エピソード番号。',
   filenameRefItemStaticSeasonEpisodeByDateDesc: 'シーズン 1 フォルダーと日付ベースのエピソードキー。',

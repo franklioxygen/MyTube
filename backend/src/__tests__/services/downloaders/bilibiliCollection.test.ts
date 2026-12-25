@@ -416,6 +416,7 @@ describe("bilibiliCollection.downloadCollection", () => {
         sourceCollectionName: "Series",
         sourceCollectionType: "playlist",
         mediaPlaylistIndex: 2,
+        collectionId: "col-existing",
       },
     );
     expect(result).toEqual(
@@ -503,6 +504,33 @@ describe("bilibiliCollection.downloadCollection", () => {
       "video-1",
       { moveFiles: false, order: 1 },
     );
+  });
+
+  it.each([
+    ["{{ source_custom_name }}/{{ season_by_playlist__episode_by_date }} - {{ title }}.{{ ext }}", false],
+    ["{{ source_custom_name }}/{{ upload_date }} - {{ title }}.{{ ext }}", true],
+  ])("with the template %s, reuses an automatic author collection: %s", async (downloadFilenameTemplate, reused) => {
+    mocks.getCollectionById.mockReturnValue(undefined);
+    mocks.getCollectionByName.mockReturnValue(undefined);
+    mocks.getVideoBySourceUrl.mockImplementation((sourceUrl: string) =>
+      sourceUrl.endsWith("/BV1") ? { id: "video-1", sourceUrl } : undefined,
+    );
+    mocks.getCollectionsByVideoId.mockReturnValue([
+      { id: "author-auto", name: "Uploader", title: "Uploader", origin: "author_auto", videos: ["video-1"] },
+    ]);
+    mocks.getSettings.mockReturnValue({
+      downloadFilenameMode: "template",
+      downloadFilenamePresetId: "custom",
+      downloadFilenameTemplate,
+    });
+
+    const result = await downloadCollection(
+      { success: true, type: "collection", id: 42, mid: 9, title: "Series" },
+      "Series",
+      "download-2",
+    );
+
+    expect(result.collectionId === "author-auto").toBe(reused);
   });
 
   it("reuses the collection found by stable source key instead of creating a duplicate (issue #295)", async () => {

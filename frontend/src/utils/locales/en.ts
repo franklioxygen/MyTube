@@ -1722,6 +1722,8 @@ export const en = {
   filenamePresetLegacy: "Current compatible mode (Title-Author-Year)",
   filenamePresetMediaCenterDateIndex:
     "Media center - Season/Episode by date and index",
+  filenamePresetMediaCenterPlaylistSeason:
+    "Media center - Season per playlist, by date",
   filenamePresetChannelYearDateIndex: "Channel – Season/Episode by year and date",
   filenamePresetPlaylistStaticIndex: "Playlist – Season 1 / Episode by index",
   filenamePresetPlaylistStaticDate: "Playlist – Season 1 / Episode by date",
@@ -1808,6 +1810,8 @@ export const en = {
     "Date-shaped episode key with a two-digit per-day index suffix.",
   filenameRefItemSeasonByYearEpisodeByDateDesc:
     "Season folder plus date-based episode key.",
+  filenameRefItemSeasonByPlaylistEpisodeByDateDesc:
+    "One season per playlist with a date-based episode number. Videos outside a playlist go to a season for their year. Put it right after {{ source_custom_name }}/.",
   filenameRefItemSeasonByYearEpisodeByDateAndIndexDesc:
     "Season folder plus date-based episode key with a per-day index suffix.",
   filenameRefItemStaticSeasonEpisodeByIndexDesc:
