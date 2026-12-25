@@ -110,8 +110,14 @@ const FilenameBatchRenameSection: React.FC<FilenameBatchRenameSectionProps> = ({
     const isRenameComplete = renameJob?.status === 'completed';
 
     return (
-        <Box sx={{ mt: 3 }} id={FILENAME_BATCH_RENAME_SECTION_ID}>
-            <Typography variant="subtitle1" fontWeight={600} gutterBottom>
+        <Box sx={{ mt: 3 }}>
+            <Typography
+                id={FILENAME_BATCH_RENAME_SECTION_ID}
+                tabIndex={-1}
+                variant="subtitle1"
+                fontWeight={600}
+                gutterBottom
+            >
                 {t('filenameBatchRenameButton')}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>

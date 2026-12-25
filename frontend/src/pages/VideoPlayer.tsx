@@ -237,8 +237,9 @@ const VideoPlayer: React.FC = () => {
         originalSrc: originalPlayerSrc,
         originalMediaPath: video?.videoPath,
     });
-    // Only watched while there is a smaller file to offer.
-    const stalls = usePlaybackStalls(videoElement, quality.lowerVariant ? quality.src : null);
+    // Watched before a smaller file is known: playback can start ahead of the
+    // list of copies.
+    const stalls = usePlaybackStalls(videoElement, quality.src);
     // Still null when nothing can play yet, as before: the players read a
     // missing source as "no source", though their props are typed string.
     const playerSrc = quality.src as string;

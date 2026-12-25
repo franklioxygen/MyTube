@@ -19,8 +19,10 @@ const REPORT_VISIBLE_MS = 15_000;
  * file starts counting from zero; a dismissed one is not reported again.
  */
 export function usePlaybackStalls(media: HTMLMediaElement | null, source: string | null) {
-    const [report, setReport] = useState<{ source: string; dismissed: boolean } | null>(null);
-    if (report && report.source !== source) setReport(null);
+    const [reportedSource, setReportedSource] = useState<string | null>(null);
+    if (reportedSource !== null && reportedSource !== source) setReportedSource(null);
+    // Apart from the report, so that it outlasts a switch to another file.
+    const [dismissedSources, setDismissedSources] = useState<readonly string[]>([]);
 
     useEffect(() => {
         if (!media || !source) return;
@@ -37,7 +39,7 @@ export function usePlaybackStalls(media: HTMLMediaElement | null, source: string
         const reportStalls = () => {
             endStall();
             stalls = [];
-            setReport((current) => (current?.source === source ? current : { source, dismissed: false }));
+            setReportedSource(source);
         };
         const handleWaiting = () => {
             if (!flowing || stalledAt !== null || media.paused || media.seeking || document.hidden) return;
@@ -59,12 +61,16 @@ export function usePlaybackStalls(media: HTMLMediaElement | null, source: string
             flowing = false;
             endStall();
         };
+        const handleVisibilityChange = () => {
+            if (document.hidden) endStall();
+        };
 
         media.addEventListener('waiting', handleWaiting);
         media.addEventListener('playing', handlePlaying);
         media.addEventListener('seeking', handleInterruption);
         media.addEventListener('pause', handleInterruption);
         media.addEventListener('emptied', handleInterruption);
+        document.addEventListener('visibilitychange', handleVisibilityChange);
         return () => {
             endStall();
             media.removeEventListener('waiting', handleWaiting);
@@ -72,18 +78,21 @@ export function usePlaybackStalls(media: HTMLMediaElement | null, source: string
             media.removeEventListener('seeking', handleInterruption);
             media.removeEventListener('pause', handleInterruption);
             media.removeEventListener('emptied', handleInterruption);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
         };
     }, [media, source]);
 
-    const isStalling = report !== null && report.source === source && !report.dismissed;
+    const isStalling = source !== null && reportedSource === source && !dismissedSources.includes(source);
     useEffect(() => {
         if (!isStalling) return;
-        const timer = setTimeout(() => setReport(null), REPORT_VISIBLE_MS);
+        const timer = setTimeout(() => setReportedSource(null), REPORT_VISIBLE_MS);
         return () => clearTimeout(timer);
     }, [isStalling]);
 
     return {
         isStalling,
-        dismiss: () => setReport(source ? { source, dismissed: true } : null),
+        dismiss: () => {
+            if (source) setDismissedSources((current) => [...current, source]);
+        },
     };
 }

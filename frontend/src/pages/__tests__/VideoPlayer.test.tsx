@@ -630,6 +630,22 @@ describe('VideoPlayer', () => {
             stallFor10Seconds();
             expect(capturedVideoControlsProps.notice).toBeUndefined();
         });
+
+        it('counts playback that started before the list of copies arrived', () => {
+            const media = document.createElement('video');
+            Object.defineProperty(media, 'paused', { value: false });
+            const { rerender } = render(<VideoPlayer />);
+            act(() => { capturedVideoControlsProps.onVideoElementReady?.(media); });
+            act(() => { media.dispatchEvent(new Event('playing')); });
+
+            mockLowerVariant = { id: 'v480', height: 480 };
+            rerender(<VideoPlayer />);
+            act(() => {
+                media.dispatchEvent(new Event('waiting'));
+                vi.advanceTimersByTime(10_000);
+            });
+            expect(capturedVideoControlsProps.notice).toBeDefined();
+        });
     });
 
     describe('Re-download', () => {
@@ -1261,10 +1277,8 @@ describe('VideoPlayer', () => {
 
         it('seeks, plays and scrolls back to the player from a description timestamp', () => {
             render(<VideoPlayer />);
-            const media = {
-                currentTime: 0,
-                play: vi.fn().mockResolvedValue(undefined),
-            } as unknown as HTMLVideoElement;
+            const media = document.createElement('video');
+            media.play = vi.fn().mockResolvedValue(undefined);
             act(() => { capturedVideoControlsProps.onVideoElementReady?.(media); });
 
             act(() => { capturedVideoInfoProps.onSeek?.(115); });

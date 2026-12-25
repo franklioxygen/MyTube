@@ -163,9 +163,12 @@ const FileOrganizationSettings: React.FC<FileOrganizationSettingsProps> = ({
                         component="button"
                         type="button"
                         variant="body2"
-                        onClick={() => document
-                            .getElementById(FILENAME_BATCH_RENAME_SECTION_ID)
-                            ?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                        onClick={() => {
+                            const heading = document.getElementById(FILENAME_BATCH_RENAME_SECTION_ID);
+                            // Tab goes on from there, not from this link further down.
+                            heading?.focus({ preventScroll: true });
+                            heading?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }}
                         sx={{ verticalAlign: 'baseline', textAlign: 'left' }}
                     >
                         {t('filenameBatchRenameButton')}

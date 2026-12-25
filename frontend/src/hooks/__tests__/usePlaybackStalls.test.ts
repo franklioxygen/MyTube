@@ -109,9 +109,38 @@ describe('usePlaybackStalls', () => {
         stall();
         expect(result.current.isStalling).toBe(true);
 
-        // Back on the first file, the old report is not shown again.
+        // Back on the first file, it stays dismissed however much it stalls.
         rerender({ src: 'original' });
         expect(result.current.isStalling).toBe(false);
+        fire('playing');
+        for (let i = 0; i < 3; i += 1) stall();
+        expect(result.current.isStalling).toBe(false);
+    });
+
+    it('drops a stall that is still going on when the tab is hidden', () => {
+        const hidden = vi.spyOn(document, 'hidden', 'get');
+        const setHidden = (value: boolean) => {
+            hidden.mockReturnValue(value);
+            act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+        };
+        const { result, fire, wait, stall } = setup();
+        fire('playing');
+        stall();
+        stall();
+        // Back before the ten seconds are over: neither a long stall nor a third short one.
+        fire('waiting');
+        wait(2_000);
+        setHidden(true);
+        wait(6_000);
+        setHidden(false);
+        wait(5_000);
+        fire('playing');
+        expect(result.current.isStalling).toBe(false);
+
+        // Stalls in view count again.
+        stall();
+        expect(result.current.isStalling).toBe(true);
+        hidden.mockRestore();
     });
 
     it('watches nothing without a source', () => {
