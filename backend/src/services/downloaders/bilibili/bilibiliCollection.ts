@@ -185,11 +185,10 @@ function normalizeFetchOptions(
   return { pageSize, maxPages };
 }
 
-/** Stop at the verified total or an explicitly requested prefix, rejecting missing pages. */
+/** Stop at the verified total or an explicitly requested prefix, rejecting pages that make no progress. */
 function shouldFetchNextArchivePage(input: {
   label: "collection" | "series";
   pageNum: number;
-  pageSize: number;
   returnedCount: number;
   fetchedCount: number;
   total: number;
@@ -209,12 +208,16 @@ function shouldFetchNextArchivePage(input: {
     return false;
   }
 
-  if (input.returnedCount < input.pageSize) {
+  if (input.returnedCount === 0) {
     throw new Error(
-      `Bilibili ${input.label} API returned a short page (${input.returnedCount}/${input.pageSize}) on page ${input.pageNum} after ${input.fetchedCount} of ${input.total} videos`,
+      `Bilibili ${input.label} API returned an empty page on page ${input.pageNum} after ${input.fetchedCount} of ${input.total} videos`,
     );
   }
 
+  // A page shorter than pageSize is not necessarily the end of the listing:
+  // Bilibili can serve short pages while more pages remain. Keep going until
+  // the advertised total is reached; the scan validator rejects repeats and
+  // an empty page while the total is still unmet rejects a truncated listing.
   return true;
 }
 
@@ -486,7 +489,6 @@ export async function getCollectionVideos(
       hasMore = shouldFetchNextArchivePage({
         label: "collection",
         pageNum,
-        pageSize,
         returnedCount: archives.length,
         fetchedCount: allVideos.length,
         total,
@@ -574,7 +576,6 @@ export async function getSeriesVideos(
       hasMore = shouldFetchNextArchivePage({
         label: "series",
         pageNum,
-        pageSize,
         returnedCount: archives.length,
         fetchedCount: allVideos.length,
         total,

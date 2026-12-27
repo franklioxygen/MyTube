@@ -209,39 +209,70 @@ describe("bilibiliCollection.downloadCollection", () => {
     expect(mocks.axiosGet).toHaveBeenCalledTimes(1);
   });
 
-  it("rejects a short collection page before the advertised total", async () => {
-    mocks.axiosGet.mockResolvedValueOnce({
-      data: {
-        code: 0,
-        data: {
-          archives: [{ bvid: "BV1", title: "One", aid: 1 }],
-          page: { total: 500 },
-        },
-      },
-    });
+  it.each([getCollectionVideos, getSeriesVideos])(
+    "continues past a short page and completes at the advertised total through %s",
+    async (fetchVideos) => {
+      mocks.axiosGet
+        .mockResolvedValueOnce({
+          data: {
+            code: 0,
+            data: {
+              archives: [{ bvid: "BV1", title: "One", aid: 1 }],
+              page: { total: 3 },
+            },
+          },
+        })
+        .mockResolvedValueOnce({
+          data: {
+            code: 0,
+            data: {
+              archives: [
+                { bvid: "BV2", title: "Two", aid: 2 },
+                { bvid: "BV3", title: "Three", aid: 3 },
+              ],
+              page: { total: 3 },
+            },
+          },
+        });
 
-    const result = await getCollectionVideos(9, 42);
+      const result = await fetchVideos(9, 42);
 
-    expect(result).toEqual({ success: false, videos: [] });
-    expect(mocks.axiosGet).toHaveBeenCalledTimes(1);
-  });
+      expect(result.success).toBe(true);
+      expect(result.videos.map((video) => video.bvid)).toEqual([
+        "BV1",
+        "BV2",
+        "BV3",
+      ]);
+      expect(mocks.axiosGet).toHaveBeenCalledTimes(2);
+    }
+  );
 
-  it("rejects a short series page instead of reporting a truncated success", async () => {
-    mocks.axiosGet.mockResolvedValueOnce({
-      data: {
-        code: 0,
-        data: {
-          archives: [{ bvid: "BV1", title: "One", aid: 1 }],
-          page: { total: 500 },
-        },
-      },
-    });
+  it.each([getCollectionVideos, getSeriesVideos])(
+    "rejects an empty page before the advertised total through %s",
+    async (fetchVideos) => {
+      mocks.axiosGet
+        .mockResolvedValueOnce({
+          data: {
+            code: 0,
+            data: {
+              archives: [{ bvid: "BV1", title: "One", aid: 1 }],
+              page: { total: 3 },
+            },
+          },
+        })
+        .mockResolvedValueOnce({
+          data: {
+            code: 0,
+            data: { archives: [], page: { total: 3 } },
+          },
+        });
 
-    const result = await getSeriesVideos(9, 42);
+      const result = await fetchVideos(9, 42);
 
-    expect(result).toEqual({ success: false, videos: [] });
-    expect(mocks.axiosGet).toHaveBeenCalledTimes(1);
-  });
+      expect(result).toEqual({ success: false, videos: [] });
+      expect(mocks.axiosGet).toHaveBeenCalledTimes(2);
+    }
+  );
 
   it.each([getCollectionVideos, getSeriesVideos])(
     "completes full enumeration past 100 pages through %s",
