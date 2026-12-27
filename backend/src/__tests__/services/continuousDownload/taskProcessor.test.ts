@@ -1,3 +1,4 @@
+import { randomInt } from 'crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TaskProcessor } from '../../../services/continuousDownload/taskProcessor';
 import { TaskRepository } from '../../../services/continuousDownload/taskRepository';
@@ -9,6 +10,10 @@ import { subscriptionService } from '../../../services/subscriptionService';
 import { YtDlpExecutionError } from '../../../utils/ytdlp/execute';
 
 // Mock dependencies
+vi.mock('crypto', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('crypto')>();
+  return { ...actual, randomInt: vi.fn(actual.randomInt) };
+});
 vi.mock('../../../services/continuousDownload/taskRepository');
 vi.mock('../../../services/continuousDownload/videoUrlFetcher');
 vi.mock('../../../services/downloadService');
@@ -555,7 +560,6 @@ describe('TaskProcessor', () => {
 
     afterEach(() => {
       vi.useRealTimers();
-      vi.restoreAllMocks();
     });
 
     it('waits for the interval after a success and after a failure', async () => {
@@ -577,7 +581,7 @@ describe('TaskProcessor', () => {
 
     it('picks a random time between the two values', async () => {
       useSettings({ backfillIntervalMinSeconds: 100, backfillIntervalMaxSeconds: 200 });
-      vi.spyOn(Math, 'random').mockReturnValue(0.5);
+      vi.mocked(randomInt).mockImplementationOnce(() => 150_000);
       mockVideoUrlFetcher.getAllVideoUrls.mockResolvedValue(urls(2));
 
       const promise = taskProcessor.processTask({ ...mockTask });
@@ -585,6 +589,7 @@ describe('TaskProcessor', () => {
       expect(download()).toHaveBeenCalledTimes(1);
       await vi.advanceTimersByTimeAsync(1_000);
       expect(download()).toHaveBeenCalledTimes(2);
+      expect(randomInt).toHaveBeenCalledExactlyOnceWith(100_000, 200_001);
       await promise;
     });
 

@@ -1,3 +1,4 @@
+import { randomInt } from "crypto";
 import { v4 as uuidv4 } from "uuid";
 import { getErrorMessage } from "../../utils/errors";
 import { logger } from "../../utils/logger";
@@ -512,7 +513,7 @@ export class TaskProcessor {
       const { minIntervalMs, maxIntervalMs } = getBackfillPacing();
       remainingMs = Math.max(
         remainingMs,
-        minIntervalMs + Math.random() * (maxIntervalMs - minIntervalMs)
+        randomInt(minIntervalMs, maxIntervalMs + 1)
       );
     }
 
