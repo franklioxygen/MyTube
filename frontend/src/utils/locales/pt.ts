@@ -1288,6 +1288,13 @@ export const pt = {
   downloadHistoryRetentionDescription:
     "Exclui automaticamente entradas concluídas do histórico de downloads (sucesso, falha, ignorado) mais antigas que este período. Entradas de vídeos excluídos e novas tentativas agendadas são sempre mantidas, e entradas ainda necessárias à janela de exclusão automática de uma assinatura nunca são removidas.",
   downloadHistoryRetentionKeepForever: "Manter para sempre",
+  backfillIntervalMin: "Espera mínima entre vídeos",
+  backfillIntervalMax: "Espera máxima entre vídeos",
+  backfillIntervalDescription:
+    "As tarefas de download contínuo esperam um tempo aleatório neste intervalo após cada vídeo, tenha ele sido baixado ou falhado. Use o mesmo valor nos dois campos para uma espera fixa, ou 0 para o padrão de um segundo. Vídeos que já estão na biblioteca não causam espera e os downloads manuais não são afetados. Cada tarefa espera separadamente.",
+  backfillPauseAfterFailures: "Pausar tarefas após falhas consecutivas",
+  backfillPauseAfterFailuresDescription:
+    "Pausa uma tarefa de download contínuo quando este número de vídeos falha em sequência, e imediatamente quando o site limita as solicitações (HTTP 429 ou uma verificação de bot). Vídeos privados e exclusivos para membros não contam. “Desligado” desativa ambos.",
   retentionDaysDisabled: "Desativado",
   editRetention: "Editar exclusão automática",
   retentionDaysHelpTitle: "Sobre a exclusão automática",
@@ -1332,6 +1339,14 @@ export const pt = {
   subscriptionResumed: "Assinatura retomada",
   taskPaused: "Tarefa pausada",
   taskResumed: "Tarefa retomada",
+  taskPausedRateLimited:
+    "Pausada automaticamente: o site está limitando as solicitações. Espere um pouco antes de retomar; no YouTube, um limite pode durar uma hora.",
+  taskPausedConsecutiveFailures:
+    "Pausada automaticamente após {count} falhas seguidas. O histórico de downloads mostra os motivos.",
+  taskPausedListingFailed:
+    "Pausada automaticamente: a próxima parte da lista de vídeos veio vazia.",
+  taskPausedStalled:
+    "Pausada na inicialização: sem progresso há mais de uma semana. Retome a tarefa para continuar.",
   viaSubscription: "via Assinatura",
   viaContinuousDownload: "via Download Contínuo",
 

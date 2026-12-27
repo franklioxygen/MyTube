@@ -1273,6 +1273,13 @@ export const ja = {
   downloadHistoryRetentionDescription:
     "この期間より古い完了済みのダウンロード履歴（成功・失敗・スキップ）を自動的に削除します。削除済み動画と再試行予定の履歴は常に保持され、購読の自動削除期間内に必要な履歴も削除されません。",
   downloadHistoryRetentionKeepForever: "無期限に保持",
+  backfillIntervalMin: "動画間の最短待機時間",
+  backfillIntervalMax: "動画間の最長待機時間",
+  backfillIntervalDescription:
+    "連続ダウンロードタスクは、成功・失敗にかかわらず動画を 1 本処理するたびに、この範囲内でランダムな時間だけ待機します。同じ値を指定すると固定間隔になり、0 の場合は既定の 1 秒です。ライブラリにある動画では待機せず、手動ダウンロードには影響しません。待機はタスクごとに行われます。",
+  backfillPauseAfterFailures: "連続失敗後にタスクを一時停止",
+  backfillPauseAfterFailuresDescription:
+    "連続ダウンロードタスクで動画がこの回数続けて失敗すると一時停止します。サイトがリクエストを制限した場合（HTTP 429 またはボット確認）は直ちに一時停止します。非公開動画とメンバー限定動画は数えません。オフにすると両方が無効になります。",
   retentionDaysDisabled: "オフ",
   editRetention: "自動削除を編集",
   retentionDaysHelpTitle: "自動削除について",
@@ -1317,6 +1324,12 @@ export const ja = {
   subscriptionResumed: "購読が再開されました",
   taskPaused: "タスクが一時停止されました",
   taskResumed: "タスクが再開されました",
+  taskPausedRateLimited:
+    "自動的に一時停止しました：サイトがリクエストを制限しています。しばらく待ってから再開してください。YouTube の制限は 1 時間続くことがあります。",
+  taskPausedConsecutiveFailures:
+    "{count} 回連続で失敗したため、自動的に一時停止しました。理由はダウンロード履歴で確認できます。",
+  taskPausedListingFailed: "自動的に一時停止しました：動画リストの続きが空でした。",
+  taskPausedStalled: "起動時に一時停止しました：1 週間以上進捗がありません。続けるにはタスクを再開してください。",
   viaSubscription: "購読経由",
   viaContinuousDownload: "連続ダウンロード経由",
 

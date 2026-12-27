@@ -143,6 +143,13 @@ export interface Settings {
   // skipped). 0 disables pruning. Rows for deleted videos and pending retries
   // are always kept — other features read them.
   downloadHistoryRetentionDays?: number;
+  // Wait between two videos of a backfill task, picked at random between the
+  // two values. 0 keeps the built-in one-second pause.
+  backfillIntervalMinSeconds?: number;
+  backfillIntervalMaxSeconds?: number;
+  // Consecutive failures after which a backfill task pauses itself. 0 also
+  // turns off pausing on a rate limit.
+  backfillPauseAfterFailures?: number;
   dontSkipDeletedVideo?: boolean;
   // Auto-delete interval (library-wide age-based cleanup)
   autoDeleteEnabled?: boolean; // master toggle; off by default
@@ -254,6 +261,10 @@ export interface Settings {
   liveTranslationApiKeyConfigured?: boolean; // response-only, not persisted
 }
 
+export const DEFAULT_BACKFILL_PAUSE_AFTER_FAILURES = 5;
+export const MAX_BACKFILL_INTERVAL_SECONDS = 24 * 60 * 60;
+export const MAX_BACKFILL_PAUSE_AFTER_FAILURES = 100;
+
 /**
  * The admin password older versions stored when login was enabled without one
  * (GHSA-8g5g-544w-xhgv). It is public, so it is refused at login even where it
@@ -274,6 +285,9 @@ export const defaultSettings: Settings = {
   autoRetryTimes: 3,
   autoRetryIntervalMinutes: 5,
   downloadHistoryRetentionDays: 0,
+  backfillIntervalMinSeconds: 0,
+  backfillIntervalMaxSeconds: 0,
+  backfillPauseAfterFailures: DEFAULT_BACKFILL_PAUSE_AFTER_FAILURES,
   autoDeleteEnabled: false,
   autoDeleteIntervalDays: DEFAULT_AUTO_DELETE_INTERVAL_DAYS, // sensible starting value; inert while disabled
   // autoDeleteLastRunAt is written by the sweep, not seeded

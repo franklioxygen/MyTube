@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getYtDlpFailureReason,
   isMembersOnlyError,
+  isRateLimitError,
+  isRestrictedVideoError,
 } from "../../utils/ytdlp/errorClassification";
 import { YtDlpExecutionError } from "../../utils/ytdlp/execute";
 
@@ -63,6 +65,56 @@ describe("isMembersOnlyError", () => {
     expect(isMembersOnlyError(undefined)).toBe(false);
     expect(isMembersOnlyError("")).toBe(false);
     expect(isMembersOnlyError(new Error(""))).toBe(false);
+  });
+});
+
+const failure = (stderr: string) =>
+  new YtDlpExecutionError("yt-dlp process exited with code 1", { stderr, code: 1 });
+
+describe("isRateLimitError", () => {
+  it.each([
+    "ERROR: [youtube] abc: Unable to download API page: HTTP Error 429: Too Many Requests (caused by <HTTPError 429: Too Many Requests>)",
+    "ERROR: [youtube] abc: Sign in to confirm you\u2019re not a bot. Use --cookies-from-browser or --cookies for the authentication.",
+    "ERROR: [youtube] abc: Video unavailable. This content isn't available, try again later. The current session has been rate-limited by YouTube for up to an hour. It is recommended to use `-t sleep` to add a delay between video requests to avoid exceeding the rate limit.",
+    "ERROR: [youtube] abc: Video unavailable. YouTube is requiring a captcha challenge before playback",
+    "\u001b[0;31mERROR:\u001b[0m [youtube] abc: HTTP Error 429: Too Many Requests",
+  ])("detects %s", (stderr) => {
+    expect(isRateLimitError(failure(`${stderr}\n`))).toBe(true);
+  });
+
+  it("detects one that only the message carries", () => {
+    expect(isRateLimitError(new Error("HTTP Error 429: Too Many Requests"))).toBe(true);
+  });
+
+  it.each([
+    "ERROR: Unable to download video subtitles for 'en': HTTP Error 429: Too Many Requests",
+    "WARNING: [youtube] abc: HTTP Error 429: Too Many Requests. Retrying (1/3)...\nERROR: [youtube] abc: Private video. Sign in if you've been granted access to this video",
+    "ERROR: [youtube] abc: Video unavailable",
+    "ERROR: [youtube] abc: Sign in to confirm your age. This video may be inappropriate for some users.",
+    "ERROR: unable to download video data: HTTP Error 403: Forbidden",
+  ])("leaves out %s", (stderr) => {
+    expect(isRateLimitError(failure(`${stderr}\n`))).toBe(false);
+  });
+
+  it("returns false without an error", () => {
+    expect(isRateLimitError(null)).toBe(false);
+  });
+});
+
+describe("isRestrictedVideoError", () => {
+  it.each([
+    "ERROR: [youtube] abc: Private video. Sign in if you've been granted access to this video",
+    "ERROR: [youtube] abc: Join this channel to get access to members-only content like this video, and other exclusive perks.",
+  ])("detects %s", (stderr) => {
+    expect(isRestrictedVideoError(failure(`${stderr}\n`))).toBe(true);
+  });
+
+  it.each([
+    // YouTube answers a blocked client with the same words.
+    "ERROR: [youtube] abc: Video unavailable",
+    "ERROR: [youtube] abc: Sign in to confirm your age. This video may be inappropriate for some users.",
+  ])("leaves out %s", (stderr) => {
+    expect(isRestrictedVideoError(failure(`${stderr}\n`))).toBe(false);
   });
 });
 

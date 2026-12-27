@@ -224,6 +224,29 @@ describe("settingsValidationService", () => {
       }).toThrow(ValidationError);
     });
 
+    it.each([
+      ["backfillIntervalMinSeconds", 0],
+      ["backfillIntervalMaxSeconds", 86400],
+      ["backfillPauseAfterFailures", 5],
+    ])("accepts %s = %i", (key, value) => {
+      expect(() =>
+        settingsValidationService.validateSettings({ [key]: value })
+      ).not.toThrow();
+    });
+
+    it.each([
+      ["backfillIntervalMinSeconds", -1],
+      ["backfillIntervalMinSeconds", 1.5],
+      ["backfillIntervalMaxSeconds", 86401],
+      ["backfillIntervalMaxSeconds", "300"],
+      ["backfillPauseAfterFailures", 101],
+      ["backfillPauseAfterFailures", null],
+    ])("rejects %s = %j", (key, value) => {
+      expect(() =>
+        settingsValidationService.validateSettings({ [key]: value } as any)
+      ).toThrow(ValidationError);
+    });
+
     it("accepts strictly increasing final player seek intervals", () => {
       expect(() => {
         settingsValidationService.validatePlayerSeekIntervalsFinalSettings({

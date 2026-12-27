@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TaskProcessor } from '../../../services/continuousDownload/taskProcessor';
 import { TaskRepository } from '../../../services/continuousDownload/taskRepository';
 import { ContinuousDownloadTask } from '../../../services/continuousDownload/types';
@@ -6,6 +6,7 @@ import { VideoUrlFetcher } from '../../../services/continuousDownload/videoUrlFe
 import * as downloadService from '../../../services/downloadService';
 import * as storageService from '../../../services/storageService';
 import { subscriptionService } from '../../../services/subscriptionService';
+import { YtDlpExecutionError } from '../../../utils/ytdlp/execute';
 
 // Mock dependencies
 vi.mock('../../../services/continuousDownload/taskRepository');
@@ -54,6 +55,7 @@ describe('TaskProcessor', () => {
       updateTotalVideos: vi.fn().mockResolvedValue(undefined),
       updateProgress: vi.fn().mockResolvedValue(undefined),
       completeTask: vi.fn().mockResolvedValue(undefined),
+      pauseActiveTask: vi.fn().mockResolvedValue(undefined),
       getSubscriptionForTask: vi.fn().mockResolvedValue(null),
     };
 
@@ -497,7 +499,7 @@ describe('TaskProcessor', () => {
         .mockResolvedValue(Array(50).fill('http://vid'));
 
     (storageService.getVideoBySourceUrl as any).mockReturnValue(null);
-    (downloadService.downloadYouTubeVideo as any).mockResolvedValue({});
+    (downloadService.downloadYouTubeVideo as any).mockResolvedValue({ id: 'v1', title: 'V' });
 
     // Warning: processTask creates a promise that waits 1000ms. 
     // We can't await processTask directly because it will hang waiting for timers if we strictly use fake timers without advancing them?
@@ -519,5 +521,275 @@ describe('TaskProcessor', () => {
     expect(mockVideoUrlFetcher.getVideoUrlsIncremental).toHaveBeenCalledTimes(2); // Called for batch 0-50, then 50-55
     
     vi.useRealTimers();
+  });
+
+  describe('pacing and self-pausing', () => {
+    const downloaded = { videoData: { id: 'v', title: 'V', videoPath: '/tmp/v' } };
+    const rateLimited = () =>
+      new YtDlpExecutionError('HTTP Error 429: Too Many Requests', {
+        stderr: 'ERROR: [youtube] abc: HTTP Error 429: Too Many Requests\n',
+        code: 1,
+      });
+    const download = () => vi.mocked(downloadService.downloadYouTubeVideo) as any;
+    const urls = (count: number) =>
+      Array.from({ length: count }, (_, index) => `http://vid${index}`);
+
+    const useSettings = (settings: Record<string, unknown>) =>
+      (storageService.getSettings as any).mockReturnValue({
+        maxConcurrentDownloads: 3,
+        ...settings,
+      });
+
+    /** Run a task to its end, however long its waits are. */
+    const run = async (task: Partial<ContinuousDownloadTask> = {}) => {
+      const promise = taskProcessor.processTask({ ...mockTask, ...task });
+      await vi.runAllTimersAsync();
+      await promise;
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      (storageService.getVideoBySourceUrl as any).mockReturnValue(null);
+      download().mockReset().mockResolvedValue(downloaded);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    it('waits for the interval after a success and after a failure', async () => {
+      useSettings({ backfillIntervalMinSeconds: 300, backfillIntervalMaxSeconds: 300 });
+      mockVideoUrlFetcher.getAllVideoUrls.mockResolvedValue(urls(3));
+      download().mockResolvedValueOnce(downloaded).mockRejectedValueOnce(new Error('boom'));
+
+      const promise = taskProcessor.processTask({ ...mockTask });
+      await vi.advanceTimersByTimeAsync(299_000);
+      expect(download()).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(download()).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(299_000);
+      expect(download()).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(download()).toHaveBeenCalledTimes(3);
+      await promise;
+    });
+
+    it('picks a random time between the two values', async () => {
+      useSettings({ backfillIntervalMinSeconds: 100, backfillIntervalMaxSeconds: 200 });
+      vi.spyOn(Math, 'random').mockReturnValue(0.5);
+      mockVideoUrlFetcher.getAllVideoUrls.mockResolvedValue(urls(2));
+
+      const promise = taskProcessor.processTask({ ...mockTask });
+      await vi.advanceTimersByTimeAsync(149_000);
+      expect(download()).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(download()).toHaveBeenCalledTimes(2);
+      await promise;
+    });
+
+    it('does not apply the interval to videos that are already in the library', async () => {
+      useSettings({ backfillIntervalMinSeconds: 300, backfillIntervalMaxSeconds: 300 });
+      mockVideoUrlFetcher.getAllVideoUrls.mockResolvedValue(urls(3));
+      (storageService.getVideoBySourceUrl as any).mockImplementation((url: string) =>
+        url === 'http://vid2' ? null : { id: 'existing' }
+      );
+
+      const promise = taskProcessor.processTask({ ...mockTask });
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(download()).toHaveBeenCalledTimes(1);
+      await promise;
+    });
+
+    it('applies an interval that is changed while the task runs', async () => {
+      useSettings({ backfillIntervalMinSeconds: 300, backfillIntervalMaxSeconds: 300 });
+      mockVideoUrlFetcher.getAllVideoUrls.mockResolvedValue(urls(3));
+
+      const promise = taskProcessor.processTask({ ...mockTask });
+      await vi.advanceTimersByTimeAsync(1_000);
+      useSettings({ backfillIntervalMinSeconds: 10, backfillIntervalMaxSeconds: 10 });
+      await vi.advanceTimersByTimeAsync(299_000);
+      expect(download()).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(download()).toHaveBeenCalledTimes(3);
+      await promise;
+    });
+
+    it('stops within a second when the task is paused during the wait', async () => {
+      useSettings({ backfillIntervalMinSeconds: 600, backfillIntervalMaxSeconds: 600 });
+      mockVideoUrlFetcher.getAllVideoUrls.mockResolvedValue(urls(2));
+
+      let finished = false;
+      const promise = taskProcessor.processTask({ ...mockTask }).then(() => {
+        finished = true;
+      });
+      await vi.advanceTimersByTimeAsync(60_000);
+      mockTaskRepository.getTaskStatus.mockResolvedValue('paused');
+      mockTaskRepository.getTaskById.mockResolvedValue({ ...mockTask, status: 'paused' });
+      taskProcessor.signalInterruption(mockTask.id);
+      await vi.advanceTimersByTimeAsync(1_000);
+
+      expect(finished).toBe(true);
+      expect(download()).toHaveBeenCalledTimes(1);
+      await promise;
+    });
+
+    it('notices a status change in the database during the wait', async () => {
+      useSettings({ backfillIntervalMinSeconds: 600, backfillIntervalMaxSeconds: 600 });
+      mockVideoUrlFetcher.getAllVideoUrls.mockResolvedValue(urls(2));
+
+      const promise = taskProcessor.processTask({ ...mockTask });
+      await vi.advanceTimersByTimeAsync(1_000);
+      mockTaskRepository.getTaskStatus.mockResolvedValue('cancelled');
+      await vi.advanceTimersByTimeAsync(10_000);
+      await promise;
+
+      expect(download()).toHaveBeenCalledTimes(1);
+    });
+
+    it('pauses after five failures in a row by default', async () => {
+      mockVideoUrlFetcher.getAllVideoUrls.mockResolvedValue(urls(8));
+      download().mockRejectedValue(new Error('timed out'));
+
+      await run();
+
+      expect(download()).toHaveBeenCalledTimes(5);
+      expect(mockTaskRepository.updateProgress).toHaveBeenLastCalledWith(
+        mockTask.id,
+        expect.objectContaining({ failedCount: 5, currentVideoIndex: 5 })
+      );
+      expect(mockTaskRepository.pauseActiveTask).toHaveBeenCalledExactlyOnceWith(
+        mockTask.id,
+        { code: 'consecutive_failures', failureCount: 5 }
+      );
+    });
+
+    it('starts counting again after a download, but not after a skip or a private video', async () => {
+      useSettings({ backfillPauseAfterFailures: 3 });
+      mockVideoUrlFetcher.getAllVideoUrls.mockResolvedValue(urls(9));
+      (storageService.getVideoBySourceUrl as any).mockImplementation((url: string) =>
+        url === 'http://vid4' ? { id: 'existing' } : null
+      );
+      const boom = new Error('timed out');
+      const privateVideo = new Error("Private video. Sign in if you've been granted access");
+      download()
+        .mockRejectedValueOnce(boom) // 0
+        .mockRejectedValueOnce(boom) // 1
+        .mockResolvedValueOnce(downloaded) // 2: back to zero
+        .mockRejectedValueOnce(boom) // 3
+        // 4 is in the library
+        .mockRejectedValueOnce(privateVideo) // 5
+        .mockRejectedValueOnce(boom) // 6
+        .mockRejectedValueOnce(boom); // 7: the third
+
+      await run();
+
+      expect(download()).toHaveBeenCalledTimes(7);
+      expect(mockTaskRepository.pauseActiveTask).toHaveBeenCalledExactlyOnceWith(
+        mockTask.id,
+        { code: 'consecutive_failures', failureCount: 3 }
+      );
+    });
+
+    it('does not pause for a run of private videos', async () => {
+      mockVideoUrlFetcher.getAllVideoUrls.mockResolvedValue(urls(8));
+      download().mockRejectedValue(new Error('Private video'));
+
+      await run();
+
+      expect(download()).toHaveBeenCalledTimes(8);
+      expect(mockTaskRepository.pauseActiveTask).not.toHaveBeenCalled();
+    });
+
+    it('completes instead of pausing when the last video fails', async () => {
+      useSettings({ backfillPauseAfterFailures: 3 });
+      mockVideoUrlFetcher.getAllVideoUrls.mockResolvedValue(urls(3));
+      download().mockRejectedValue(new Error('timed out'));
+
+      await run();
+
+      expect(mockTaskRepository.pauseActiveTask).not.toHaveBeenCalled();
+      expect(mockTaskRepository.completeTask).toHaveBeenCalledWith(mockTask.id);
+    });
+
+    it('does not count or pause when the user cancelled during the failing download', async () => {
+      useSettings({ backfillPauseAfterFailures: 1 });
+      mockVideoUrlFetcher.getAllVideoUrls.mockResolvedValue(urls(3));
+      download().mockImplementation(async () => {
+        mockTaskRepository.getTaskStatus.mockResolvedValue('cancelled');
+        taskProcessor.signalInterruption(mockTask.id);
+        throw new Error('timed out');
+      });
+
+      await run();
+
+      expect(download()).toHaveBeenCalledTimes(1);
+      expect(mockTaskRepository.updateProgress).not.toHaveBeenCalled();
+      expect(mockTaskRepository.pauseActiveTask).not.toHaveBeenCalled();
+    });
+
+    it('pauses at once on a rate limit and keeps the video for the resume', async () => {
+      mockVideoUrlFetcher.getAllVideoUrls.mockResolvedValue(urls(3));
+      download().mockResolvedValueOnce(downloaded).mockRejectedValueOnce(rateLimited());
+
+      await run({ subscriptionId: 'sub-1' });
+
+      expect(download()).toHaveBeenCalledTimes(2);
+      expect(mockTaskRepository.pauseActiveTask).toHaveBeenCalledExactlyOnceWith(
+        mockTask.id,
+        { code: 'rate_limited' }
+      );
+      expect(mockTaskRepository.updateProgress).toHaveBeenLastCalledWith(
+        mockTask.id,
+        expect.objectContaining({ failedCount: 0, currentVideoIndex: 1 })
+      );
+      expect(storageService.addDownloadHistoryItem).not.toHaveBeenCalledWith(
+        expect.objectContaining({ status: 'failed' })
+      );
+    });
+
+    it('moves past a video that is rate-limited a second time, but not the next one', async () => {
+      mockVideoUrlFetcher.getAllVideoUrls.mockResolvedValue(urls(4));
+      download().mockRejectedValue(rateLimited());
+
+      await run({ currentVideoIndex: 1, totalVideos: 4 });
+      expect(mockTaskRepository.updateProgress).not.toHaveBeenCalled();
+
+      await run({ currentVideoIndex: 1, totalVideos: 4 });
+      expect(mockTaskRepository.updateProgress).toHaveBeenCalledExactlyOnceWith(
+        mockTask.id,
+        expect.objectContaining({ failedCount: 1, currentVideoIndex: 2 })
+      );
+
+      await run({ currentVideoIndex: 2, totalVideos: 4 });
+      expect(mockTaskRepository.updateProgress).toHaveBeenCalledTimes(1);
+      expect(mockTaskRepository.pauseActiveTask).toHaveBeenCalledTimes(3);
+    });
+
+    it('never pauses by itself after a failed download when the setting is 0', async () => {
+      useSettings({ backfillPauseAfterFailures: 0 });
+      mockVideoUrlFetcher.getAllVideoUrls.mockResolvedValue(urls(8));
+      download().mockRejectedValue(rateLimited());
+
+      await run();
+
+      expect(download()).toHaveBeenCalledTimes(8);
+      expect(mockTaskRepository.pauseActiveTask).not.toHaveBeenCalled();
+    });
+
+    it('pauses when the next batch of an incremental listing is empty', async () => {
+      mockVideoUrlFetcher.getVideoCount.mockResolvedValue(60);
+      mockVideoUrlFetcher.getVideoUrlsIncremental
+        .mockResolvedValueOnce(urls(50))
+        .mockResolvedValueOnce([]);
+
+      await run({ authorUrl: 'https://youtube.com/playlist?list=UU123' });
+
+      expect(download()).toHaveBeenCalledTimes(50);
+      expect(mockTaskRepository.pauseActiveTask).toHaveBeenCalledExactlyOnceWith(
+        mockTask.id,
+        { code: 'listing_failed' }
+      );
+    });
   });
 });

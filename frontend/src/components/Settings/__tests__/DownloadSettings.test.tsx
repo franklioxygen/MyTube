@@ -59,6 +59,8 @@ describe('DownloadSettings', () => {
 
     const getFinalContainerSelect = () =>
         screen.getByRole('combobox', { name: 'preferredVideoContainer' });
+    const getAudioLanguageSelect = () =>
+        screen.getByRole('combobox', { name: 'preferredAudioLanguage' });
     const getVideoCodecSelect = () =>
         screen.getByRole('combobox', { name: 'defaultVideoCodec' });
 
@@ -102,9 +104,7 @@ describe('DownloadSettings', () => {
         const user = userEvent.setup();
         renderDownloadSettings();
 
-        const dropdowns = screen.getAllByRole('combobox');
-        // [0] is the download-history retention select; audio language is [1].
-        const dropdown = dropdowns[1];
+        const dropdown = getAudioLanguageSelect();
         expect(dropdown).toBeInTheDocument();
 
         await user.click(dropdown);
@@ -169,11 +169,42 @@ describe('DownloadSettings', () => {
         expect(mockOnChange).toHaveBeenCalledWith('dontSkipDeletedVideo', true);
     });
 
+    it.each([
+        ['300', 300],
+        ['', 0],
+        ['-5', 0],
+        ['12.7', 12],
+        ['100000', 86400],
+    ])('should turn a wait of "%s" into %i seconds', (typed, expected) => {
+        renderDownloadSettings({
+            settings: { ...defaultProps.settings, backfillIntervalMinSeconds: 60 },
+        });
+
+        fireEvent.change(screen.getByRole('spinbutton', { name: 'backfillIntervalMin' }), {
+            target: { value: typed },
+        });
+
+        expect(mockOnChange).toHaveBeenCalledWith('backfillIntervalMinSeconds', expected);
+    });
+
+    it('should show five as the default failure limit and allow turning it off', async () => {
+        const user = userEvent.setup();
+        renderDownloadSettings();
+
+        const select = screen.getByRole('combobox', { name: 'backfillPauseAfterFailures' });
+        expect(select).toHaveTextContent('5');
+
+        await user.click(select);
+        await user.click(await screen.findByRole('option', { name: 'off' }));
+
+        expect(mockOnChange).toHaveBeenCalledWith('backfillPauseAfterFailures', 0);
+    });
+
     it('should render the history retention select and call onChange with days', async () => {
         const user = userEvent.setup();
         renderDownloadSettings();
 
-        const retentionSelect = screen.getAllByRole('combobox')[0];
+        const retentionSelect = screen.getByRole('combobox', { name: 'downloadHistoryRetention' });
         expect(retentionSelect).toHaveTextContent('downloadHistoryRetentionKeepForever');
 
         await user.click(retentionSelect);
@@ -215,20 +246,20 @@ describe('DownloadSettings', () => {
     it('should render the default preferred audio language label when empty', () => {
         renderDownloadSettings({ settings: { ...defaultProps.settings, preferredAudioLanguage: '' } });
 
-        expect(screen.getAllByRole('combobox')[1]).toHaveTextContent('preferredAudioLanguageDefault');
+        expect(getAudioLanguageSelect()).toHaveTextContent('preferredAudioLanguageDefault');
     });
 
     it('should render the translated preferred audio language label for known values', () => {
         renderDownloadSettings({ settings: { ...defaultProps.settings, preferredAudioLanguage: 'ja' } });
 
-        expect(screen.getAllByRole('combobox')[1]).toHaveTextContent('preferredAudioLanguage_ja');
+        expect(getAudioLanguageSelect()).toHaveTextContent('preferredAudioLanguage_ja');
     });
 
     it('should render the raw preferred audio language value when it is unknown', () => {
         const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
         renderDownloadSettings({ settings: { ...defaultProps.settings, preferredAudioLanguage: 'xx' } });
 
-        expect(screen.getAllByRole('combobox')[1]).toHaveTextContent('xx');
+        expect(getAudioLanguageSelect()).toHaveTextContent('xx');
         consoleWarnSpy.mockRestore();
     });
 

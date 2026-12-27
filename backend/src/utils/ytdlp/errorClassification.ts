@@ -60,6 +60,58 @@ export function isMembersOnlyError(error: unknown): boolean {
   return MEMBERS_ONLY_ERROR_NEEDLES.some((needle) => haystack.includes(needle));
 }
 
+// Wording that means the source is refusing this client rather than this video.
+// yt-dlp adds the last two itself, for example "Video unavailable. This content
+// isn't available, try again later. The current session has been rate-limited by
+// YouTube for up to an hour."
+const RATE_LIMIT_ERROR_NEEDLES = [
+  "http error 429",
+  "not a bot",
+  "rate-limited by youtube",
+  "requiring a captcha challenge",
+] as const;
+
+/**
+ * The lines that state why yt-dlp failed, in lower case: its `ERROR:` lines, or
+ * all of the text when it has none. A warning earlier in the output, such as a
+ * 429 that yt-dlp recovered from, is not the reason.
+ */
+function collectFailureLines(error: unknown): string[] {
+  const lines = collectErrorText(error)
+    .replace(ANSI_ESCAPE_PATTERN, "")
+    .toLowerCase()
+    .split(/[\r\n]+/);
+  const errorLines = lines.filter((line) => line.startsWith("error:"));
+  return errorLines.length > 0 ? errorLines : lines;
+}
+
+/**
+ * Detect a failure caused by the source refusing this client: HTTP 429, a bot
+ * check or a rate limit. Further requests would fail the same way.
+ *
+ * A 429 on subtitles does not count. YouTube limits those separately, and the
+ * videos themselves still download.
+ */
+export function isRateLimitError(error: unknown): boolean {
+  return collectFailureLines(error).some(
+    (line) =>
+      !line.includes("subtitle") &&
+      RATE_LIMIT_ERROR_NEEDLES.some((needle) => line.includes(needle))
+  );
+}
+
+/**
+ * Detect a video this client may not watch, which says nothing about the health
+ * of the connection. "Video unavailable" alone is not enough: YouTube uses it
+ * when it blocks a client too.
+ */
+export function isRestrictedVideoError(error: unknown): boolean {
+  return (
+    isMembersOnlyError(error) ||
+    collectFailureLines(error).some((line) => line.includes("private video"))
+  );
+}
+
 /**
  * Failure message for a YouTube download that got HTTP 403 while cookies were
  * in use: either yt-dlp is too old for YouTube's current player, or YouTube has

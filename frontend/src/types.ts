@@ -139,6 +139,12 @@ export interface TaskOrderingWarning {
   unknownCount: number;
 }
 
+/** Why MyTube paused a task by itself. Absent when the user paused it. */
+export interface TaskPauseReason {
+  code: 'rate_limited' | 'consecutive_failures' | 'listing_failed' | 'stalled';
+  failureCount?: number;
+}
+
 export interface TaskPlanningProgress {
   enumerated: number;
   hydrated: number;
@@ -172,6 +178,7 @@ export interface ContinuousDownloadTask {
   downloadOrder?: DownloadOrder;
   frozenVideoListPath?: string;
   planningError?: TaskPlanningError;
+  pauseReason?: TaskPauseReason;
   orderingWarnings?: TaskOrderingWarning[];
   runtimeState?: ContinuousTaskRuntimeState;
 }
@@ -312,6 +319,11 @@ export interface Settings {
   autoRetryIntervalMinutes?: number;
   // Days to keep completed download-history entries; 0 = keep forever.
   downloadHistoryRetentionDays?: number;
+  // Wait between two videos of a continuous download task; 0 = the built-in pause.
+  backfillIntervalMinSeconds?: number;
+  backfillIntervalMaxSeconds?: number;
+  // 0 = never pause a task automatically.
+  backfillPauseAfterFailures?: number;
   dontSkipDeletedVideo?: boolean;
   // Auto-delete interval (library-wide age-based cleanup). autoDeleteLastRunAt is
   // system-managed and read-only if surfaced.

@@ -10,6 +10,8 @@ import {
   MIN_PLAYER_SEEK_SECONDS,
   MIN_AUTO_DELETE_INTERVAL_DAYS,
   MAX_AUTO_DELETE_INTERVAL_DAYS,
+  MAX_BACKFILL_INTERVAL_SECONDS,
+  MAX_BACKFILL_PAUSE_AFTER_FAILURES,
   normalizeSponsorBlockCategories,
   normalizeSponsorBlockServerUrl,
 } from "../types/settings";
@@ -35,6 +37,11 @@ const PLAYER_SEEK_SETTING_KEYS = [
   "playerSeekShortSeconds",
   "playerSeekMediumSeconds",
   "playerSeekLongSeconds",
+] as const;
+const BACKFILL_SETTING_LIMITS = [
+  ["backfillIntervalMinSeconds", MAX_BACKFILL_INTERVAL_SECONDS],
+  ["backfillIntervalMaxSeconds", MAX_BACKFILL_INTERVAL_SECONDS],
+  ["backfillPauseAfterFailures", MAX_BACKFILL_PAUSE_AFTER_FAILURES],
 ] as const;
 
 function assertValidPlayerSeekSeconds(
@@ -261,6 +268,19 @@ export function validateSettings(newSettings: Partial<Settings>): void {
     newSettings.maxConcurrentDownloads < 1
   ) {
     newSettings.maxConcurrentDownloads = 1;
+  }
+
+  for (const [key, max] of BACKFILL_SETTING_LIMITS) {
+    const value: unknown = newSettings[key];
+    if (
+      value !== undefined &&
+      (!Number.isInteger(value) || Number(value) < 0 || Number(value) > max)
+    ) {
+      throw new ValidationError(
+        `${key} must be a whole number from 0 through ${max}.`,
+        key
+      );
+    }
   }
 
   // Validate websiteName length

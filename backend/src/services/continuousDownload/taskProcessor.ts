@@ -7,6 +7,10 @@ import {
 } from "../downloadService";
 import { platformFromUrl } from "../statistics";
 import { getEffectiveUserYtDlpConfig } from "../../utils/ytDlpUtils";
+import {
+  isRateLimitError,
+  isRestrictedVideoError,
+} from "../../utils/ytdlp/errorClassification";
 import { resolveDownloadAudioMode } from "../downloaders/ytdlp/ytdlpConfig";
 import { DownloadResult } from "../downloaders/bilibili/types";
 import { stripChannelSuffixFromPlaylistName } from "../filenameTemplate/sourceNaming";
@@ -15,8 +19,9 @@ import * as storageService from "../storageService";
 import { Video } from "../storageService";
 import { buildFilenameTemplateSourceOptions } from "../subscription/helpers";
 import type { Subscription } from "../subscription/types";
+import { getBackfillPacing } from "./pacing";
 import { TaskRepository } from "./taskRepository";
-import { ContinuousDownloadTask } from "./types";
+import { ContinuousDownloadTask, type TaskPauseReason } from "./types";
 import { VideoUrlFetcher } from "./videoUrlFetcher";
 
 /**
@@ -57,10 +62,11 @@ function extractVideoData(
 /**
  * Timing constants for download task processing
  * These conservative values prevent overwhelming the system while maintaining
- * reasonable throughput. Can be made configurable in the future if needed.
+ * reasonable throughput.
  */
-const PROCESSING_DELAY_MS = 1000; // Delay between video processing iterations
+const PROCESSING_DELAY_MS = 1000; // Shortest delay between videos; the settings can raise it
 const SLOT_POLL_INTERVAL_MS = 1000; // Polling interval for download slot availability
+const INTERVAL_POLL_MS = 1000; // How soon a wait between videos notices a pause or cancel
 
 type TaskProgressState = {
   downloadedCount: number;
@@ -68,6 +74,19 @@ type TaskProgressState = {
   failedCount: number;
   currentVideoIndex: number;
 };
+
+function resolvePauseReason(
+  rateLimited: boolean,
+  consecutiveFailures: number,
+  pauseAfterFailures: number
+): TaskPauseReason | null {
+  if (rateLimited) {
+    return { code: "rate_limited" };
+  }
+  return pauseAfterFailures > 0 && consecutiveFailures >= pauseAfterFailures
+    ? { code: "consecutive_failures", failureCount: consecutiveFailures }
+    : null;
+}
 
 function getArrayItem<T>(items: readonly T[], index: number): T | null {
   if (index < 0 || index >= items.length) {
@@ -87,6 +106,12 @@ export class TaskProcessor {
   // polling the DB on every iteration; the loop still falls back to a
   // throttled DB read as the source of truth.
   private interruptedTaskIds = new Set<string>();
+
+  // Index of the video a task was last rate-limited on. That video is tried
+  // again when the task resumes; a second rate limit on it moves past it, so one
+  // video cannot hold a task forever. Kept in memory only: after a restart the
+  // video just gets one more try.
+  private rateLimitedVideoIndexes = new Map<string, number>();
 
   constructor(
     private taskRepository: TaskRepository,
@@ -242,6 +267,7 @@ export class TaskProcessor {
 
     // Process videos one by one
     const startIndex = task.currentVideoIndex;
+    let consecutiveFailures = 0;
     for (let i = startIndex; i < totalVideos; i++) {
       // Check if task was cancelled or paused. Uses the in-memory interruption
       // signal plus a throttled DB read (see isTaskStillActive).
@@ -277,8 +303,11 @@ export class TaskProcessor {
 
           if (videoUrlBatch.length === 0) {
             logger.warn(
-              `No videos found in batch starting at ${i}, stopping task`
+              `No videos found in batch starting at ${i}, pausing task`
             );
+            await this.taskRepository.pauseActiveTask(task.id, {
+              code: "listing_failed",
+            });
             break;
           }
         }
@@ -323,8 +352,9 @@ export class TaskProcessor {
         }: ${videoUrl}`
       );
 
+      let attempted = true;
       try {
-        await this.processVideo(
+        attempted = await this.processVideo(
           task,
           videoUrl,
           i,
@@ -332,6 +362,10 @@ export class TaskProcessor {
           maxConcurrentDownloads,
           taskSubscription
         );
+        if (attempted) {
+          consecutiveFailures = 0;
+          this.rateLimitedVideoIndexes.delete(task.id);
+        }
       } catch (downloadError: unknown) {
         const downloadErrorMessage = getErrorMessage(downloadError);
         // Check if error is due to task being paused/cancelled
@@ -353,6 +387,21 @@ export class TaskProcessor {
           `Error downloading video ${videoUrl} for task ${task.id}:`,
           downloadError
         );
+
+        const { pauseAfterFailures } = getBackfillPacing();
+        const rateLimited =
+          pauseAfterFailures > 0 && isRateLimitError(downloadError);
+        if (
+          rateLimited &&
+          this.rateLimitedVideoIndexes.get(task.id) !== i
+        ) {
+          // Leave the index, so the video is tried again on resume.
+          this.rateLimitedVideoIndexes.set(task.id, i);
+          await this.taskRepository.pauseActiveTask(task.id, {
+            code: "rate_limited",
+          });
+          break;
+        }
 
         // Add to download history as failed
         storageService.addDownloadHistoryItem({
@@ -389,6 +438,21 @@ export class TaskProcessor {
           progressState.failedCount += 1;
           progressState.currentVideoIndex = i + 1;
           await this.persistProgress(task.id, progressState);
+
+          this.rateLimitedVideoIndexes.delete(task.id);
+          if (!isRestrictedVideoError(downloadError)) {
+            consecutiveFailures += 1;
+          }
+          const pauseReason = resolvePauseReason(
+            rateLimited,
+            consecutiveFailures,
+            pauseAfterFailures
+          );
+          // After the last video there is nothing left to protect.
+          if (pauseReason && i < totalVideos - 1) {
+            await this.taskRepository.pauseActiveTask(task.id, pauseReason);
+            break;
+          }
         }
       }
 
@@ -402,14 +466,14 @@ export class TaskProcessor {
         break;
       }
 
-      // Small delay to avoid overwhelming the system
-      // This conservative delay helps prevent resource contention and ensures
-      // stable performance under load. Can be made configurable for higher
-      // throughput scenarios if needed (e.g., small files, fast networks).
-      if (i < totalVideos - 1) {
-        await new Promise((resolve) =>
-          setTimeout(resolve, PROCESSING_DELAY_MS)
+      if (
+        i < totalVideos - 1 &&
+        !(await this.waitBeforeNextVideo(task.id, attempted))
+      ) {
+        logger.info(
+          `Task ${task.id} was cancelled or paused while waiting for the next video`
         );
+        break;
       }
     }
 
@@ -432,8 +496,44 @@ export class TaskProcessor {
   }
 
   /**
-   * Initialize total video count for a task
+   * Wait before the next video, without holding a download slot. A video that
+   * was already in the library made no request, so only the built-in pause
+   * follows it.
+   *
+   * Returns false once the task is no longer active. The wait can last hours, so
+   * it watches for that itself, like waitForDownloadSlot.
    */
+  private async waitBeforeNextVideo(
+    taskId: string,
+    attempted: boolean
+  ): Promise<boolean> {
+    let remainingMs = PROCESSING_DELAY_MS;
+    if (attempted) {
+      const { minIntervalMs, maxIntervalMs } = getBackfillPacing();
+      remainingMs = Math.max(
+        remainingMs,
+        minIntervalMs + Math.random() * (maxIntervalMs - minIntervalMs)
+      );
+    }
+
+    for (let pollCount = 1; remainingMs > 0; pollCount++) {
+      const stepMs = Math.min(remainingMs, INTERVAL_POLL_MS);
+      await new Promise((resolve) => setTimeout(resolve, stepMs));
+      remainingMs -= stepMs;
+
+      if (await this.shouldStopForInterruption(taskId)) {
+        return false;
+      }
+      if (
+        pollCount % STATUS_DB_CHECK_EVERY_ITERS === 0 &&
+        (await this.taskRepository.getTaskStatus(taskId)) !== "active"
+      ) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   /**
    * Clear the linked subscription's video cursor when it still points at the
    * video this task just failed on, so the next scheduled check retries it.
@@ -465,6 +565,9 @@ export class TaskProcessor {
     }
   }
 
+  /**
+   * Initialize total video count for a task
+   */
   private async initializeTotalVideos(
     task: ContinuousDownloadTask,
     useIncremental: boolean,
@@ -518,7 +621,8 @@ export class TaskProcessor {
   }
 
   /**
-   * Process a single video
+   * Process a single video. Returns false when it was already in the library and
+   * nothing had to be requested.
    */
   private async processVideo(
     task: ContinuousDownloadTask,
@@ -527,7 +631,7 @@ export class TaskProcessor {
     progressState: TaskProgressState,
     maxConcurrentDownloads: number,
     taskSubscription: Subscription | null
-  ): Promise<void> {
+  ): Promise<boolean> {
     // Last cheap chance to abort before a potentially long download operation.
     // The outer loop already performs throttled DB checks; this avoids turning
     // every successful video into another status round-trip.
@@ -583,7 +687,7 @@ export class TaskProcessor {
       progressState.skippedCount += 1;
       progressState.currentVideoIndex = videoIndex + 1;
       await this.persistProgress(task.id, progressState);
-      return;
+      return false;
     }
 
     // Wait for an available download slot before starting
@@ -704,6 +808,7 @@ export class TaskProcessor {
       progressState.downloadedCount += 1;
       progressState.currentVideoIndex = videoIndex + 1;
       await this.persistProgress(task.id, progressState);
+      return true;
     } finally {
       // Always remove from active downloads when done (success or failure)
       storageService.removeActiveDownload(downloadId);

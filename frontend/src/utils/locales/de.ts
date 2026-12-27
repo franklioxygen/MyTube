@@ -1301,6 +1301,14 @@ export const de = {
   downloadHistoryRetentionDescription:
     "Abgeschlossene Einträge im Download-Verlauf (erfolgreich, fehlgeschlagen, übersprungen), die älter als dieser Zeitraum sind, automatisch löschen. Einträge zu gelöschten Videos und geplanten Wiederholungen bleiben immer erhalten; Einträge, die das Auto-Lösch-Fenster eines Abonnements noch benötigt, werden nie entfernt.",
   downloadHistoryRetentionKeepForever: "Für immer behalten",
+  backfillIntervalMin: "Kürzeste Wartezeit zwischen Videos",
+  backfillIntervalMax: "Längste Wartezeit zwischen Videos",
+  backfillIntervalDescription:
+    "Kontinuierliche Download-Aufgaben warten nach jedem Video eine zufällige Zeit in diesem Bereich, egal ob es heruntergeladen wurde oder fehlschlug. Zwei gleiche Werte ergeben eine feste Wartezeit, 0 steht für den Standard von einer Sekunde. Videos, die bereits in der Bibliothek sind, lösen keine Wartezeit aus, und manuelle Downloads sind nicht betroffen. Jede Aufgabe wartet für sich.",
+  backfillPauseAfterFailures:
+    "Aufgaben nach aufeinanderfolgenden Fehlern pausieren",
+  backfillPauseAfterFailuresDescription:
+    "Pausiert eine kontinuierliche Download-Aufgabe, wenn so viele Videos hintereinander fehlschlagen, und sofort, wenn die Website Anfragen begrenzt (HTTP 429 oder eine Bot-Prüfung). Private Videos und Videos nur für Mitglieder zählen nicht. „Aus“ deaktiviert beides.",
   retentionDaysDisabled: "Aus",
   editRetention: "Automatisches Löschen bearbeiten",
   retentionDaysHelpTitle: "Über automatisches Löschen",
@@ -1347,6 +1355,14 @@ export const de = {
   subscriptionResumed: "Abonnement fortgesetzt",
   taskPaused: "Aufgabe pausiert",
   taskResumed: "Aufgabe fortgesetzt",
+  taskPausedRateLimited:
+    "Automatisch pausiert: Die Website begrenzt Anfragen. Warte eine Weile, bevor du fortsetzt; bei YouTube kann eine Begrenzung eine Stunde dauern.",
+  taskPausedConsecutiveFailures:
+    "Nach {count} Fehlern in Folge automatisch pausiert. Die Gründe stehen im Download-Verlauf.",
+  taskPausedListingFailed:
+    "Automatisch pausiert: Der nächste Teil der Videoliste war leer.",
+  taskPausedStalled:
+    "Beim Start pausiert: seit über einer Woche kein Fortschritt. Setze die Aufgabe fort, um weiterzumachen.",
   viaSubscription: "via Abonnement",
   viaContinuousDownload: "via kontinuierlichen Download",
 
