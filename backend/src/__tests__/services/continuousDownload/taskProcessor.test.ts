@@ -860,5 +860,32 @@ describe('TaskProcessor', () => {
       expect(mockTaskRepository.updateTotalVideos).not.toHaveBeenCalled();
       expect(mockTaskRepository.completeTask).not.toHaveBeenCalled();
     });
+
+    it.each([
+      ['completes at the end of a list that got shorter', 2, 'completed'],
+      ['pauses when the list still has videos there', 3, 'paused'],
+      ['pauses when the list cannot be counted', 0, 'paused'],
+    ])('%s', async (_name, count, expected) => {
+      const task = {
+        ...mockTask,
+        authorUrl: 'https://youtube.com/playlist?list=UU123',
+        currentVideoIndex: 2,
+        totalVideos: 3,
+      };
+      mockTaskRepository.getTaskById.mockImplementation(async () => task);
+      mockTaskRepository.updateTotalVideos.mockImplementation(async (_id: string, total: number) => {
+        task.totalVideos = total;
+      });
+      mockTaskRepository.pauseActiveTask.mockImplementation(async () => {
+        task.status = 'paused';
+      });
+      mockVideoUrlFetcher.getVideoCount.mockResolvedValue(count);
+
+      await run(task);
+
+      const completed = expected === 'completed';
+      expect(mockTaskRepository.completeTask).toHaveBeenCalledTimes(completed ? 1 : 0);
+      expect(mockTaskRepository.pauseActiveTask).toHaveBeenCalledTimes(completed ? 0 : 1);
+    });
   });
 });

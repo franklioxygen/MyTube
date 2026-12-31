@@ -289,11 +289,13 @@ export class TaskProcessor {
           i >= batchStartIndex + videoUrlBatch.length
         ) {
           batchStartIndex = i;
+          let currentCount = 0;
           if (!totalIsCurrent) {
-            totalVideos = await this.raiseTotalVideos(
+            currentCount = await this.raiseTotalVideos(
               task,
               subscriptionYtdlpConfig
             );
+            totalVideos = task.totalVideos;
           }
           totalIsCurrent = false;
           // Don't fetch past totalVideos
@@ -311,6 +313,12 @@ export class TaskProcessor {
           );
 
           if (videoUrlBatch.length === 0) {
+            if (currentCount > 0 && currentCount <= i) {
+              // The list got shorter, so this is its end. With the total set to
+              // the videos processed, the check after the loop completes the task.
+              await this.taskRepository.updateTotalVideos(task.id, i);
+              break;
+            }
             logger.warn(
               `No videos found in batch starting at ${i}, pausing task`
             );
@@ -641,7 +649,9 @@ export class TaskProcessor {
   /**
    * Raise the saved total when an incremental list has grown. New uploads go to
    * the front and move older videos down, so with the old total the task would
-   * end before it reaches the oldest ones. A count of 0 can be a failed probe.
+   * end before it reaches the oldest ones.
+   *
+   * Returns the count just read, also when it is lower. 0 can be a failed probe.
    */
   private async raiseTotalVideos(
     task: ContinuousDownloadTask,
@@ -656,7 +666,7 @@ export class TaskProcessor {
       await this.taskRepository.updateTotalVideos(task.id, count);
       task.totalVideos = count;
     }
-    return task.totalVideos;
+    return count;
   }
 
   /**
