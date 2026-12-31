@@ -236,7 +236,8 @@ export class TaskProcessor {
     const subscriptionYtdlpConfig = taskSubscription?.ytdlpConfig ?? null;
 
     // Get total count if not set
-    if (task.totalVideos === 0) {
+    let totalIsCurrent = task.totalVideos === 0;
+    if (totalIsCurrent) {
       await this.initializeTotalVideos(
         task,
         useIncremental,
@@ -245,7 +246,7 @@ export class TaskProcessor {
       );
     }
 
-    const totalVideos = task.totalVideos || 0;
+    let totalVideos = task.totalVideos || 0;
     const fetchBatchSize = 50; // Fetch 50 URLs at a time
 
     // For non-incremental tasks, ensure we have the video URLs
@@ -288,6 +289,13 @@ export class TaskProcessor {
           i >= batchStartIndex + videoUrlBatch.length
         ) {
           batchStartIndex = i;
+          if (!totalIsCurrent) {
+            totalVideos = await this.raiseTotalVideos(
+              task,
+              subscriptionYtdlpConfig
+            );
+          }
+          totalIsCurrent = false;
           // Don't fetch past totalVideos
           const countToFetch = Math.min(fetchBatchSize, totalVideos - i);
 
@@ -594,6 +602,15 @@ export class TaskProcessor {
           100,
           subscriptionYtdlpConfig
         );
+        if (testBatch.length === 0) {
+          // Both probes also come back empty when the source can't be reached.
+          // Keep the total at 0, so resuming counts again.
+          logger.warn(`No videos found for task ${task.id}, pausing task`);
+          await this.taskRepository.pauseActiveTask(task.id, {
+            code: "listing_failed",
+          });
+          return;
+        }
         const estimatedTotal =
           testBatch.length >= 100 ? 1000 : testBatch.length; // Estimate
         await this.taskRepository.updateTotalVideos(task.id, estimatedTotal);
@@ -619,6 +636,27 @@ export class TaskProcessor {
         task.totalVideos = videoUrls.length;
       }
     }
+  }
+
+  /**
+   * Raise the saved total when an incremental list has grown. New uploads go to
+   * the front and move older videos down, so with the old total the task would
+   * end before it reaches the oldest ones. A count of 0 can be a failed probe.
+   */
+  private async raiseTotalVideos(
+    task: ContinuousDownloadTask,
+    subscriptionYtdlpConfig: string | null
+  ): Promise<number> {
+    const count = await this.videoUrlFetcher.getVideoCount(
+      task.authorUrl,
+      task.platform,
+      subscriptionYtdlpConfig
+    );
+    if (count > task.totalVideos) {
+      await this.taskRepository.updateTotalVideos(task.id, count);
+      task.totalVideos = count;
+    }
+    return task.totalVideos;
   }
 
   /**

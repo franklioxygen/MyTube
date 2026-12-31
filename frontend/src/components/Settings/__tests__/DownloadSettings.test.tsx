@@ -200,6 +200,20 @@ describe('DownloadSettings', () => {
         expect(mockOnChange).toHaveBeenCalledWith('backfillPauseAfterFailures', 0);
     });
 
+    it('should show a saved failure limit that is not one of the presets', async () => {
+        const user = userEvent.setup();
+        renderDownloadSettings({
+            settings: { ...defaultProps.settings, backfillPauseAfterFailures: 7 },
+        });
+
+        const select = screen.getByRole('combobox', { name: 'backfillPauseAfterFailures' });
+        expect(select).toHaveTextContent('7');
+
+        await user.click(select);
+        const options = await screen.findAllByRole('option');
+        expect(options.map((option) => option.textContent)).toEqual(['off', '3', '5', '7', '10', '20']);
+    });
+
     it('should render the history retention select and call onChange with days', async () => {
         const user = userEvent.setup();
         renderDownloadSettings();

@@ -796,5 +796,69 @@ describe('TaskProcessor', () => {
         { code: 'listing_failed' }
       );
     });
+
+    it('still reaches a rate-limited video when a new upload moved it down the list', async () => {
+      const authorUrl = 'https://youtube.com/playlist?list=UU123';
+      let list = ['http://a', 'http://b', 'http://c'];
+      const saved = new Set<string>();
+      mockVideoUrlFetcher.getVideoCount.mockImplementation(async () => list.length);
+      mockVideoUrlFetcher.getVideoUrlsIncremental.mockImplementation(
+        async (_url: string, _platform: string, start: number, size: number) =>
+          list.slice(start, start + size)
+      );
+      (storageService.getVideoBySourceUrl as any).mockImplementation((url: string) =>
+        saved.has(url) ? { id: url } : null
+      );
+      let limited = true;
+      download().mockImplementation(async (url: string) => {
+        if (url === 'http://c' && limited) throw rateLimited();
+        saved.add(url);
+        return downloaded;
+      });
+
+      await run({ authorUrl });
+      expect(mockTaskRepository.pauseActiveTask).toHaveBeenCalledExactlyOnceWith(
+        mockTask.id,
+        { code: 'rate_limited' }
+      );
+
+      list = ['http://new', ...list];
+      limited = false;
+      await run({ authorUrl, currentVideoIndex: 2, totalVideos: 3 });
+
+      expect(mockTaskRepository.updateTotalVideos).toHaveBeenLastCalledWith(mockTask.id, 4);
+      expect(saved).toContain('http://c');
+    });
+
+    it('keeps the saved total when the list cannot be counted on resume', async () => {
+      mockVideoUrlFetcher.getVideoCount.mockResolvedValue(0);
+      mockVideoUrlFetcher.getVideoUrlsIncremental.mockResolvedValue(['http://c']);
+
+      await run({
+        authorUrl: 'https://youtube.com/playlist?list=UU123',
+        currentVideoIndex: 2,
+        totalVideos: 3,
+      });
+
+      expect(download()).toHaveBeenCalledTimes(1);
+      expect(mockTaskRepository.updateTotalVideos).not.toHaveBeenCalled();
+    });
+
+    it('pauses instead of completing when an incremental list cannot be read at all', async () => {
+      const task = { ...mockTask, authorUrl: 'https://youtube.com/playlist?list=UU123' };
+      mockTaskRepository.getTaskById.mockImplementation(async () => task);
+      mockTaskRepository.pauseActiveTask.mockImplementation(async () => {
+        task.status = 'paused';
+      });
+
+      await run(task);
+
+      expect(mockTaskRepository.pauseActiveTask).toHaveBeenCalledExactlyOnceWith(
+        mockTask.id,
+        { code: 'listing_failed' }
+      );
+      expect(mockTaskRepository.updateTotalVideos).not.toHaveBeenCalled();
+      expect(mockTaskRepository.completeTask).not.toHaveBeenCalled();
+    });
   });
 });
