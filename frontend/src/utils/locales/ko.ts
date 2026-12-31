@@ -714,7 +714,9 @@ export const ko = {
   cookiesDeletedSuccess: "쿠키가 성공적으로 삭제되었습니다",
   cookiesDeleteFailed: "쿠키 삭제 실패",
   youtubeCookiesMayHaveExpired:
-    "YouTube가 다운로드를 거부했습니다(HTTP 403). YouTube 쿠키가 만료되었을 수 있습니다. 다시 업로드해 주세요.",
+    "YouTube가 다운로드를 거부했습니다(HTTP 403). 먼저 설정에서 yt-dlp를 업데이트해 보세요. 그래도 해결되지 않으면 YouTube 쿠키가 만료되었을 수 있습니다. 다시 업로드해 주세요.",
+  youtubeNoFormats:
+    "YouTube에서 다운로드할 수 있는 형식을 받지 못했습니다. 먼저 설정에서 yt-dlp를 업데이트한 다음 다시 다운로드해 보세요.",
 
 
   // Cloud Drive

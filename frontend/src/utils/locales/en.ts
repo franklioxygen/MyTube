@@ -701,7 +701,9 @@ export const en = {
   cookiesDeletedSuccess: "Cookies deleted successfully",
   cookiesDeleteFailed: "Failed to delete cookies",
   youtubeCookiesMayHaveExpired:
-    "YouTube refused the download (HTTP 403). Your YouTube cookies may have expired; please re-upload them.",
+    "YouTube refused the download (HTTP 403). Try updating yt-dlp in Settings first. If that doesn't help, your YouTube cookies may have expired; please re-upload them.",
+  youtubeNoFormats:
+    "YouTube returned no downloadable formats. Try updating yt-dlp in Settings first, then download the video again.",
 
   // Cloud Drive
   cloudDriveSettings: "Cloud Drive (OpenList)",

@@ -727,7 +727,9 @@ export const pt = {
   cookiesDeletedSuccess: "Cookies excluídos com sucesso",
   cookiesDeleteFailed: "Falha ao excluir cookies",
   youtubeCookiesMayHaveExpired:
-    "O YouTube recusou o download (HTTP 403). Seus cookies do YouTube podem ter expirado; envie-os novamente.",
+    "O YouTube recusou o download (HTTP 403). Primeiro, tente atualizar o yt-dlp nas Configurações. Se não resolver, seus cookies do YouTube podem ter expirado; envie-os novamente.",
+  youtubeNoFormats:
+    "O YouTube não retornou nenhum formato para download. Primeiro, tente atualizar o yt-dlp nas Configurações e depois baixe o vídeo novamente.",
 
 
   // Cloud Drive

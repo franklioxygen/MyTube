@@ -11,7 +11,7 @@ UPDATE_KEY_LIST=1 npx vitest run src/utils/locales/__tests__/localeParity.test.t
 
 This list is intentionally unnumbered. When new keys are inserted, only the local section order changes.
 
-Total keys: 1703
+Total keys: 1704
 
 ## Summary
 
@@ -26,7 +26,7 @@ Total keys: 1703
 | SponsorBlock (issue #555) | 87 | `sponsorBlockTitle` | `promoteAllAutoTags` |
 | Database | 39 | `database` | `cleanupTempFilesConfirmMessage` |
 | Task Hooks | 101 | `taskHooks` | `cleanupTempFilesFailed` |
-| Cookie Settings | 13 | `cookieSettings` | `youtubeCookiesMayHaveExpired` |
+| Cookie Settings | 14 | `cookieSettings` | `youtubeNoFormats` |
 | Cloud Drive | 39 | `cloudDriveSettings` | `clearThumbnailCacheConfirmMessage` |
 | Manage | 47 | `manageContent` | `confirmBulkDelete` |
 | Video Player | 35 | `playing` | `loadingVideo` |
@@ -692,6 +692,7 @@ Total keys: 1703
 | `cookiesDeletedSuccess` |
 | `cookiesDeleteFailed` |
 | `youtubeCookiesMayHaveExpired` |
+| `youtubeNoFormats` |
 
 ### Cloud Drive
 

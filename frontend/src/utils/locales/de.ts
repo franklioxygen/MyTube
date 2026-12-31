@@ -731,7 +731,9 @@ export const de = {
   cookiesDeletedSuccess: "Cookies erfolgreich gelöscht",
   cookiesDeleteFailed: "Fehler beim Löschen der Cookies",
   youtubeCookiesMayHaveExpired:
-    "YouTube hat den Download abgelehnt (HTTP 403). Ihre YouTube-Cookies sind möglicherweise abgelaufen; bitte laden Sie sie erneut hoch.",
+    "YouTube hat den Download abgelehnt (HTTP 403). Aktualisieren Sie zuerst yt-dlp in den Einstellungen. Wenn das nicht hilft, sind Ihre YouTube-Cookies möglicherweise abgelaufen; bitte laden Sie sie erneut hoch.",
+  youtubeNoFormats:
+    "YouTube hat keine herunterladbaren Formate geliefert. Aktualisieren Sie zuerst yt-dlp in den Einstellungen und laden Sie das Video dann erneut herunter.",
 
 
   // Cloud Drive

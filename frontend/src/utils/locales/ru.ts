@@ -726,7 +726,9 @@ export const ru = {
   cookiesDeletedSuccess: "Cookie успешно удалены",
   cookiesDeleteFailed: "Не удалось удалить cookie",
   youtubeCookiesMayHaveExpired:
-    "YouTube отказал в скачивании (HTTP 403). Возможно, срок действия ваших cookie YouTube истёк; загрузите их заново.",
+    "YouTube отказал в скачивании (HTTP 403). Сначала попробуйте обновить yt-dlp в настройках. Если это не поможет, возможно, срок действия ваших cookie YouTube истёк; загрузите их заново.",
+  youtubeNoFormats:
+    "YouTube не вернул ни одного формата для скачивания. Сначала попробуйте обновить yt-dlp в настройках, а затем скачайте видео ещё раз.",
 
 
   // Cloud Drive

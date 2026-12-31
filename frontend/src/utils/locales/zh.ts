@@ -688,7 +688,9 @@ export const zh = {
   cookiesDeletedSuccess: "Cookies 删除成功",
   cookiesDeleteFailed: "删除 Cookies 失败",
   youtubeCookiesMayHaveExpired:
-    "YouTube 拒绝了下载（HTTP 403）。YouTube Cookie 可能已失效，请重新上传。",
+    "YouTube 拒绝了下载（HTTP 403）。请先在设置中更新 yt-dlp。如果仍然失败，YouTube Cookie 可能已失效，请重新上传。",
+  youtubeNoFormats:
+    "YouTube 没有返回可下载的格式。请先在设置中更新 yt-dlp，然后重新下载。",
 
 
   // Cloud Drive

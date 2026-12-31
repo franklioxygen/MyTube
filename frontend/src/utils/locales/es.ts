@@ -730,7 +730,9 @@ export const es = {
   cookiesDeletedSuccess: "Cookies eliminadas con éxito",
   cookiesDeleteFailed: "Error al eliminar cookies",
   youtubeCookiesMayHaveExpired:
-    "YouTube rechazó la descarga (HTTP 403). Es posible que tus cookies de YouTube hayan caducado; vuelve a subirlas.",
+    "YouTube rechazó la descarga (HTTP 403). Primero intenta actualizar yt-dlp en Configuración. Si no funciona, es posible que tus cookies de YouTube hayan caducado; vuelve a subirlas.",
+  youtubeNoFormats:
+    "YouTube no devolvió ningún formato descargable. Primero intenta actualizar yt-dlp en Configuración y luego vuelve a descargar el video.",
 
 
   // Cloud Drive

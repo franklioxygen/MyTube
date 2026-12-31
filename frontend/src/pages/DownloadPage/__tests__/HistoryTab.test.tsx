@@ -389,14 +389,26 @@ describe('HistoryTab failure message', () => {
         </BrowserRouter>
     );
 
-    it('shows the expired YouTube cookies failure in the viewer\'s language', () => {
-        // The exact text the backend stores (YOUTUBE_COOKIES_EXPIRED_MESSAGE).
-        renderFailed(
+    // The exact texts the backend stores (YOUTUBE_COOKIES_EXPIRED_MESSAGE and
+    // YOUTUBE_NO_FORMATS_MESSAGE), and the 403 wording up to v1.11.33.
+    it.each([
+        [
+            "YouTube refused the download (HTTP 403). Try updating yt-dlp in Settings first. If that doesn't help, your YouTube cookies may have expired; please re-upload them.",
+            'youtubeCookiesMayHaveExpired',
+        ],
+        [
             'YouTube refused the download (HTTP 403). Your YouTube cookies may have expired; please re-upload them.',
-        );
+            'youtubeCookiesMayHaveExpired',
+        ],
+        [
+            'YouTube returned no downloadable formats. Try updating yt-dlp in Settings first, then download the video again.',
+            'youtubeNoFormats',
+        ],
+    ])('shows "%s" in the viewer\'s language', (error, key) => {
+        renderFailed(error);
 
-        expect(screen.getByText('youtubeCookiesMayHaveExpired')).toBeInTheDocument();
-        expect(screen.queryByText(/HTTP 403/)).not.toBeInTheDocument();
+        expect(screen.getByText(key)).toBeInTheDocument();
+        expect(screen.queryByText(error)).not.toBeInTheDocument();
     });
 
     it('shows other failures as stored', () => {

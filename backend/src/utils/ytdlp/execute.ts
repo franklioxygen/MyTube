@@ -11,6 +11,7 @@ import { logger } from "../logger";
 import { ensureCookiesFileIsNormalized } from "./cookies";
 import {
   YOUTUBE_COOKIES_EXPIRED_MESSAGE,
+  YOUTUBE_NO_FORMATS_MESSAGE,
   getYtDlpFailureReason,
   isHttpForbiddenError,
   isMembersOnlyError,
@@ -211,7 +212,9 @@ async function executeYtDlpJsonWithRelease(
 
         reject(
           new YtDlpExecutionError(
-            exitCodeMessage(stderr, code, effectiveFlags.proxy),
+            isFormatError && isYouTubeUrl(url)
+              ? YOUTUBE_NO_FORMATS_MESSAGE
+              : exitCodeMessage(stderr, code, effectiveFlags.proxy),
             { stderr, code }
           )
         );
@@ -548,8 +551,8 @@ export function executeYtDlpSpawn(
                   logger.error("yt-dlp error output:", stderr);
                 }
                 // A 403 on a YouTube download that sent cookies usually means
-                // the cookie session was invalidated; say so instead of
-                // yt-dlp's own 403 line so the user knows to re-upload cookies.
+                // an outdated yt-dlp or an invalidated cookie session; say so
+                // instead of yt-dlp's own 403 line so the user knows what to try.
                 const youtubeCookiesExpired =
                   !signal &&
                   cookiesPath !== null &&

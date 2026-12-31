@@ -718,7 +718,9 @@ export const ja = {
   cookiesDeletedSuccess: "Cookiesが正常に削除されました",
   cookiesDeleteFailed: "Cookiesの削除に失敗しました",
   youtubeCookiesMayHaveExpired:
-    "YouTubeにダウンロードを拒否されました（HTTP 403）。YouTubeのCookieが失効している可能性があります。再アップロードしてください。",
+    "YouTubeにダウンロードを拒否されました（HTTP 403）。まず設定でyt-dlpを更新してみてください。それでも解決しない場合は、YouTubeのCookieが失効している可能性があります。再アップロードしてください。",
+  youtubeNoFormats:
+    "YouTubeからダウンロード可能な形式が返されませんでした。まず設定でyt-dlpを更新してから、もう一度ダウンロードしてください。",
 
 
   // Cloud Drive
