@@ -62,12 +62,22 @@ export function isMembersOnlyError(error: unknown): boolean {
 
 /**
  * Failure message for a YouTube download that got HTTP 403 while cookies were
- * in use — typically a session YouTube has since invalidated. The frontend
- * matches this exact text to show a localized hint
+ * in use: either yt-dlp is too old for YouTube's current player, or YouTube has
+ * since invalidated the session. Updating is the easier one to rule out, so it
+ * comes first. The frontend matches this exact text to show a localized hint
  * (frontend/src/utils/downloadErrorMessage.ts), so keep the two in sync.
  */
 export const YOUTUBE_COOKIES_EXPIRED_MESSAGE =
-  "YouTube refused the download (HTTP 403). Your YouTube cookies may have expired; please re-upload them.";
+  "YouTube refused the download (HTTP 403). Try updating yt-dlp in Settings first. If that doesn't help, your YouTube cookies may have expired; please re-upload them.";
+
+/**
+ * Failure message for a YouTube video without any usable format, even with the
+ * default format selection. yt-dlp drops the formats whose player challenge it
+ * can't solve, so this usually means it is too old for YouTube's current
+ * player. The frontend matches this exact text too.
+ */
+export const YOUTUBE_NO_FORMATS_MESSAGE =
+  "YouTube returned no downloadable formats. Try updating yt-dlp in Settings first, then download the video again.";
 
 /** Detect an HTTP 403 Forbidden reported by yt-dlp. */
 export function isHttpForbiddenError(error: unknown): boolean {

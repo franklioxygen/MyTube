@@ -731,7 +731,9 @@ export const fr = {
   cookiesDeletedSuccess: "Cookies supprimés avec succès",
   cookiesDeleteFailed: "Échec de la suppression des cookies",
   youtubeCookiesMayHaveExpired:
-    "YouTube a refusé le téléchargement (HTTP 403). Vos cookies YouTube ont peut-être expiré ; veuillez les téléverser à nouveau.",
+    "YouTube a refusé le téléchargement (HTTP 403). Essayez d'abord de mettre à jour yt-dlp dans les paramètres. Si cela ne suffit pas, vos cookies YouTube ont peut-être expiré ; veuillez les téléverser à nouveau.",
+  youtubeNoFormats:
+    "YouTube n'a renvoyé aucun format téléchargeable. Essayez d'abord de mettre à jour yt-dlp dans les paramètres, puis téléchargez à nouveau la vidéo.",
 
 
   // Cloud Drive

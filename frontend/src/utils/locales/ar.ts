@@ -712,7 +712,9 @@ export const ar = {
   cookiesDeletedSuccess: "تم حذف ملفات تعريف الارتباط بنجاح",
   cookiesDeleteFailed: "فشل حذف ملفات تعريف الارتباط",
   youtubeCookiesMayHaveExpired:
-    "رفض YouTube التنزيل (HTTP 403). ربما انتهت صلاحية ملفات تعريف الارتباط الخاصة بـ YouTube؛ يرجى تحميلها مرة أخرى.",
+    "رفض YouTube التنزيل (HTTP 403). جرّب أولاً تحديث yt-dlp من الإعدادات. إذا لم ينجح ذلك، فربما انتهت صلاحية ملفات تعريف الارتباط الخاصة بـ YouTube؛ يرجى تحميلها مرة أخرى.",
+  youtubeNoFormats:
+    "لم يُرجع YouTube أي صيغ قابلة للتنزيل. جرّب أولاً تحديث yt-dlp من الإعدادات، ثم نزّل الفيديو مرة أخرى.",
 
 
   // Cloud Drive

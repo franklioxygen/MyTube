@@ -34,7 +34,10 @@ import {
   parseYtDlpConfig,
   resetYtDlpAvailabilityCacheForTests,
 } from "../../utils/ytDlpUtils";
-import { YOUTUBE_COOKIES_EXPIRED_MESSAGE } from "../../utils/ytdlp/errorClassification";
+import {
+  YOUTUBE_COOKIES_EXPIRED_MESSAGE,
+  YOUTUBE_NO_FORMATS_MESSAGE,
+} from "../../utils/ytdlp/errorClassification";
 import { installYtDlp } from "../../utils/ytdlp/install";
 import { installManagedRelease } from "../../utils/ytdlp/release";
 import { logger } from "../../utils/logger";
@@ -1470,6 +1473,50 @@ describe("ytDlpUtils", () => {
       });
     });
 
+    describe("no usable format after the format retry", () => {
+      const formatStderr =
+        "ERROR: [youtube] abc: Requested format is not available. Use --list-formats for a list of available formats\n";
+
+      const failTwice = async (url: string, first: MockProcess, second: MockProcess) => {
+        const promise = executeYtDlpJson(url, { format: "best" });
+        promise.catch(() => {});
+        await flushAsyncSpawns();
+        first.stderr?.emit("data", Buffer.from(formatStderr));
+        first.emit("close", 1);
+        await flushAsyncSpawns();
+        second.stderr?.emit("data", Buffer.from(formatStderr));
+        second.emit("close", 1);
+        return promise;
+      };
+
+      it("tells the user to update yt-dlp for YouTube", async () => {
+        const first = createMockProcess();
+        const second = createMockProcess();
+        mockSpawnWithVersionHelpAndDenoCheck("plural", first, second);
+
+        await expect(
+          failTwice("https://youtu.be/abc", first, second)
+        ).rejects.toMatchObject({
+          message: YOUTUBE_NO_FORMATS_MESSAGE,
+          code: 1,
+          stderr: formatStderr,
+        });
+      });
+
+      it("keeps yt-dlp's own message for other sites", async () => {
+        const first = createMockProcess();
+        const second = createMockProcess();
+        mockSpawnWithVersionCheck(first, second);
+
+        await expect(
+          failTwice("https://example.com/video", first, second)
+        ).rejects.toMatchObject({
+          message:
+            "Requested format is not available. Use --list-formats for a list of available formats",
+        });
+      });
+    });
+
     it("should preserve config and reset only format selection on a config format error", async () => {
       const first = createMockProcess();
       const second = createMockProcess();
@@ -2273,7 +2320,7 @@ describe("ytDlpUtils", () => {
         return promise;
       };
 
-      it("tells the user the YouTube cookies may have expired", async () => {
+      it("tells the user to update yt-dlp, then to renew the YouTube cookies", async () => {
         useCookiesFile();
         const proc = createMockProcess();
         mockSpawnWithVersionHelpAndDenoCheck("plural", proc);
