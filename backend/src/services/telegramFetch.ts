@@ -5,6 +5,10 @@ import { parseYtDlpConfig } from "../utils/ytdlp/config";
 import { getAxiosProxyConfig } from "../utils/ytdlp/proxy";
 import * as storageService from "./storageService";
 
+const { getProxyForUrl } = require("proxy-from-env") as {
+  getProxyForUrl(url: string): string;
+};
+
 type TelegramFetch = (
   url: string,
   init?: { method?: string; headers?: Record<string, string>; body?: string }
@@ -18,22 +22,31 @@ let cachedProxy: { url: string; axiosConfig: Record<string, unknown> } | null =
   null;
 
 /**
- * The proxy from the yt-dlp configuration. "Proxy only apply to Youtube" is
- * ignored on purpose: the bot has a switch of its own. Without a proxy there,
- * axios uses the one from the environment, if any.
+ * The proxy from the yt-dlp configuration, or else the one from the environment.
+ * "Proxy only apply to Youtube" is ignored on purpose: the bot has a switch of
+ * its own.
+ *
+ * Throws when there is no usable proxy. The switch asks for one, so a direct
+ * request would show Telegram the address it may be there to hide.
  */
-function getProxyConfig(): Record<string, unknown> {
+function getProxyConfig(url: string): Record<string, unknown> {
   const configText = isAdminTrustLevelAtLeast("container")
     ? storageService.getSettings().ytDlpConfig
     : undefined;
   const proxy = configText ? parseYtDlpConfig(configText).proxy : undefined;
-  if (typeof proxy !== "string") {
-    return {};
+  if (proxy === undefined && getProxyForUrl(url)) {
+    return {}; // axios reads the environment itself
+  }
+  if (!proxy) {
+    throw new Error(
+      "No proxy is configured. Set one in the yt-dlp configuration, or turn off the proxy for the bot."
+    );
   }
 
-  if (cachedProxy?.url !== proxy) {
-    // Throws on an invalid proxy, so the request never goes out directly instead.
-    cachedProxy = { url: proxy, axiosConfig: getAxiosProxyConfig(proxy) };
+  // A `--proxy` line without a value is parsed as `true`, which is no valid URL.
+  const proxyUrl = String(proxy);
+  if (cachedProxy?.url !== proxyUrl) {
+    cachedProxy = { url: proxyUrl, axiosConfig: getAxiosProxyConfig(proxyUrl) };
   }
   return cachedProxy.axiosConfig;
 }
@@ -41,7 +54,7 @@ function getProxyConfig(): Record<string, unknown> {
 const fetchThroughProxy: TelegramFetch = async (url, init) => {
   try {
     const response = await axios.request<string>({
-      ...getProxyConfig(),
+      ...getProxyConfig(url),
       url, // nosemgrep
       method: init?.method ?? "GET",
       headers: init?.headers,
@@ -59,5 +72,5 @@ const fetchThroughProxy: TelegramFetch = async (url, init) => {
 
 /** How to reach the Telegram API: with fetch, or through the configured proxy. */
 export function getTelegramFetch(useProxy: boolean | undefined): TelegramFetch {
-  return useProxy === true ? fetchThroughProxy : fetch;
+  return useProxy ? fetchThroughProxy : fetch;
 }

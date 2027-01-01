@@ -501,6 +501,15 @@ describe("ytDlpUtils", () => {
       });
     });
 
+    it("should read --proxy=URL like --proxy URL", () => {
+      expect(parseYtDlpConfig("--proxy=http://my-proxy:7890")).toEqual({
+        proxy: "http://my-proxy:7890",
+      });
+      expect(parseYtDlpConfig('--proxy="socks5://h:1"  # note')).toEqual({
+        proxy: "socks5://h:1",
+      });
+    });
+
     it("should parse short options", () => {
       const parsed = parseYtDlpConfig("-f best\n-S res:2160\n-R 5\n-x");
       expect(parsed).toEqual({

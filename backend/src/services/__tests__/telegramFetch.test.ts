@@ -49,11 +49,17 @@ describe("Telegram through the proxy", () => {
   });
 
   afterAll(async () => {
+    vi.unstubAllEnvs();
     await new Promise((resolve) => proxy.close(resolve));
   });
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.unstubAllEnvs();
+    // The proxy variables of the machine running the tests must not count.
+    for (const name of Object.keys(process.env)) {
+      if (/_proxy$/i.test(name)) vi.stubEnv(name, "");
+    }
     stopTelegramDownloadPolling();
     tunnels.length = 0;
     mockFetch.mockImplementation(async () => Response.json({ ok: true, result: [] }));
@@ -91,13 +97,36 @@ describe("Telegram through the proxy", () => {
     expect(tunnels).toHaveLength(2);
   });
 
-  it("does not fall back to a direct request when the proxy is invalid", async () => {
-    useSettings({ telegramUseProxy: true, ytDlpConfig: "--proxy ftp://127.0.0.1:1" });
+  it("finds a proxy written with an equals sign", async () => {
+    useSettings({ telegramUseProxy: true, ytDlpConfig: `--proxy=${proxyUrl}` });
+
+    await TelegramService.sendTestMessage(TOKEN, "123456");
+
+    expect(tunnels).toHaveLength(1);
+  });
+
+  it("uses the proxy from the environment when the yt-dlp configuration has none", async () => {
+    vi.stubEnv("HTTPS_PROXY", proxyUrl);
+    useSettings({ telegramUseProxy: true, ytDlpConfig: "" });
+
+    await TelegramService.sendTestMessage(TOKEN, "123456");
+
+    expect(tunnels).toHaveLength(1);
+  });
+
+  it.each([
+    ["is not set", "", "No proxy is configured"],
+    ["is set to connect directly", '--proxy ""', "No proxy is configured"],
+    ["has no value", "--proxy", "Invalid proxy URL"],
+    ["is not supported", "--proxy ftp://127.0.0.1:1", "Invalid proxy URL"],
+  ])("fails instead of connecting directly when the proxy %s", async (_name, ytDlpConfig, error) => {
+    useSettings({ telegramUseProxy: true, ytDlpConfig });
 
     const result = await TelegramService.sendTestMessage(TOKEN, "123456");
 
     expect(result.ok).toBe(false);
-    expect(result.error).toContain("Invalid proxy URL");
+    expect(result.error).toContain(error);
+    expect(tunnels).toEqual([]);
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
