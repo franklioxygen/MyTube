@@ -25,6 +25,13 @@ import { SETTINGS_CONTROL_MAX_WIDTH } from './settingsLayout';
 
 const MIN_AUTO_DELETE_INTERVAL_DAYS = 1;
 const MAX_AUTO_DELETE_INTERVAL_DAYS = 3650;
+const MAX_BACKFILL_INTERVAL_SECONDS = 24 * 60 * 60;
+const DEFAULT_BACKFILL_PAUSE_AFTER_FAILURES = 5;
+const BACKFILL_PAUSE_AFTER_FAILURES_OPTIONS = [3, 5, 10, 20];
+const BACKFILL_INTERVAL_FIELDS = [
+    { key: 'backfillIntervalMinSeconds', labelKey: 'backfillIntervalMin' },
+    { key: 'backfillIntervalMaxSeconds', labelKey: 'backfillIntervalMax' },
+] as const;
 
 function isValidAutoDeleteInterval(value: number | undefined): boolean {
     return (
@@ -53,6 +60,11 @@ const DownloadSettings: React.FC<DownloadSettingsProps> = ({
     onAutoDeleteValidityChange,
 }) => {
     const { t } = useLanguage();
+    const pauseAfterFailures = settings.backfillPauseAfterFailures ?? DEFAULT_BACKFILL_PAUSE_AFTER_FAILURES;
+    // The API accepts values that are not in the list; show a saved one too.
+    const pauseAfterFailuresOptions = [
+        ...new Set([...BACKFILL_PAUSE_AFTER_FAILURES_OPTIONS, pauseAfterFailures]),
+    ].filter((value) => value > 0).sort((a, b) => a - b);
     const retryIntervalOptions = [1, 5, 10, 30, 60];
 
     // Lift validity to SettingsPage so the sticky Save buttons can block on an
@@ -164,6 +176,67 @@ const DownloadSettings: React.FC<DownloadSettingsProps> = ({
                         </Box>
                     </Box>
                 )}
+            </Box>
+
+            <Box sx={{ mt: 3 }} id="backfillInterval-setting">
+                <Box
+                    sx={{
+                        display: 'grid',
+                        gap: 2,
+                        gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' },
+                        maxWidth: SETTINGS_CONTROL_MAX_WIDTH,
+                    }}
+                >
+                    {BACKFILL_INTERVAL_FIELDS.map(({ key, labelKey }) => (
+                        <TextField
+                            key={key}
+                            type="number"
+                            label={t(labelKey)}
+                            // Empty at 0, so typing does not start behind a zero.
+                            value={settings[key] || ''}
+                            placeholder="0"
+                            onChange={(e) => onChange(key, Math.min(
+                                MAX_BACKFILL_INTERVAL_SECONDS,
+                                Math.max(0, Math.trunc(Number(e.target.value)))
+                            ))}
+                            slotProps={{
+                                htmlInput: { min: 0, max: MAX_BACKFILL_INTERVAL_SECONDS, step: 1 },
+                                inputLabel: { shrink: true },
+                                input: {
+                                    endAdornment: (
+                                        <InputAdornment position="end">{t('seekUnitSeconds')}</InputAdornment>
+                                    ),
+                                },
+                            }}
+                        />
+                    ))}
+                </Box>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 1, mb: 2 }}>
+                    {t('backfillIntervalDescription')}
+                </Typography>
+            </Box>
+
+            <Box sx={{ mt: 3 }} id="backfillPauseAfterFailures-setting">
+                <FormControl fullWidth sx={{ maxWidth: SETTINGS_CONTROL_MAX_WIDTH }}>
+                    <InputLabel id="backfill-pause-after-failures-label">{t('backfillPauseAfterFailures')}</InputLabel>
+                    <Select
+                        labelId="backfill-pause-after-failures-label"
+                        id="backfill-pause-after-failures"
+                        label={t('backfillPauseAfterFailures')}
+                        value={pauseAfterFailures}
+                        onChange={(e) => onChange('backfillPauseAfterFailures', Number(e.target.value))}
+                    >
+                        <MenuItem value={0}>{t('off')}</MenuItem>
+                        {pauseAfterFailuresOptions.map((value) => (
+                            <MenuItem key={value} value={value}>
+                                {value}
+                            </MenuItem>
+                        ))}
+                    </Select>
+                </FormControl>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 1, mb: 2 }}>
+                    {t('backfillPauseAfterFailuresDescription')}
+                </Typography>
             </Box>
 
             <Box sx={{ mt: 3 }} id="downloadHistoryRetention-setting">

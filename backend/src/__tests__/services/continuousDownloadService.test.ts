@@ -35,6 +35,7 @@ vi.mock("../../services/continuousDownload/taskRepository", () => ({
       getBlockingPlaylistTaskByDestination: vi.fn().mockResolvedValue(null),
       cancelTask: vi.fn().mockResolvedValue(undefined),
       pauseTask: vi.fn().mockResolvedValue(undefined),
+      pauseActiveTask: vi.fn().mockResolvedValue(undefined),
       resumeTask: vi.fn().mockResolvedValue(undefined),
       deleteTask: vi.fn().mockResolvedValue(undefined),
       cancelTaskWithError: vi.fn().mockResolvedValue(undefined),
@@ -344,6 +345,37 @@ describe("ContinuousDownloadService", () => {
       // draining) loop doesn't kill the resumed task.
       expect(processor.clearInterruption).toHaveBeenCalledWith("x");
       expect(processSpy).toHaveBeenCalledWith("x");
+      processSpy.mockRestore();
+    });
+
+    it("resumeInterruptedTasks should continue active tasks and pause ones that stalled long ago", async () => {
+      const day = 24 * 60 * 60 * 1000;
+      const now = Date.now();
+      const processSpy = vi
+        .spyOn(service as any, "processTask")
+        .mockImplementation(async (id: unknown) => {
+          // One task that fails to start must not hold back the others.
+          if (id === "recent") throw new Error("boom");
+        });
+      (service as any).processingTasks.add("running");
+      repo.getAllTasks.mockResolvedValue([
+        { id: "recent", status: "active", createdAt: now - 30 * day, updatedAt: now - day },
+        { id: "new", status: "active", createdAt: now - day },
+        { id: "stalled", status: "active", createdAt: now - 30 * day, updatedAt: now - 8 * day },
+        { id: "stalled-new", status: "active", createdAt: now - 8 * day },
+        { id: "running", status: "active", createdAt: now },
+        { id: "paused", status: "paused", createdAt: now },
+        { id: "cancelled", status: "cancelled", createdAt: now },
+        { id: "completed", status: "completed", createdAt: now },
+      ]);
+
+      await service.resumeInterruptedTasks();
+
+      expect(processSpy.mock.calls).toEqual([["recent"], ["new"]]);
+      expect(repo.pauseActiveTask.mock.calls).toEqual([
+        ["stalled", { code: "stalled" }],
+        ["stalled-new", { code: "stalled" }],
+      ]);
       processSpy.mockRestore();
     });
 

@@ -1231,6 +1231,13 @@ export const en = {
   downloadHistoryRetentionDescription:
     "Automatically delete completed download history entries (success, failed, skipped) older than this. Entries for deleted videos and scheduled retries are always kept, and entries a subscription's auto-delete window still needs are never removed.",
   downloadHistoryRetentionKeepForever: "Keep forever",
+  backfillIntervalMin: "Shortest Wait Between Videos",
+  backfillIntervalMax: "Longest Wait Between Videos",
+  backfillIntervalDescription:
+    "Continuous download tasks wait a random time in this range after each video, whether it downloaded or failed. Use the same value twice for a fixed wait, or 0 for the default of one second. Videos already in the library cause no wait, and manual downloads are not affected. Each task waits on its own.",
+  backfillPauseAfterFailures: "Pause Tasks After Consecutive Failures",
+  backfillPauseAfterFailuresDescription:
+    "Pauses a continuous download task when this many videos in a row fail, and at once when the site limits requests (HTTP 429 or a bot check). Private and members-only videos do not count. Off disables both.",
   retentionDaysDisabled: "Off",
   editRetention: "Edit Auto-Delete",
   retentionDaysHelpTitle: "About Auto-Delete",
@@ -1298,6 +1305,14 @@ export const en = {
   subscriptionResumed: "Subscription resumed",
   taskPaused: "Task paused",
   taskResumed: "Task resumed",
+  taskPausedRateLimited:
+    "Paused automatically: the site is limiting requests. Wait a while before you resume; on YouTube a limit can last an hour.",
+  taskPausedConsecutiveFailures:
+    "Paused automatically after {count} failures in a row. The download history shows the reasons.",
+  taskPausedListingFailed:
+    "Paused automatically: the next part of the video list came back empty.",
+  taskPausedStalled:
+    "Paused at startup: no progress for more than a week. Resume the task to continue.",
   viaSubscription: "via Subscription",
   viaContinuousDownload: "via Continuous Download",
 

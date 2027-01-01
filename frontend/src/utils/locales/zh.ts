@@ -1215,6 +1215,13 @@ export const zh = {
   downloadHistoryRetentionDescription:
     "自动删除早于此时间的已完成下载历史记录（成功、失败、跳过）。已删除视频和计划重试的记录将始终保留；订阅自动删除仍需要的记录也不会被删除。",
   downloadHistoryRetentionKeepForever: "永久保留",
+  backfillIntervalMin: "视频之间的最短等待时间",
+  backfillIntervalMax: "视频之间的最长等待时间",
+  backfillIntervalDescription:
+    "连续下载任务每处理完一个视频，无论成功还是失败，都会在此范围内随机等待一段时间。两个值相同即为固定间隔，0 表示默认的 1 秒。已在库中的视频不会触发等待，手动下载不受影响。每个任务各自计时。",
+  backfillPauseAfterFailures: "连续失败后暂停任务",
+  backfillPauseAfterFailuresDescription:
+    "连续下载任务中连续失败的视频达到此数量时自动暂停；网站限制请求（HTTP 429 或机器人验证）时立即暂停。私享视频和会员专属视频不计入。选择“关”会同时停用两者。",
   retentionDaysDisabled: "关闭",
   editRetention: "编辑自动删除",
   retentionDaysHelpTitle: "关于自动删除",
@@ -1259,6 +1266,10 @@ export const zh = {
   subscriptionResumed: "订阅已恢复",
   taskPaused: "任务已暂停",
   taskResumed: "任务已恢复",
+  taskPausedRateLimited: "已自动暂停：网站正在限制请求。请等待一段时间再恢复，YouTube 的限制可能持续一小时。",
+  taskPausedConsecutiveFailures: "连续 {count} 次失败，已自动暂停。失败原因见下载历史。",
+  taskPausedListingFailed: "已自动暂停：视频列表的下一部分返回为空。",
+  taskPausedStalled: "启动时已暂停：超过一周没有进展。恢复任务即可继续。",
   viaSubscription: "通过订阅",
   viaContinuousDownload: "通过连续下载",
 

@@ -13,6 +13,26 @@ export const startBackgroundJobs = (port: number): void => {
       );
     });
 
+  // Continue backfill tasks the last shutdown interrupted. The delay gives the
+  // network, a proxy or a VPN sidecar time to come up on a host that just booted.
+  import("../services/continuousDownloadService")
+    .then(({ continuousDownloadService }) => {
+      setTimeout(() => {
+        continuousDownloadService.resumeInterruptedTasks().catch((error) => {
+          logger.error(
+            "Failed to continue interrupted download tasks:",
+            error instanceof Error ? error : new Error(String(error))
+          );
+        });
+      }, 60_000);
+    })
+    .catch((error) => {
+      logger.error(
+        "Failed to load the continuous download service:",
+        error instanceof Error ? error : new Error(String(error))
+      );
+    });
+
   import("../services/metadataService")
     .then((service) => {
       void Promise.resolve(service.backfillDurations()).then(() =>

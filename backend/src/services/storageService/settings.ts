@@ -129,6 +129,9 @@ export const WHITELISTED_SETTINGS = [
   "autoRetryTimes",
   "autoRetryIntervalMinutes",
   "downloadHistoryRetentionDays",
+  "backfillIntervalMinSeconds",
+  "backfillIntervalMaxSeconds",
+  "backfillPauseAfterFailures",
   "dontSkipDeletedVideo",
   // Auto-delete interval (library-wide age-based cleanup). autoDeleteLastRunAt is
   // intentionally NOT whitelisted here: it is system-managed and written by the

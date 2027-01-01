@@ -513,6 +513,17 @@ describe('SubscriptionsPage', () => {
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
     });
 
+    it.each([
+        ['rate_limited', undefined, 'taskPausedRateLimited'],
+        ['consecutive_failures', 5, 'taskPausedConsecutiveFailures'],
+        ['listing_failed', undefined, 'taskPausedListingFailed'],
+        ['stalled', undefined, 'taskPausedStalled'],
+    ])('says why a task paused itself: %s', (code, failureCount, text) => {
+        mockTasks = [makeTask({ status: 'paused', pauseReason: { code, failureCount } })];
+        renderPage();
+        expect(screen.getByText(text)).toBeInTheDocument();
+    });
+
     // ── 9. Task progress calculation ─────────────────────────────────────
 
     it('calculates task progress correctly (currentVideoIndex / totalVideos * 100)', () => {

@@ -1297,6 +1297,13 @@ export const es = {
   downloadHistoryRetentionDescription:
     "Elimina automáticamente las entradas completadas del historial de descargas (éxito, fallo, omitido) anteriores a este plazo. Las entradas de vídeos eliminados y los reintentos programados se conservan siempre, y nunca se eliminan entradas que la ventana de borrado automático de una suscripción aún necesite.",
   downloadHistoryRetentionKeepForever: "Conservar para siempre",
+  backfillIntervalMin: "Espera mínima entre vídeos",
+  backfillIntervalMax: "Espera máxima entre vídeos",
+  backfillIntervalDescription:
+    "Las tareas de descarga continua esperan un tiempo aleatorio dentro de este rango después de cada vídeo, se haya descargado o haya fallado. Usa el mismo valor en ambos campos para una espera fija, o 0 para el valor predeterminado de un segundo. Los vídeos que ya están en la biblioteca no provocan espera y las descargas manuales no se ven afectadas. Cada tarea espera por separado.",
+  backfillPauseAfterFailures: "Pausar tareas tras fallos consecutivos",
+  backfillPauseAfterFailuresDescription:
+    "Pausa una tarea de descarga continua cuando fallan seguidos este número de vídeos, y de inmediato cuando el sitio limita las solicitudes (HTTP 429 o una verificación de bots). Los vídeos privados y los exclusivos para miembros no cuentan. «Desactivado» desactiva ambas cosas.",
   retentionDaysDisabled: "Desactivado",
   editRetention: "Editar eliminación automática",
   retentionDaysHelpTitle: "Acerca de la eliminación automática",
@@ -1341,6 +1348,14 @@ export const es = {
   subscriptionResumed: "Suscripción reanudada",
   taskPaused: "Tarea pausada",
   taskResumed: "Tarea reanudada",
+  taskPausedRateLimited:
+    "Pausada automáticamente: el sitio está limitando las solicitudes. Espera un rato antes de reanudarla; en YouTube, un límite puede durar una hora.",
+  taskPausedConsecutiveFailures:
+    "Pausada automáticamente tras {count} fallos seguidos. El historial de descargas muestra los motivos.",
+  taskPausedListingFailed:
+    "Pausada automáticamente: la siguiente parte de la lista de vídeos llegó vacía.",
+  taskPausedStalled:
+    "Pausada al iniciar: sin progreso durante más de una semana. Reanuda la tarea para continuar.",
   viaSubscription: "vía suscripción",
   viaContinuousDownload: "vía descarga continua",
 

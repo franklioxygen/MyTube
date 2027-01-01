@@ -38,7 +38,14 @@ import { useSubscriptions } from '../hooks/useSubscriptions';
 import { useSettings } from '../hooks/useSettings';
 import { formatDisplayDateTimeMinutes } from '../utils/formatUtils';
 import type { TranslationKey } from '../utils/translations';
-import type { ContinuousDownloadTask } from '../types';
+import type { ContinuousDownloadTask, TaskPauseReason } from '../types';
+
+const TASK_PAUSE_REASON_KEYS: Record<TaskPauseReason['code'], TranslationKey> = {
+    rate_limited: 'taskPausedRateLimited',
+    consecutive_failures: 'taskPausedConsecutiveFailures',
+    listing_failed: 'taskPausedListingFailed',
+    stalled: 'taskPausedStalled',
+};
 
 interface Subscription {
     id: string;
@@ -959,6 +966,13 @@ const SubscriptionsPage: React.FC = () => {
                                                 {task.planningError && (
                                                     <Typography variant="caption" color="error" display="block">
                                                         {task.planningError.message}
+                                                    </Typography>
+                                                )}
+                                                {task.pauseReason && (
+                                                    <Typography variant="caption" color="warning.main" display="block">
+                                                        {t(TASK_PAUSE_REASON_KEYS[task.pauseReason.code], {
+                                                            count: task.pauseReason.failureCount ?? 0,
+                                                        })}
                                                     </Typography>
                                                 )}
                                                 {task.orderingWarnings?.map((warning) => (

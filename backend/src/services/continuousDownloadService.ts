@@ -42,6 +42,8 @@ import {
 
 const FROZEN_LISTS_DIR = path.join(DATA_DIR, "frozen-lists");
 const SAFE_FROZEN_LIST_TASK_ID = /^[A-Za-z0-9_-]+$/;
+// Longer than any configurable wait between two videos.
+const STALLED_TASK_MS = 7 * 24 * 60 * 60 * 1000;
 /**
  * Main service for managing continuous download tasks
  * Orchestrates task creation, management, and processing
@@ -522,6 +524,32 @@ export class ContinuousDownloadService {
     this.processTask(id).catch((error) => {
       logger.error(`Error resuming task ${id}:`, error);
     });
+  }
+
+  /**
+   * Continue the tasks that were running when the backend last stopped. Their
+   * status is still "active", but the worker went with the old process.
+   *
+   * A task without progress for a week is paused instead: it stopped long ago,
+   * and starting its downloads now would come as a surprise.
+   */
+  async resumeInterruptedTasks(): Promise<void> {
+    const stalledBefore = Date.now() - STALLED_TASK_MS;
+    for (const task of await this.taskRepository.getAllTasks()) {
+      if (task.status !== "active" || this.processingTasks.has(task.id)) {
+        continue;
+      }
+
+      if ((task.updatedAt ?? task.createdAt) < stalledBefore) {
+        await this.taskRepository.pauseActiveTask(task.id, { code: "stalled" });
+        continue;
+      }
+
+      logger.info(`Continuing task ${task.id} after a restart`);
+      this.processTask(task.id).catch((error) => {
+        logger.error(`Error continuing task ${task.id}:`, error);
+      });
+    }
   }
 
   /**

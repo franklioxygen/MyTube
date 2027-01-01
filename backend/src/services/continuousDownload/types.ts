@@ -76,6 +76,17 @@ export interface OrderingMetadataWarning {
   unknownCount: number;
 }
 
+/** Why MyTube paused a task by itself. Absent when the user paused it. */
+export interface TaskPauseReason {
+  code:
+    | "rate_limited"
+    | "consecutive_failures"
+    | "listing_failed"
+    /** Still marked active at startup, but without progress for days. */
+    | "stalled";
+  failureCount?: number;
+}
+
 export interface ContinuousTaskRuntimeState {
   phase: "planning" | "downloading" | "terminal";
   planningProgress?: {
@@ -107,6 +118,7 @@ export interface ContinuousDownloadTask {
   downloadOrder?: DownloadOrder;
   frozenVideoListPath?: string;
   planningError?: OrderingPlanningFailure;
+  pauseReason?: TaskPauseReason;
   orderingWarnings?: OrderingMetadataWarning[];
   runtimeState?: ContinuousTaskRuntimeState;
 }

@@ -1258,6 +1258,13 @@ export const ko = {
   downloadHistoryRetentionDescription:
     "이 기간보다 오래된 완료된 다운로드 기록(성공, 실패, 건너뜀)을 자동으로 삭제합니다. 삭제된 동영상과 예약된 재시도 기록은 항상 유지되며, 구독의 자동 삭제 기간에 필요한 기록은 제거되지 않습니다.",
   downloadHistoryRetentionKeepForever: "영구 보존",
+  backfillIntervalMin: "동영상 간 최소 대기 시간",
+  backfillIntervalMax: "동영상 간 최대 대기 시간",
+  backfillIntervalDescription:
+    "연속 다운로드 작업은 성공 여부와 관계없이 동영상을 하나 처리할 때마다 이 범위 안에서 무작위 시간 동안 대기합니다. 두 값을 같게 하면 고정 간격이 되고, 0이면 기본값인 1초입니다. 이미 라이브러리에 있는 동영상은 대기하지 않으며 수동 다운로드에는 영향을 주지 않습니다. 작업마다 따로 대기합니다.",
+  backfillPauseAfterFailures: "연속 실패 후 작업 일시 중지",
+  backfillPauseAfterFailuresDescription:
+    "연속 다운로드 작업에서 동영상이 이 횟수만큼 연달아 실패하면 일시 중지합니다. 사이트가 요청을 제한하면(HTTP 429 또는 봇 확인) 즉시 일시 중지합니다. 비공개 동영상과 회원 전용 동영상은 세지 않습니다. 끄면 둘 다 비활성화됩니다.",
   retentionDaysDisabled: "꺼짐",
   editRetention: "자동 삭제 편집",
   retentionDaysHelpTitle: "자동 삭제 정보",
@@ -1302,6 +1309,12 @@ export const ko = {
   subscriptionResumed: "구독이 재개되었습니다",
   taskPaused: "작업이 일시 중지되었습니다",
   taskResumed: "작업이 재개되었습니다",
+  taskPausedRateLimited:
+    "자동으로 일시 중지됨: 사이트가 요청을 제한하고 있습니다. 잠시 기다린 후 재개하세요. YouTube의 제한은 1시간 동안 지속될 수 있습니다.",
+  taskPausedConsecutiveFailures:
+    "{count}회 연속 실패하여 자동으로 일시 중지되었습니다. 원인은 다운로드 기록에서 확인할 수 있습니다.",
+  taskPausedListingFailed: "자동으로 일시 중지됨: 동영상 목록의 다음 부분이 비어 있습니다.",
+  taskPausedStalled: "시작할 때 일시 중지됨: 일주일 넘게 진행되지 않았습니다. 계속하려면 작업을 재개하세요.",
   viaSubscription: "구독을 통해",
   viaContinuousDownload: "연속 다운로드를 통해",
 

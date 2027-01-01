@@ -725,9 +725,17 @@ export class VideoUrlFetcher {
       .map((entry, index) => ({ entry, index }))
       .filter(({ entry }) => metadataRequired(downloadOrder, entry));
 
+    // Someone who spaces out backfill downloads wants few requests at once, and
+    // this makes one per entry.
+    const { getBackfillPacing } = await import("./pacing");
+    const concurrency =
+      getBackfillPacing().maxIntervalMs > 0
+        ? 1
+        : YOUTUBE_HYDRATE_METADATA_CONCURRENCY;
+
     await runWithBoundedConcurrency(
       targets,
-      YOUTUBE_HYDRATE_METADATA_CONCURRENCY,
+      concurrency,
       async ({ entry, index }) => {
         try {
           const info = await executeYtDlpJson(entry.url, {

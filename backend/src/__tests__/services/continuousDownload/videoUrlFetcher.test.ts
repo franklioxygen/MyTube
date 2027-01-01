@@ -13,6 +13,7 @@ import * as twitchService from '../../../services/twitchService';
 import * as ytdlpHelpers from '../../../services/downloaders/ytdlp/ytdlpHelpers';
 import * as helpers from '../../../utils/helpers';
 import * as ytDlpUtils from '../../../utils/ytDlpUtils';
+import { getBackfillPacing } from '../../../services/continuousDownload/pacing';
 
 // Mock dependencies
 vi.mock('../../../utils/ytDlpUtils');
@@ -37,6 +38,13 @@ vi.mock('../../../services/twitchService', () => ({
 }));
 vi.mock('axios');
 vi.mock('../../../utils/logger');
+vi.mock('../../../services/continuousDownload/pacing', () => ({
+  getBackfillPacing: vi.fn(() => ({
+    minIntervalMs: 0,
+    maxIntervalMs: 0,
+    pauseAfterFailures: 5,
+  })),
+}));
 
 describe('VideoUrlFetcher', () => {
   let fetcher: VideoUrlFetcher;
@@ -817,7 +825,15 @@ describe('VideoUrlFetcher', () => {
       ).resolves.toEqual({ entries: [], listingOrder: 'chronologicalDesc' });
     });
 
-    it('should hydrate YouTube ordering metadata with bounded concurrency', async () => {
+    it.each([
+      { maxIntervalMs: 0, concurrency: 4 },
+      { maxIntervalMs: 60_000, concurrency: 1 },
+    ])('should hydrate YouTube ordering metadata $concurrency at a time with an interval of $maxIntervalMs ms', async ({ maxIntervalMs, concurrency }) => {
+      vi.mocked(getBackfillPacing).mockReturnValueOnce({
+        minIntervalMs: 0,
+        maxIntervalMs,
+        pauseAfterFailures: 5,
+      });
       const flatEntries = Array.from({ length: 9 }, (_, index) => {
         const ordinal = index + 1;
         const id = `yt-${ordinal}`;
@@ -861,7 +877,7 @@ describe('VideoUrlFetcher', () => {
       );
 
       expect(hydratedUrls).toHaveLength(9);
-      expect(maxActiveHydrations).toBeLessThanOrEqual(4);
+      expect(maxActiveHydrations).toBe(concurrency);
       expect(entries).toHaveLength(9);
       expect(entries[0]).toEqual(
         expect.objectContaining({

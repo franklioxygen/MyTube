@@ -1303,6 +1303,14 @@ export const fr = {
   downloadHistoryRetentionDescription:
     "Supprime automatiquement les entrées terminées de l'historique des téléchargements (réussies, échouées, ignorées) plus anciennes que cette durée. Les entrées des vidéos supprimées et des nouvelles tentatives planifiées sont toujours conservées, et aucune entrée encore nécessaire à la fenêtre de suppression automatique d'un abonnement n'est retirée.",
   downloadHistoryRetentionKeepForever: "Conserver pour toujours",
+  backfillIntervalMin: "Attente minimale entre les vidéos",
+  backfillIntervalMax: "Attente maximale entre les vidéos",
+  backfillIntervalDescription:
+    "Les tâches de téléchargement continu attendent une durée aléatoire dans cette plage après chaque vidéo, qu'elle ait été téléchargée ou ait échoué. Deux valeurs identiques donnent une attente fixe, et 0 garde la valeur par défaut d'une seconde. Les vidéos déjà dans la bibliothèque n'entraînent aucune attente et les téléchargements manuels ne sont pas concernés. Chaque tâche attend séparément.",
+  backfillPauseAfterFailures:
+    "Mettre les tâches en pause après des échecs consécutifs",
+  backfillPauseAfterFailuresDescription:
+    "Met en pause une tâche de téléchargement continu lorsque ce nombre de vidéos échouent à la suite, et immédiatement lorsque le site limite les requêtes (HTTP 429 ou vérification anti-robot). Les vidéos privées ou réservées aux membres ne comptent pas. « Désactivé » désactive les deux.",
   retentionDaysDisabled: "Désactivé",
   editRetention: "Modifier la suppression automatique",
   retentionDaysHelpTitle: "À propos de la suppression automatique",
@@ -1348,6 +1356,14 @@ export const fr = {
   subscriptionResumed: "Abonnement repris",
   taskPaused: "Tâche mise en pause",
   taskResumed: "Tâche reprise",
+  taskPausedRateLimited:
+    "Mise en pause automatique : le site limite les requêtes. Patientez avant de reprendre ; sur YouTube, une limite peut durer une heure.",
+  taskPausedConsecutiveFailures:
+    "Mise en pause automatique après {count} échecs consécutifs. L'historique des téléchargements en indique les raisons.",
+  taskPausedListingFailed:
+    "Mise en pause automatique : la suite de la liste de vidéos est vide.",
+  taskPausedStalled:
+    "Mise en pause au démarrage : aucune progression depuis plus d'une semaine. Reprenez la tâche pour continuer.",
   viaSubscription: "via Abonnement",
   viaContinuousDownload: "via Téléchargement continu",
 

@@ -11,7 +11,7 @@ UPDATE_KEY_LIST=1 npx vitest run src/utils/locales/__tests__/localeParity.test.t
 
 This list is intentionally unnumbered. When new keys are inserted, only the local section order changes.
 
-Total keys: 1704
+Total keys: 1713
 
 ## Summary
 
@@ -44,11 +44,11 @@ Total keys: 1704
 | Snackbar Messages | 22 | `videoDownloading` | `subtitleDeleted` |
 | Batch Download | 6 | `batchDownload` | `addBatchTasks` |
 | Subscriptions | 78 | `subscribeToAuthor` | `clear` |
-| Subscription Retention | 11 | `retentionDays` | `retentionDaysUpdateFailed` |
+| Subscription Retention | 16 | `retentionDays` | `retentionDaysUpdateFailed` |
 | Auto Delete (library-wide age-based cleanup) | 15 | `autoDelete` | `videoUnlocked` |
 | Per-subscription yt-dlp config override (issue #345) | 5 | `editYtdlpConfigOverride` | `ytdlpConfigOverrideUpdateFailed` |
 | Per-subscription filename-template override (issue #368) | 10 | `subscriptionFilenameTemplate` | `subscriptionFilenameTemplateUpdateFailed` |
-| Subscription Pause/Resume | 12 | `pause` | `viaContinuousDownload` |
+| Subscription Pause/Resume | 16 | `pause` | `viaContinuousDownload` |
 | Playlist Subscription | 5 | `subscribeToPlaylist` | `playlistSubscription` |
 | Issue #368.2 — subscribe-only / history choice | 6 | `subscribeOnlyNewPlaylistVideos` | `playlistBaselineFailed` |
 | Instruction Page | 39 | `instructionSection1Title` | `instructionSection3Item3Text` |
@@ -1223,6 +1223,11 @@ Total keys: 1704
 | `downloadHistoryRetention` |
 | `downloadHistoryRetentionDescription` |
 | `downloadHistoryRetentionKeepForever` |
+| `backfillIntervalMin` |
+| `backfillIntervalMax` |
+| `backfillIntervalDescription` |
+| `backfillPauseAfterFailures` |
+| `backfillPauseAfterFailuresDescription` |
 | `retentionDaysDisabled` |
 | `editRetention` |
 | `retentionDaysHelpTitle` |
@@ -1289,6 +1294,10 @@ Total keys: 1704
 | `subscriptionResumed` |
 | `taskPaused` |
 | `taskResumed` |
+| `taskPausedRateLimited` |
+| `taskPausedConsecutiveFailures` |
+| `taskPausedListingFailed` |
+| `taskPausedStalled` |
 | `viaSubscription` |
 | `viaContinuousDownload` |
 

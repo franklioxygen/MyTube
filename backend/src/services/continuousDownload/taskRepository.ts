@@ -8,7 +8,9 @@ import {
   ContinuousTaskRuntimeState,
   type DownloadOrder,
   parseDownloadOrder,
+  type TaskPauseReason,
 } from "./types";
+import { parseTaskPauseReason, serializeTaskPauseReason } from "./pauseReason";
 import { parseOrderingPlanningFailure } from "./planningErrors";
 
 type TaskStatus = "active" | "paused" | "completed" | "cancelled";
@@ -71,6 +73,9 @@ const mapTaskRowToEntity = (
     frozenVideoListPath: toOptional(task.frozenVideoListPath),
   };
   mapped.planningError = parseOrderingPlanningFailure(mapped.error) ?? undefined;
+  if (mapped.status === "paused") {
+    mapped.pauseReason = parseTaskPauseReason(mapped.error) ?? undefined;
+  }
   mapped.runtimeState = deriveRuntimeState(mapped);
   return mapped;
 };
@@ -189,6 +194,27 @@ export class TaskRepository {
   }
 
   /**
+   * Pause a task on MyTube's own initiative and record why. Only an active task
+   * changes, so a pause or cancel the user made in the meantime stands.
+   */
+  async pauseActiveTask(id: string, reason: TaskPauseReason): Promise<void> {
+    logger.info(`Pausing continuous download task ${id}: ${reason.code}`);
+    await db
+      .update(continuousDownloadTasks)
+      .set({
+        status: "paused",
+        error: serializeTaskPauseReason(reason),
+        updatedAt: Date.now(),
+      })
+      .where(
+        and(
+          eq(continuousDownloadTasks.id, id),
+          eq(continuousDownloadTasks.status, "active")
+        )
+      );
+  }
+
+  /**
    * Resume a task
    */
   async resumeTask(id: string): Promise<void> {
@@ -196,6 +222,7 @@ export class TaskRepository {
       .update(continuousDownloadTasks)
       .set({
         status: "active",
+        error: null,
         updatedAt: Date.now(),
       })
       .where(eq(continuousDownloadTasks.id, id));

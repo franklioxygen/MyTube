@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { startBackgroundJobs } from "../../server/startupJobs";
 import { subscriptionService } from "../../services/subscriptionService";
+import { continuousDownloadService } from "../../services/continuousDownloadService";
 import * as metadataService from "../../services/metadataService";
 import { startCloudflaredIfEnabled } from "../../server/cloudRoutes";
 import { startTelegramDownloadPolling } from "../../services/telegramDownloadService";
@@ -17,6 +18,12 @@ vi.mock("../../services/subscriptionService", () => ({
 vi.mock("../../services/metadataService", () => ({
   backfillDurations: vi.fn(),
   backfillVideoDimensions: vi.fn(),
+}));
+
+vi.mock("../../services/continuousDownloadService", () => ({
+  continuousDownloadService: {
+    resumeInterruptedTasks: vi.fn(async () => {}),
+  },
 }));
 
 vi.mock("../../server/cloudRoutes", () => ({
@@ -73,6 +80,22 @@ describe("startBackgroundJobs", () => {
     // Probed at boot so the first player request does not wait for ffmpeg.
     expect(isTranscoderAvailable).toHaveBeenCalledTimes(1);
     expect(loggerErrorMock).not.toHaveBeenCalled();
+  });
+
+  it("continues interrupted backfill tasks a minute after startup", async () => {
+    const setTimeoutSpy = vi.spyOn(globalThis, "setTimeout");
+    const resumeMock = vi.mocked(continuousDownloadService.resumeInterruptedTasks);
+
+    startBackgroundJobs(3000);
+    await flushBackgroundWork();
+    expect(resumeMock).not.toHaveBeenCalled();
+
+    // Other jobs are scheduled for the same delay, so run all of that length.
+    for (const [callback, delay] of setTimeoutSpy.mock.calls) {
+      if (delay === 60_000) (callback as () => void)();
+    }
+    expect(resumeMock).toHaveBeenCalledTimes(1);
+    setTimeoutSpy.mockRestore();
   });
 
   it("logs subscription startup failure and keeps other jobs running", async () => {
