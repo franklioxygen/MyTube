@@ -51,7 +51,7 @@
     "sax": "^1.6.1",
     "socks-proxy-agent": "^8.0.5",
     "uuid": "^14.0.0",
-    "ws": "^8.21.0",
+    "ws": "^8.23.4",
     "yauzl": "^3.2.1"
   },
   "devDependencies": {
