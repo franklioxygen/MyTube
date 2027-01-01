@@ -114,6 +114,28 @@ describe("Telegram through the proxy", () => {
     expect(tunnels).toHaveLength(1);
   });
 
+  it("leaves no second decision about NO_PROXY to axios", async () => {
+    // proxy-from-env does not match the trailing dot, axios does.
+    vi.stubEnv("HTTPS_PROXY", proxyUrl);
+    vi.stubEnv("NO_PROXY", "api.telegram.org.");
+    useSettings({ telegramUseProxy: true, ytDlpConfig: "" });
+
+    await TelegramService.sendTestMessage(TOKEN, "123456");
+
+    expect(tunnels).toHaveLength(1);
+  });
+
+  it("fails when NO_PROXY excludes Telegram", async () => {
+    vi.stubEnv("HTTPS_PROXY", proxyUrl);
+    vi.stubEnv("NO_PROXY", "api.telegram.org");
+    useSettings({ telegramUseProxy: true, ytDlpConfig: "" });
+
+    const result = await TelegramService.sendTestMessage(TOKEN, "123456");
+
+    expect(result.error).toContain("No proxy is configured");
+    expect(tunnels).toEqual([]);
+  });
+
   it.each([
     ["is not set", "", "No proxy is configured"],
     ["is set to connect directly", '--proxy ""', "No proxy is configured"],

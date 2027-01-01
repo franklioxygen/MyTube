@@ -33,10 +33,12 @@ function getProxyConfig(url: string): Record<string, unknown> {
   const configText = isAdminTrustLevelAtLeast("container")
     ? storageService.getSettings().ytDlpConfig
     : undefined;
-  const proxy = configText ? parseYtDlpConfig(configText).proxy : undefined;
-  if (proxy === undefined && getProxyForUrl(url)) {
-    return {}; // axios reads the environment itself
-  }
+  const configured = configText
+    ? parseYtDlpConfig(configText).proxy
+    : undefined;
+  // Read the environment here. Axios would do it too, but it has bypass rules of
+  // its own and could still decide to connect directly.
+  const proxy = configured ?? getProxyForUrl(url);
   if (!proxy) {
     throw new Error(
       "No proxy is configured. Set one in the yt-dlp configuration, or turn off the proxy for the bot."
