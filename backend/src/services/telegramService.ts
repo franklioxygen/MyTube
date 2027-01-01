@@ -1,5 +1,6 @@
 import { logger } from "../utils/logger";
 import * as storageService from "./storageService";
+import { getTelegramFetch } from "./telegramFetch";
 import { Settings } from "../types/settings";
 import { buildAllowlistedHttpUrl } from "../utils/security";
 
@@ -76,7 +77,12 @@ async function parseTelegramErrorBody(
   }
 }
 
-async function sendMessage(botToken: string, chatId: string, text: string): Promise<void> {
+async function sendMessage(
+  botToken: string,
+  chatId: string,
+  text: string,
+  useProxy: boolean | undefined
+): Promise<void> {
   try {
     if (!TELEGRAM_BOT_TOKEN_RE.test(botToken)) {
       throw new Error("Invalid Telegram bot token format");
@@ -88,7 +94,7 @@ async function sendMessage(botToken: string, chatId: string, text: string): Prom
       `https://api.telegram.org/bot${botToken}/sendMessage`,
       TELEGRAM_ALLOWED_HOSTS
     );
-    const response = await fetch(url, { // nosemgrep
+    const response = await getTelegramFetch(useProxy)(url, { // nosemgrep
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -135,7 +141,7 @@ export class TelegramService {
         text += `\n<b>${s.error}:</b> ${escapeHtml(context.error)}`;
       }
 
-      await sendMessage(settings.telegramBotToken, settings.telegramChatId, text);
+      await sendMessage(settings.telegramBotToken, settings.telegramChatId, text, settings.telegramUseProxy);
     } catch (error: unknown) {
       logger.error(`[TelegramService] Failed to send notification: ${error instanceof Error ? error.message : String(error)}`);
     }
@@ -148,7 +154,7 @@ export class TelegramService {
       if (!settings.telegramEnabled || !settings.telegramBotToken || !settings.telegramChatId) {
         return false;
       }
-      await sendMessage(settings.telegramBotToken, settings.telegramChatId, escapeHtml(text));
+      await sendMessage(settings.telegramBotToken, settings.telegramChatId, escapeHtml(text), settings.telegramUseProxy);
       return true;
     } catch (error: unknown) {
       logger.error(
@@ -165,7 +171,7 @@ export class TelegramService {
         return false;
       }
 
-      await sendMessage(settings.telegramBotToken, settings.telegramChatId, escapeHtml(text));
+      await sendMessage(settings.telegramBotToken, settings.telegramChatId, escapeHtml(text), settings.telegramUseProxy);
       return true;
     } catch (error: unknown) {
       logger.error(
@@ -175,11 +181,21 @@ export class TelegramService {
     }
   }
 
-  static async sendTestMessage(botToken: string, chatId: string): Promise<{ ok: boolean; error?: string }> {
+  /** `useProxy` is the switch as shown in the form, which may not be saved yet. */
+  static async sendTestMessage(
+    botToken: string,
+    chatId: string,
+    useProxy?: boolean
+  ): Promise<{ ok: boolean; error?: string }> {
     try {
       const settings = storageService.getSettings() as Settings;
       const s = getTelegramStrings(settings.language);
-      await sendMessage(botToken, chatId, `\u2705 ${s.testSuccess}`);
+      await sendMessage(
+        botToken,
+        chatId,
+        `\u2705 ${s.testSuccess}`,
+        useProxy ?? settings.telegramUseProxy
+      );
       return { ok: true };
     } catch (error: unknown) {
       return { ok: false, error: error instanceof Error ? error.message : String(error) };

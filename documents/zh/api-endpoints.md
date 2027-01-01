@@ -332,7 +332,8 @@
 - `POST /api/settings/tags/rename` - 重命名标签
   - 请求体: `{ oldTag: string, newTag: string }`
 - `POST /api/settings/telegram/test` - 发送 Telegram 测试通知
-  - 请求体: `{ botToken: string, chatId: string }`
+  - 请求体: `{ botToken: string, chatId: string, useProxy?: boolean }`
+  - `useProxy` 指定测试消息是否通过已配置的代理发送；省略时使用已保存的 `telegramUseProxy` 设置
 - `GET /api/settings/ytdlp/version` - 返回后端实际使用的 yt-dlp 版本以及 PyPI 上的最新版本
   - 默认只探测本地可执行文件，不会连接 PyPI
   - 查询参数: `checkLatest=true` 时才会显式查询 PyPI 最新版本

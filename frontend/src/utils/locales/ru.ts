@@ -394,6 +394,9 @@ export const ru = {
   telegramDownloadEnabled: "Разрешить загрузку ссылок из Telegram",
   telegramNotifyOnSuccess: "Уведомлять при успехе",
   telegramNotifyOnFail: "Уведомлять при ошибке",
+  telegramUseProxy: "Использовать прокси для бота",
+  telegramUseProxyDescription:
+    "Подключается к Telegram через прокси из конфигурации yt-dlp, даже если он применяется только к YouTube.",
   twitchSubscriptions: "Подписки Twitch",
   twitchSettingsDescription:
     "MyTube проверяет каналы Twitch, на которые вы подписаны, на наличие новых VOD и скачивает их после публикации в Twitch.",

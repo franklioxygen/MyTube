@@ -385,6 +385,9 @@ export const ar = {
   telegramDownloadEnabled: "السماح بتنزيل الروابط من تيليجرام",
   telegramNotifyOnSuccess: "إشعار عند النجاح",
   telegramNotifyOnFail: "إشعار عند الفشل",
+  telegramUseProxy: "استخدام الوكيل للبوت",
+  telegramUseProxyDescription:
+    "يتصل بتيليجرام عبر الوكيل المحدد في إعدادات yt-dlp، حتى إذا كان مطبقًا على يوتيوب فقط.",
   twitchSubscriptions: "اشتراكات Twitch",
   twitchSettingsDescription:
     "يتحقق MyTube من قنوات Twitch التي تشترك فيها بحثًا عن ملفات VOD جديدة ويُنزّلها بمجرد نشرها على Twitch.",

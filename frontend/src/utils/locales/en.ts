@@ -374,6 +374,9 @@ export const en = {
   telegramDownloadEnabled: "Allow Telegram link downloads",
   telegramNotifyOnSuccess: "Notify on Success",
   telegramNotifyOnFail: "Notify on Failure",
+  telegramUseProxy: "Use proxy for the bot",
+  telegramUseProxyDescription:
+    "Connects to Telegram through the proxy set in the yt-dlp configuration, even if that proxy is only applied to YouTube.",
   twitchSubscriptions: "Twitch Subscriptions",
   twitchSettingsDescription:
     "MyTube checks the Twitch channels you subscribe to for new VODs and downloads them once Twitch publishes them.",

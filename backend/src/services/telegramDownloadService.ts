@@ -4,6 +4,7 @@ import { Settings } from "../types/settings";
 import { buildAllowlistedHttpUrl } from "../utils/security";
 import { logger } from "../utils/logger";
 import * as storageService from "./storageService";
+import { getTelegramFetch } from "./telegramFetch";
 import { getTelegramStrings, TelegramService } from "./telegramService";
 
 const TELEGRAM_ALLOWED_HOSTS = ["api.telegram.org"];
@@ -287,7 +288,7 @@ export async function handleTelegramUpdate(
 }
 
 export async function pollTelegramUpdates(
-  fetchImpl: typeof fetch = fetch
+  fetchImpl?: typeof fetch
 ): Promise<void> {
   const settings = getPollingSettings();
   if (!isPollingEnabled(settings)) {
@@ -308,7 +309,9 @@ export async function pollTelegramUpdates(
     settings.telegramBotToken as string,
     isInitialSync ? null : currentLastUpdateId + 1
   );
-  const response = await fetchImpl(url); // nosemgrep
+  const telegramFetch =
+    fetchImpl ?? getTelegramFetch(settings.telegramUseProxy);
+  const response = await telegramFetch(url); // nosemgrep
   const body = (await response.json()) as TelegramGetUpdatesResponse;
 
   if (!response.ok || body.ok !== true || !Array.isArray(body.result)) {

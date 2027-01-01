@@ -387,6 +387,9 @@ export const ko = {
   telegramDownloadEnabled: "Telegram 링크 다운로드 허용",
   telegramNotifyOnSuccess: "성공 시 알림",
   telegramNotifyOnFail: "실패 시 알림",
+  telegramUseProxy: "봇에 프록시 사용",
+  telegramUseProxyDescription:
+    "yt-dlp 설정의 프록시를 통해 Telegram에 연결합니다. 프록시를 YouTube에만 적용하도록 설정한 경우에도 사용합니다.",
   twitchSubscriptions: "Twitch 구독",
   twitchSettingsDescription:
     "MyTube는 구독한 Twitch 채널에 새 VOD가 있는지 확인하고, Twitch에 게시되면 다운로드합니다.",
