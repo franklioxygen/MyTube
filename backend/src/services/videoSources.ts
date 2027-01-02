@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import fs from "fs-extra";
 import path from "path";
 import { eq } from "drizzle-orm";
 import { SOURCES_DIR } from "../config/paths";
@@ -9,7 +8,7 @@ import { logger } from "../utils/logger";
 import {
   ensureDirSafeSync,
   lstatSafeSync,
-  pathExistsSafeSync,
+  removeSafeSync,
   renameSafeSync,
   resolveSafeChildPath,
 } from "../utils/security";
@@ -76,10 +75,6 @@ export function listPlayableSources(videoId: string): VideoSourceRow[] {
   return getVideoSources(videoId).filter(isSourceFileIntact);
 }
 
-function removeIfPresent(target: string): void {
-  if (pathExistsSafeSync(target, SOURCES_DIR)) fs.removeSync(target);
-}
-
 async function probeUpload(filePath: string): Promise<MediaProbe> {
   try {
     return await probeMedia(filePath);
@@ -137,7 +132,7 @@ export async function addVideoSource(
     db.insert(videoSources).values(row).onConflictDoUpdate({ target: videoSources.id, set: row }).run();
     return row;
   } finally {
-    removeIfPresent(incomingPath);
+    removeSafeSync(incomingPath, SOURCES_DIR);
   }
 }
 
@@ -146,7 +141,7 @@ export function removeVideoSource(videoId: string, sourceId: string): boolean {
   const row = getVideoSources(videoId).find((source) => source.id === sourceId);
   if (!row) return false;
   // File first: one that cannot be deleted keeps its row, so it can be retried.
-  removeIfPresent(sourceFilePath(row));
+  removeSafeSync(sourceFilePath(row), SOURCES_DIR);
   db.delete(videoSources).where(eq(videoSources.id, row.id)).run();
   return true;
 }
@@ -157,7 +152,7 @@ export function removeVideoSource(videoId: string, sourceId: string): boolean {
  */
 export function removeDeletedVideoSources(videoId: string): void {
   try {
-    removeIfPresent(sourceDirectory(videoId));
+    removeSafeSync(sourceDirectory(videoId), SOURCES_DIR);
   } catch (error) {
     logger.warn(
       `Could not remove the added sources of deleted video ${videoId}`,
@@ -168,5 +163,5 @@ export function removeDeletedVideoSources(videoId: string): void {
 
 /** Drops uploads cut off by the last shutdown. They were never added to a video. */
 export function clearIncomingSources(): void {
-  removeIfPresent(incomingSourcesDirectory());
+  removeSafeSync(incomingSourcesDirectory(), SOURCES_DIR);
 }
