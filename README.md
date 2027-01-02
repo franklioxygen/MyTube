@@ -79,21 +79,25 @@ Built using the [franklioxygen/agent-workflows](https://github.com/franklioxygen
 
 For installation and usage instructions, please refer to [Browser Extension](documents/en/chrome-extension.md).
 
-## MikMok
+## Related Projects
+
+Companion apps and tools for MyTube. Issues and progress across the repositories are tracked in the [MyTube Ecosystem](https://github.com/users/franklioxygen/projects/1) project.
+
+### MikMok
 
 [MikMok](https://github.com/franklioxygen/MikMok) is a short-form video web client for MyTube. It connects to MyTube through the API and offers a feed-style viewing experience tailored for short videos.
 
-## iOS App
+### iOS App
 
 **MTB: Home Video Library** is the native iPhone and iPad app for MyTube. It signs in to your own MyTube server for browsing and playback on the go.
 
 <a href="https://apps.apple.com/app/mtb-home-video-library/id6844858630"><img height="48" alt="Download on the App Store" src="documents/assets/app-store-badge-en-us.svg" /></a>
 
-## Android Client
+### Android Client
 
 [mytube-android](https://github.com/franklioxygen/mytube-android) is a native Android client for MyTube. It connects to your MyTube server through the API for browsing and playback on mobile devices.
 
-## MCP Server
+### MCP Server
 
 [mytube-mcp](https://github.com/franklioxygen/mytube-mcp) is a Model Context Protocol (MCP) server for MyTube. It exposes your MyTube instance to AI assistants and agents through the API, so they can search, manage, and play your video library on your behalf.
 

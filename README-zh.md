@@ -78,21 +78,25 @@
 
 有关安装和使用说明，请参阅 [浏览器扩展](documents/zh/chrome-extension.md)。
 
-## MikMok
+## 相关项目
+
+MyTube 的配套应用和工具。各仓库的 issue 与进度统一在 [MyTube Ecosystem](https://github.com/users/franklioxygen/projects/1) 项目中跟踪。
+
+### MikMok
 
 [MikMok](https://github.com/franklioxygen/MikMok) 是 MyTube 的短视频 Web 客户端，可通过 API 连接 MyTube，提供更适合短视频浏览的流式观看体验。
 
-## iOS 应用
+### iOS 应用
 
 **MTB: Home Video Library** 是 MyTube 的原生 iPhone 和 iPad 应用，登录您自己的 MyTube 服务器后，即可随时随地浏览和播放视频。
 
 <a href="https://apps.apple.com/app/mtb-home-video-library/id6844858630"><img height="48" alt="在 App Store 下载" src="documents/assets/app-store-badge-zh-cn.svg" /></a>
 
-## Android 客户端
+### Android 客户端
 
 [mytube-android](https://github.com/franklioxygen/mytube-android) 是 MyTube 的原生 Android 客户端，通过 API 连接到您的 MyTube 服务器，可在移动设备上浏览和播放视频。
 
-## MCP 服务器
+### MCP 服务器
 
 [mytube-mcp](https://github.com/franklioxygen/mytube-mcp) 是 MyTube 的 Model Context Protocol (MCP) 服务器，通过 API 将您的 MyTube 实例暴露给 AI 助手和智能体，使其能够代您搜索、管理和播放您的视频库。
 
