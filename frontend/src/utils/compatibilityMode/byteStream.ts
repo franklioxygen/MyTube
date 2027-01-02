@@ -29,6 +29,8 @@ const RETRY_GIVE_UP_MS = 5 * 60_000;
 /** An answer that asking again will not change, such as a deleted file. */
 class MediaRequestError extends Error {}
 
+const INTERRUPTED = "Media read was interrupted";
+
 const isTransientStatus = (status: number): boolean =>
   status >= 500 || status === 408 || status === 425 || status === 429;
 
@@ -82,6 +84,7 @@ export class ByteStream {
   private reach = 0;
   /** The epoch the read-ahead is running for, or null while it is idle. */
   private fillingEpoch: number | null = null;
+  private interrupted = false;
   private rejectWait: ((error: Error) => void) | null = null;
 
   constructor(url: string, options: ByteStreamOptions = {}) {
@@ -148,10 +151,11 @@ export class ByteStream {
     void this.readAhead();
     this.askedAt = Date.now();
     while (this.available < count) {
-      const interrupted = new Promise<never>((_, reject) => {
+      if (this.interrupted) throw new Error(INTERRUPTED);
+      const interruption = new Promise<never>((_, reject) => {
         this.rejectWait = reject;
       });
-      if (!(await Promise.race([this.pull(), interrupted]))) {
+      if (!(await Promise.race([this.pull(), interruption]))) {
         return false;
       }
     }
@@ -159,11 +163,17 @@ export class ByteStream {
   }
 
   /**
-   * Fail a read that is waiting for the network, which can take minutes, so the
-   * caller can seek. The connection stays for the seek to reuse or replace.
+   * Fail every read that has to wait for the network, which can take minutes,
+   * until `resume`. That includes a read still working through downloaded bytes
+   * now. The connection stays for the seek that follows to reuse or replace.
    */
   interrupt(): void {
-    this.rejectWait?.(new Error("Media read was interrupted"));
+    this.interrupted = true;
+    this.rejectWait?.(new Error(INTERRUPTED));
+  }
+
+  resume(): void {
+    this.interrupted = false;
   }
 
   /**
@@ -390,7 +400,7 @@ export class ByteStream {
 
     // Kept as first reported: the read-ahead swallows this error, and adopting
     // the new size would let the demuxer's next read accept the other file.
-    const size = this.statedSize(response, offset);
+    const size = this.statedSize(response);
     if (size !== null && this.totalSize !== null && size !== this.totalSize) {
       throw new MediaRequestError("The media file changed during playback");
     }
@@ -403,7 +413,7 @@ export class ByteStream {
   }
 
   /** The size of the whole file according to this response, if it says. */
-  private statedSize(response: Response, offset: number): number | null {
+  private statedSize(response: Response): number | null {
     const contentRange = response.headers.get("Content-Range");
     if (contentRange) {
       const total = Number.parseInt(contentRange.split("/")[1] ?? "", 10);
@@ -411,7 +421,8 @@ export class ByteStream {
         return total;
       }
     }
-    if (offset === 0) {
+    // A partial response states the length of its part here, not of the file.
+    if (response.status !== 206) {
       const length = Number.parseInt(
         response.headers.get("Content-Length") ?? "",
         10

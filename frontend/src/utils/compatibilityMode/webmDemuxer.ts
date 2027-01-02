@@ -791,6 +791,7 @@ export async function createWebmDemuxer(
     canSeek: index.cuesOffset !== null || (index.cuePoints?.length ?? 0) > 0,
 
     async seek(timeUs: number): Promise<number> {
+      stream.resume();
       const points = await ensureCues();
       if (!points || points.length === 0) {
         return 0;

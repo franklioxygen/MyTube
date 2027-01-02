@@ -176,6 +176,34 @@ describe("MP4 demuxing", () => {
     await demuxer.close();
   });
 
+  it("reads again after a seek that interrupted a waiting read", async () => {
+    const { bytes } = buildSyntheticMp4({ sampleSizes: [4, 5, 6] });
+    const fake = createFakeMediaFetch(bytes);
+    const fetchImpl = (async (...args: Parameters<typeof fetch>) => {
+      const response = await fake.fetchImpl(...args);
+      // Everything but the last sample arrives, then the connection hangs.
+      const body = new ReadableStream<Uint8Array>({
+        start: (controller) =>
+          controller.enqueue(bytes.slice(0, bytes.length - 6)),
+      });
+      return { ok: true, status: 200, headers: response.headers, body };
+    }) as typeof fetch;
+    const demuxer = await createDemuxer("https://example.test/media", {
+      fetchImpl,
+    });
+    await demuxer.next();
+    await demuxer.next();
+
+    const waiting = demuxer.next();
+    demuxer.interrupt();
+    await expect(waiting).rejects.toThrow(/interrupted/);
+
+    await demuxer.seek(0);
+    expect((await demuxer.next())?.data[0]).toBe(1);
+    expect((await demuxer.next())?.data[0]).toBe(2);
+    await demuxer.close();
+  });
+
   it("knows how much of the timeline is downloaded", async () => {
     const { demuxer } = await openTwoTracks(2 * 1024 * 1024);
 

@@ -284,6 +284,36 @@ describe("ByteStream on an unreliable network", () => {
     );
   });
 
+  it("refuses a changed file from a server that ignores Range", async () => {
+    const before = createFakeMediaFetch(bytes, { dropAfter: 16 });
+    const after = createFakeMediaFetch(new Uint8Array(100), { ignoreRange: true });
+    let calls = 0;
+    const fetchImpl = ((...args: Parameters<typeof fetch>) => {
+      calls += 1;
+      return (calls === 1 ? before : after).fetchImpl(...args);
+    }) as typeof fetch;
+    const stream = new ByteStream(URL, { fetchImpl });
+
+    await expect(settleWithin(stream.require(64), 60_000)).rejects.toThrow(
+      /changed during playback/
+    );
+  });
+
+  it("stays interrupted for a read that only starts waiting later", async () => {
+    const { stream } = openOutage();
+    await stream.ensure(16);
+
+    stream.interrupt();
+    // Downloaded bytes are still served; the wait after them is refused.
+    expect(Array.from(await stream.require(4))).toEqual([0, 1, 2, 3]);
+    await expect(
+      settleWithin(stream.require(32), 1_000)
+    ).rejects.toThrow(/interrupted/);
+
+    stream.resume();
+    expect(Array.from(await stream.require(4))).toEqual([4, 5, 6, 7]);
+  });
+
   it("lets a waiting read be interrupted, keeping what was downloaded", async () => {
     const { stream, restore } = openOutage();
     const waiting = stream.require(64);
@@ -293,6 +323,7 @@ describe("ByteStream on an unreliable network", () => {
     stream.interrupt();
     await expect(waiting).rejects.toThrow(/interrupted/);
 
+    stream.resume();
     await stream.seek(4);
     expect(Array.from(await stream.require(8))).toEqual(
       Array.from(bytes.subarray(4, 12))

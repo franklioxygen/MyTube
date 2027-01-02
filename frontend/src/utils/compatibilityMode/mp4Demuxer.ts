@@ -760,6 +760,8 @@ export async function createMp4Demuxer(
     canSeek: syncSamples.length > 0,
 
     async seek(timeUs: number): Promise<number> {
+      videoStream.resume();
+      audioStream.resume();
       if (syncSamples.length === 0) {
         return 0;
       }
