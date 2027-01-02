@@ -821,6 +821,7 @@ const SettingsPage: React.FC = () => {
                 telegramDownloadEnabled={settings.telegramDownloadEnabled}
                 telegramNotifyOnSuccess={settings.telegramNotifyOnSuccess}
                 telegramNotifyOnFail={settings.telegramNotifyOnFail}
+                telegramUseProxy={settings.telegramUseProxy}
                 onChange={handleChange}
             />
             <TmdbApiKeySettings

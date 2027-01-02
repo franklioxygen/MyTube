@@ -147,6 +147,29 @@ describe('AdvancedSettings', () => {
             });
         });
 
+        it('should toggle the proxy and send it with the test, saved or not', async () => {
+            const user = userEvent.setup();
+            const onChange = vi.fn();
+            mockPost.mockResolvedValue({ data: { success: true } });
+            const props = { onChange, telegramEnabled: true, telegramBotToken: 'token', telegramChatId: '123' };
+            const { rerender } = render(<AdvancedSettings {...props} />);
+
+            const toggle = screen.getByRole('switch', { name: 'telegramUseProxy' });
+            expect(toggle).not.toBeChecked();
+            await user.click(toggle);
+            expect(onChange).toHaveBeenCalledWith('telegramUseProxy', true);
+
+            rerender(<AdvancedSettings {...props} telegramUseProxy={true} />);
+            await user.click(screen.getByRole('button', { name: 'telegramTestButton' }));
+            await waitFor(() => {
+                expect(mockPost).toHaveBeenLastCalledWith('/settings/telegram/test', {
+                    botToken: 'token',
+                    chatId: '123',
+                    useProxy: true,
+                });
+            });
+        });
+
         it('should show error alert on failed test', async () => {
             const user = userEvent.setup();
             mockPost.mockRejectedValue({

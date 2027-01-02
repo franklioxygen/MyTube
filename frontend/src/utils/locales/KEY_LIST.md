@@ -11,7 +11,7 @@ UPDATE_KEY_LIST=1 npx vitest run src/utils/locales/__tests__/localeParity.test.t
 
 This list is intentionally unnumbered. When new keys are inserted, only the local section order changes.
 
-Total keys: 1730
+Total keys: 1732
 
 ## Summary
 
@@ -22,7 +22,7 @@ Total keys: 1730
 | Header | 11 | `myTube` | `instruction` |
 | Home | 30 | `pasteUrl` | `views` |
 | Settings | 5 | `general` | `downloadSettings` |
-| Settings Categories | 230 | `interfaceDisplay` | `pauseOnFocusLoss` |
+| Settings Categories | 232 | `interfaceDisplay` | `pauseOnFocusLoss` |
 | SponsorBlock (issue #555) | 87 | `sponsorBlockTitle` | `promoteAllAutoTags` |
 | Database | 39 | `database` | `cleanupTempFilesConfirmMessage` |
 | Task Hooks | 101 | `taskHooks` | `cleanupTempFilesFailed` |
@@ -408,6 +408,8 @@ Total keys: 1730
 | `telegramDownloadEnabled` |
 | `telegramNotifyOnSuccess` |
 | `telegramNotifyOnFail` |
+| `telegramUseProxy` |
+| `telegramUseProxyDescription` |
 | `twitchSubscriptions` |
 | `twitchSettingsDescription` |
 | `twitchClientId` |

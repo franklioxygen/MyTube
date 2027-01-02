@@ -203,6 +203,7 @@ export const WHITELISTED_SETTINGS = [
   "telegramDownloadEnabled",
   "telegramNotifyOnSuccess",
   "telegramNotifyOnFail",
+  "telegramUseProxy",
   "twitchClientId",
   "twitchClientSecret",
   "downloadFilenameMode",
