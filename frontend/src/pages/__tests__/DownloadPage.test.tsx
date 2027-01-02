@@ -367,8 +367,32 @@ describe('DownloadPage', () => {
             fireEvent.click(confirmBtn);
 
             await waitFor(() => {
-                expect(mockHandleVideoSubmit).toHaveBeenCalledWith('https://youtube.com/1');
-                expect(mockHandleVideoSubmit).toHaveBeenCalledWith('https://youtube.com/2');
+                expect(mockHandleVideoSubmit).toHaveBeenCalledWith('https://youtube.com/1', true);
+                expect(mockHandleVideoSubmit).toHaveBeenCalledWith('https://youtube.com/2', true);
+                expect(mockShowSnackbar).toHaveBeenCalledWith('batchTasksAdded');
+            });
+        });
+
+        it('queues each Bilibili collection URL independently in a batch', async () => {
+            renderPage();
+            fireEvent.click(screen.getByText('addBatchTasks'));
+            const dialog = screen.getByRole('dialog');
+            const urls = [
+                'https://www.bilibili.com/video/BV1dU411U7Lr',
+                'https://www.bilibili.com/video/BV1JGZ3YmEER',
+                'https://www.bilibili.com/video/BV1QDsSeEE1z',
+            ];
+
+            fireEvent.change(within(dialog).getByLabelText('urls'), {
+                target: { value: urls.join('\n') },
+            });
+            fireEvent.click(within(dialog).getByText('addToQueue'));
+
+            await waitFor(() => {
+                expect(mockHandleVideoSubmit).toHaveBeenCalledTimes(3);
+                urls.forEach((url, index) => {
+                    expect(mockHandleVideoSubmit).toHaveBeenNthCalledWith(index + 1, url, true);
+                });
                 expect(mockShowSnackbar).toHaveBeenCalledWith('batchTasksAdded');
             });
         });

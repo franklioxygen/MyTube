@@ -60,7 +60,10 @@ const DownloadPage: React.FC = () => {
         let addedCount = 0;
         for (const url of urls) {
             if (url.trim()) {
-                await handleVideoSubmit(url.trim());
+                // Batch entries are explicit video URLs. Skip the interactive
+                // Bilibili collection/series prompt so each URL is queued
+                // individually instead of overwriting the shared modal.
+                await handleVideoSubmit(url.trim(), true);
                 addedCount++;
             }
         }
