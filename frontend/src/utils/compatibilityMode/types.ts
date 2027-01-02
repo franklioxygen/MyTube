@@ -54,6 +54,11 @@ export interface MediaDemuxer {
    * mid-GOP, so the caller gets the keyframe's time, not the time it asked for.
    */
   seek(timeUs: number): Promise<number>;
+  /**
+   * Whether the next `seconds` of media are downloaded, or waiting longer would
+   * not change that. Never false for good: a caller may wait on it.
+   */
+  hasBuffered(seconds: number): boolean;
   /** Next packet in decode order; null once the stream is exhausted. */
   next(): Promise<DemuxedPacket | null>;
   close(): Promise<void>;

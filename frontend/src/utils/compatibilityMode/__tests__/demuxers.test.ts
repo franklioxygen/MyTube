@@ -131,6 +131,60 @@ describe("MP4 demuxing", () => {
     expect(packets.filter((packet) => packet.kind === "audio")).toHaveLength(20);
     await demuxer.close();
   });
+
+  /** Two tracks stored one after the other, `gap` bytes of video apart. */
+  const openTwoTracks = async (gap: number) => {
+    const { bytes } = buildSyntheticMp4({
+      sampleSizes: Array(4).fill(gap / 4),
+      audioSampleSizes: Array(4).fill(3),
+    });
+    const fake = createFakeMediaFetch(bytes, { chunkSize: 256 * 1024 });
+    const demuxer = await createDemuxer("https://example.test/media", {
+      fetchImpl: fake.fetchImpl,
+    });
+    const read = async () => {
+      const firstBytes: number[] = [];
+      for (;;) {
+        const packet = await demuxer.next();
+        if (!packet) return firstBytes;
+        firstBytes.push(packet.data[0]);
+      }
+    };
+    return { fake, demuxer, read };
+  };
+  const inTimelineOrder = [1, 0xa1, 2, 0xa2, 3, 0xa3, 4, 0xa4];
+
+  it("downloads tracks that lie close together once", async () => {
+    // Regression: every MP4 with sound was read over two connections, each of
+    // which fetched the whole file, so playback needed twice its bitrate.
+    const { fake, demuxer, read } = await openTwoTracks(2 * 1024 * 1024);
+
+    expect(await read()).toEqual(inTimelineOrder);
+    expect(fake.requestedOffsets).toEqual([0]);
+
+    // Seeking back still finds both tracks.
+    await demuxer.seek(0);
+    expect(await read()).toEqual(inTimelineOrder);
+    await demuxer.close();
+  });
+
+  it("reads tracks that lie far apart over a connection each", async () => {
+    const { fake, demuxer, read } = await openTwoTracks(8 * 1024 * 1024);
+
+    expect(await read()).toEqual(inTimelineOrder);
+    expect(fake.requestedOffsets).toHaveLength(2);
+    await demuxer.close();
+  });
+
+  it("knows how much of the timeline is downloaded", async () => {
+    const { demuxer } = await openTwoTracks(2 * 1024 * 1024);
+
+    await demuxer.next();
+    expect(demuxer.hasBuffered(0.3)).toBe(false);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(demuxer.hasBuffered(0.3)).toBe(true);
+    await demuxer.close();
+  });
 });
 
 describe("WebM demuxing", () => {

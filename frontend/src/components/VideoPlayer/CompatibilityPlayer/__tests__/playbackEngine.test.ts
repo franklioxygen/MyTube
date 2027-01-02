@@ -317,6 +317,7 @@ const buildDemuxer = (options: DemuxerOptions = {}) => {
         readsInFlight -= 1;
       }
     },
+    hasBuffered: vi.fn(() => true),
     close: vi.fn(async () => undefined),
   };
 
@@ -585,6 +586,62 @@ describe("CompatibilityPlaybackEngine", () => {
     await runFrames(6);
     await settle();
     expect(snapshots[snapshots.length - 1].status).toBe("playing");
+    await engine.destroy();
+  });
+
+  it("starts on the first frames without waiting for seconds of download", async () => {
+    const { demuxer, release } = buildDemuxer({ stallAfter: 0 });
+    vi.mocked(demuxer.hasBuffered).mockReturnValue(false);
+    const snapshots: PlaybackSnapshot[] = [];
+    const engine = new CompatibilityPlaybackEngine(fakeCanvas(), {
+      onChange: (snapshot) => snapshots.push(snapshot),
+    });
+    const status = () => snapshots[snapshots.length - 1].status;
+    await engine.load("https://example.test/media");
+    await settle();
+    await engine.play();
+    await runFrames(2);
+    expect(status()).toBe("buffering");
+
+    release();
+    await settle();
+    await runFrames(2);
+    await settle();
+    expect(status()).toBe("playing");
+    await engine.destroy();
+  });
+
+  it("waits for seconds of download after a stall", async () => {
+    // Regression: playback resumed on the half second the decoders hold, so a
+    // slow connection played for a second, stalled for a second, and so on.
+    const { demuxer, release } = buildDemuxer({
+      packets: packetsUpTo(8),
+      stallAfter: 12,
+    });
+    const hasBuffered = vi.mocked(demuxer.hasBuffered).mockReturnValue(false);
+    const snapshots: PlaybackSnapshot[] = [];
+    const engine = new CompatibilityPlaybackEngine(fakeCanvas(), {
+      onChange: (snapshot) => snapshots.push(snapshot),
+    });
+    const status = () => snapshots[snapshots.length - 1].status;
+    await engine.load("https://example.test/media");
+    await settle();
+    await engine.play();
+    await settle();
+    await runFrames(2);
+    expect(status()).toBe("playing");
+
+    audioContexts[0].currentTime += 3;
+    await runFrames(2);
+    release();
+    await settle();
+    await runFrames(6);
+    expect(status()).toBe("buffering");
+
+    hasBuffered.mockReturnValue(true);
+    await runFrames(2);
+    await settle();
+    expect(status()).toBe("playing");
     await engine.destroy();
   });
 

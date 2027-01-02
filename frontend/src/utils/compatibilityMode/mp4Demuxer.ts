@@ -16,9 +16,12 @@ import {
   vp9CodecStringFromVpcC,
 } from "./codecStrings";
 import {
+  AUDIO_READ_AHEAD_BYTES,
   MAX_ENCODED_PAYLOAD_BYTES,
+  MAX_INTERLEAVE_REACH_BYTES,
   MAX_MOOV_BYTES,
   MAX_SAMPLE_TABLE_ENTRIES,
+  READ_AHEAD_BYTES,
   recordsThatFit,
 } from "./limits";
 import { DemuxedPacket, MediaDemuxer, UnsupportedMediaError } from "./types";
@@ -604,6 +607,20 @@ const parseTrack = (
   };
 };
 
+/**
+ * How far reading `samples` in order strays from the furthest byte read so far,
+ * back to a sample that was passed over or forward past ones not yet due.
+ */
+const interleaveReach = (samples: Sample[]): number => {
+  let furthest = samples[0]?.offset ?? 0;
+  let reach = 0;
+  for (const { offset, size } of samples) {
+    reach = Math.max(reach, Math.abs(offset - furthest));
+    furthest = Math.max(furthest, offset + size);
+  }
+  return reach;
+};
+
 const readMovieDurationUs = (bytes: Uint8Array, boxes: Box[]): number | null => {
   const mvhd = findBox(boxes, "mvhd");
   if (!mvhd) return null;
@@ -699,14 +716,38 @@ export async function createMp4Demuxer(
     .filter((sample) => sample.key)
     .sort((a, b) => a.timestamp - b.timestamp);
 
-  // Separate cursors let time-interleaved reads stay sequential within each
-  // physical track even when the file stores all video bytes before all audio
-  // bytes. Sharing one ByteStream here would turn every packet into a backward
-  // range request for that layout.
+  // Interleaved tracks, which is how ffmpeg writes them, share one connection:
+  // a connection per track would download the whole file twice. Separate ones
+  // are for a file that stores all video bytes before all audio bytes, where
+  // sharing would turn every packet into a backward range request.
+  const reach = interleaveReach(samples);
+  const shared = reach <= MAX_INTERLEAVE_REACH_BYTES;
   const videoStream = stream;
-  const audioStream = videoTrack && audioTrack ? stream.fork() : stream;
+  const audioStream =
+    videoTrack && audioTrack && !shared ? stream.fork() : stream;
+  const streamOf = (sample: Sample): ByteStream =>
+    sample.kind === "video" ? videoStream : audioStream;
+  videoStream.startReadAhead(READ_AHEAD_BYTES, shared ? reach : 0);
+  if (audioStream !== videoStream) {
+    audioStream.startReadAhead(AUDIO_READ_AHEAD_BYTES);
+  }
 
   let cursor = 0;
+
+  /**
+   * Point a shared connection at the lowest byte needed from `cursor` on. The
+   * other track's next sample may lie before this one's, and starting at the
+   * cursor would mean reconnecting for it straight away.
+   */
+  const alignSharedStream = async (): Promise<void> => {
+    if (!shared || cursor >= samples.length) return;
+    const first = samples[cursor];
+    const other = samples.find(
+      (sample, index) => index > cursor && sample.kind !== first.kind
+    );
+    await stream.seek(Math.min(first.offset, other?.offset ?? first.offset));
+  };
+  await alignSharedStream();
 
   return {
     container: "mp4",
@@ -730,7 +771,20 @@ export async function createMp4Demuxer(
         chosen = sample;
       }
       cursor = samples.indexOf(chosen);
+      await alignSharedStream();
       return chosen.timestamp;
+    },
+
+    hasBuffered(seconds: number): boolean {
+      const until = (samples[cursor]?.timestamp ?? 0) + seconds * 1e6;
+      for (let index = cursor; index < samples.length; index += 1) {
+        const sample = samples[index];
+        if (sample.timestamp > until) break;
+        if (!streamOf(sample).hasReached(sample.offset + sample.size)) {
+          return false;
+        }
+      }
+      return true;
     },
 
     async next(): Promise<DemuxedPacket | null> {
@@ -740,7 +794,7 @@ export async function createMp4Demuxer(
       const sample = samples[cursor];
       cursor += 1;
 
-      const sampleStream = sample.kind === "video" ? videoStream : audioStream;
+      const sampleStream = streamOf(sample);
       if (sampleStream.position !== sample.offset) {
         await sampleStream.seek(sample.offset);
       }

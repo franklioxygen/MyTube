@@ -18,6 +18,7 @@ import {
 import {
   MAX_ENCODED_PAYLOAD_BYTES,
   MAX_HEADER_ELEMENT_BYTES,
+  READ_AHEAD_BYTES,
 } from "./limits";
 import { DemuxedPacket, MediaDemuxer, UnsupportedMediaError } from "./types";
 
@@ -769,6 +770,8 @@ export async function createWebmDemuxer(
   const durationUs =
     rawDuration > 0 ? (rawDuration * timestampScaleNs) / 1000 : null;
 
+  stream.startReadAhead(READ_AHEAD_BYTES);
+
   return {
     container: "webm",
     video: selected.videoConfig?.config ?? null,
@@ -805,6 +808,15 @@ export async function createWebmDemuxer(
       clusterTimestamp = 0;
       finished = false;
       return chosen.timeUs;
+    },
+
+    hasBuffered(seconds: number): boolean {
+      // Clusters do not say how long they are in advance, so go by the average
+      // bitrate. Without a size or duration there is nothing to wait for.
+      const { totalSize } = stream;
+      if (!totalSize || !durationUs) return true;
+      const bytes = ((seconds * 1e6) / durationUs) * totalSize;
+      return stream.hasReached(Math.min(totalSize, stream.position + bytes));
     },
 
     async next(): Promise<DemuxedPacket | null> {

@@ -86,6 +86,12 @@ const MAX_AUDIO_DECODE_QUEUE = 48;
 const REBUFFER_FRAMES = 8;
 const REBUFFER_AUDIO_CHUNKS = 12;
 /**
+ * How much media must be downloaded before playback resumes after a stall. The
+ * decoded queues hold about half a second, so resuming on those alone over a
+ * slow connection plays for a second and stalls again, over and over.
+ */
+const REBUFFER_SECONDS = 5;
+/**
  * How long to wait for a blocked `AudioContext` to start. Autoplay policy can
  * leave `resume()` pending indefinitely, resolve it with the context still
  * suspended, or reject it, depending on the engine — so the outcome is decided
@@ -189,6 +195,12 @@ export class CompatibilityPlaybackEngine {
     private demuxEnded = false;
     private flushed = false;
     private awaitingKeyframe = true;
+    /**
+     * Whether anything has played since the source opened or was last sought.
+     * Until then `buffering` is the wait for the first output, which should be
+     * short, rather than a connection that could not keep up.
+     */
+    private hasPlayed = false;
     private destroyed = false;
     /**
      * Decoded output ending at or before this point (µs, origin-relative) is
@@ -397,6 +409,7 @@ export class CompatibilityPlaybackEngine {
             this.demuxEnded = false;
             this.flushed = false;
             this.awaitingKeyframe = true;
+            this.hasPlayed = false;
             this.presentFromUs = null;
             this.resetDecoders();
 
@@ -889,6 +902,7 @@ export class CompatibilityPlaybackEngine {
                 this.enterBuffering();
             } else {
                 const now = this.mediaTime;
+                this.hasPlayed = true;
                 this.drawDueFrames(now);
                 this.scheduleDueAudio(now);
                 void this.pump();
@@ -928,6 +942,9 @@ export class CompatibilityPlaybackEngine {
     private hasRebuffered(): boolean {
         if (this.demuxEnded) {
             return true;
+        }
+        if (this.hasPlayed && !this.demuxer?.hasBuffered(REBUFFER_SECONDS)) {
+            return false;
         }
         const videoReady =
             !this.videoDecoder || this.frameQueue.length >= REBUFFER_FRAMES;
