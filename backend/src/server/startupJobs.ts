@@ -57,6 +57,16 @@ export const startBackgroundJobs = (port: number): void => {
       );
     });
 
+  // Uploads of other video versions that the last shutdown cut off.
+  import("../services/videoSources")
+    .then(({ clearIncomingSources }) => clearIncomingSources())
+    .catch((error) => {
+      logger.warn(
+        "Failed to clear unfinished source uploads:",
+        error instanceof Error ? error : new Error(String(error))
+      );
+    });
+
   // Probe ffmpeg now rather than on the first variants list an admin opens:
   // with a quality preference, playback waits for that list.
   import("../services/videoVariants/transcode")

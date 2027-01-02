@@ -27,7 +27,7 @@ vi.mock('../../../../hooks/useVideoVariants', () => ({
 const visitorList: VideoVariantsResponse = {
     original: { height: 1080, width: 1920, fileSize: 1024 * 1024 * 1024, container: 'webm' },
     variants: [
-        { id: 'v480', height: 480, width: 854, fileSize: 90 * 1024 * 1024, container: 'mp4', url: '/api/video-variants/film/v480' },
+        { id: 'v480', kind: 'generated', videoCodec: 'h264', height: 480, width: 854, fileSize: 90 * 1024 * 1024, container: 'mp4', url: '/api/video-variants/film/v480' },
     ],
 };
 
@@ -98,6 +98,25 @@ describe('QualityControl', () => {
 
         fireEvent.click(items[1]);
         expect(onSelect).toHaveBeenCalledWith('v480');
+    });
+
+    it('marks added versions with their codec, and leaves removing them to their own dialog', () => {
+        const { onSelect } = renderControl(adminList({
+            variants: [
+                { id: 'a720', kind: 'uploaded', videoCodec: 'hevc', height: 720, width: 1280, fileSize: 50 * 1024 * 1024, container: 'mkv', url: '' },
+                ...visitorList.variants,
+            ],
+        }));
+        openMenu();
+        const row = screen.getByText(/qualityAdded/).closest('li')!;
+        expect(row).toHaveTextContent('720PqualityAdded · HEVC · 50 MB');
+        expect(row).toHaveTextContent('qualityMayNotPlay');
+        expect(within(row).queryByRole('button')).not.toBeInTheDocument();
+        expect(screen.getAllByRole('button', { name: /qualityDeleteVariant/ })).toHaveLength(1);
+
+        // Only a hint: it can still be tried.
+        fireEvent.click(row);
+        expect(onSelect).toHaveBeenCalledWith('a720');
     });
 
     it('does not reselect the file already playing', () => {

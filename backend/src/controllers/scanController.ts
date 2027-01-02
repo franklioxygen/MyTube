@@ -8,6 +8,7 @@ import {
 } from "../config/adminTrust";
 import { IMAGES_DIR, VIDEOS_DIR } from "../config/paths";
 import * as storageService from "../services/storageService";
+import { getVideoSources } from "../services/videoSources";
 import { removeVariantsForVideo } from "../services/videoVariants/variantService";
 import { parseFilename, scrapeMetadataFromTMDB } from "../services/tmdbService";
 import { formatVideoFilename } from "../utils/helpers";
@@ -1027,6 +1028,17 @@ export const getScanStatus = async (
   });
 };
 
+/**
+ * A video whose original is gone can still have files an admin added to it.
+ * They cannot be made again, so a scan never deletes such a video; an admin
+ * can still do so by hand.
+ */
+const keepsAddedSources = (videoId: string): boolean => {
+  if (getVideoSources(videoId).length === 0) return false;
+  logger.warn(`Keeping video ${videoId}: its original is missing, but it has added sources`);
+  return true;
+};
+
 const runFileScan = async (res: Response): Promise<void> => {
   logger.info("Starting file scan...");
 
@@ -1088,6 +1100,7 @@ const runFileScan = async (res: Response): Promise<void> => {
 
   let deletedCount = 0;
   for (const id of videosToDelete) {
+    if (keepsAddedSources(id)) continue;
     if (storageService.deleteVideo(id)) {
       deletedCount += 1;
     }
@@ -1239,6 +1252,7 @@ const runMountScan = async (req: Request, res: Response): Promise<void> => {
   }
 
   for (const id of videosToDelete) {
+    if (keepsAddedSources(id)) continue;
     if (storageService.deleteVideo(id)) {
       deletedCount += 1;
     }

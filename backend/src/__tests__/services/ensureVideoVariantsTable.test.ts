@@ -94,3 +94,28 @@ describe("ensureVideoVariantsTable (migration 0035 self-heal)", () => {
     expect(() => insert.run("b")).toThrow(/UNIQUE constraint/);
   });
 });
+
+describe("ensureVideoSourcesTable (migration 0037 self-heal)", () => {
+  it("builds the same table as the migration, and is idempotent", async () => {
+    const migrated = new Database(":memory:");
+    const healed = new Database(":memory:");
+    migrated.exec(VIDEOS_TABLE);
+    healed.exec(VIDEOS_TABLE);
+    const migration = path.resolve(__dirname, "../../../drizzle/0037_video_sources.sql");
+    for (const statement of fs.readFileSync(migration, "utf8").split("--> statement-breakpoint")) {
+      migrated.exec(statement);
+    }
+    mocks.sqlite = healed;
+    const { ensureVideoSourcesTable } = await import("../../services/storageService/migrations/schemaMigrations");
+    ensureVideoSourcesTable();
+    ensureVideoSourcesTable();
+
+    for (const pragma of ["table_info(video_sources)", "foreign_key_list(video_sources)", "index_info(video_sources_video_hash_uidx)"]) {
+      const expected = migrated.prepare(`PRAGMA ${pragma}`).all();
+      expect(expected.length).toBeGreaterThan(0);
+      expect(healed.prepare(`PRAGMA ${pragma}`).all()).toEqual(expected);
+    }
+    migrated.close();
+    healed.close();
+  });
+});

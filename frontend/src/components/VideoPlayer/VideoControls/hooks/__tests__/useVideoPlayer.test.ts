@@ -932,6 +932,46 @@ describe("useVideoPlayer quality switch", () => {
     expect(player.currentTime).toBe(42);
   });
 
+  it("reports progress again after a switch to a version that ends before the position", async () => {
+    const onTimeUpdate = vi.fn();
+    const { rerender } = render(harness({ src: "long.webm", mediaKey: "v1", onTimeUpdate }));
+    const player = setupPlayer(false);
+    loaded(player);
+    playTo(player, 42);
+
+    // As in a browser, the new file's duration is unknown until its metadata.
+    Object.assign(player, { duration: NaN });
+    rerender(harness({ src: "short.mp4", mediaKey: "v1", onTimeUpdate }));
+    await waitFor(() => expect(latestHook.currentTime).toBe(42));
+    Object.assign(player, { duration: 20, currentTime: 0 });
+    loaded(player);
+    onTimeUpdate.mockClear();
+    playTo(player, 0);
+    expect(player.currentTime).toBe(19.75);
+    expect(onTimeUpdate).not.toHaveBeenCalled();
+
+    playTo(player, 19.75);
+    expect(latestHook.isStartTimeRestorePending()).toBe(false);
+    expect(onTimeUpdate).toHaveBeenCalledWith(19.75);
+  });
+
+  it("returns to the full position when a shorter version fails before reaching its end", async () => {
+    const { rerender } = render(harness({ src: "long.webm", mediaKey: "v1" }));
+    const player = setupPlayer(false);
+    loaded(player);
+    playTo(player, 42);
+    Object.assign(player, { duration: NaN });
+    rerender(harness({ src: "short.mp4", mediaKey: "v1" }));
+    await waitFor(() => expect(latestHook.currentTime).toBe(42));
+    Object.assign(player, { duration: 20, currentTime: 0 });
+    loaded(player);
+    playTo(player, 0);
+
+    Object.assign(player, { duration: 100 });
+    rerender(harness({ src: "long.webm", mediaKey: "v1" }));
+    await waitFor(() => expect(player.currentTime).toBe(42));
+  });
+
   it("keeps a paused video paused even with autoplay on, and restores autoplay for the next video", async () => {
     const { rerender } = render(harness({ src: "1080.webm", mediaKey: "v1", autoPlay: true }));
     const player = setupPlayer(true);

@@ -26,6 +26,7 @@ import { federationNoStore } from "../middleware/federationAuthMiddleware";
 import { requireAdmin } from "../middleware/requireAdmin";
 import * as danmakuController from "../controllers/danmakuController";
 import * as sponsorBlockController from "../controllers/sponsorBlockController";
+import * as videoSourceController from "../controllers/videoSourceController";
 import * as videoVariantController from "../controllers/videoVariantController";
 
 type ApiRouteMethod = "delete" | "get" | "patch" | "post" | "put";
@@ -89,6 +90,11 @@ const apiRouteDefinitions: ApiRouteDefinition[] = [
   { method: "delete", path: "/videos/:id/variants/:variantId", handlers: [requireAdmin, asyncHandler(videoVariantController.remove)] },
   { method: "post", path: "/videos/:id/variants/jobs/:height/cancel", handlers: [requireAdmin, asyncHandler(videoVariantController.cancel)] },
   { method: "get", path: "/video-variants/:videoId/:variantId", handlers: [asyncHandler(videoVariantController.stream)] },
+  // Other versions of a video that an admin uploads. They play through the
+  // variant routes above; this is only for managing them.
+  { method: "get", path: "/videos/:id/sources", handlers: [requireAdmin, asyncHandler(videoSourceController.list)] },
+  { method: "post", path: "/videos/:id/sources", handlers: [requireAdmin, videoSourceController.checkTarget, videoSourceController.receiveSource, asyncHandler(videoSourceController.add)] },
+  { method: "delete", path: "/videos/:id/sources/:sourceId", handlers: [requireAdmin, asyncHandler(videoSourceController.remove)] },
   { method: "get", path: "/videos/:id/sponsorblock", handlers: [sponsorBlockController.sponsorBlockLimiter, asyncHandler(sponsorBlockController.read)] },
   {
     method: "get",

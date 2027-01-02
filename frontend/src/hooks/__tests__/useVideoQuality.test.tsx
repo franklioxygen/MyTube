@@ -32,6 +32,8 @@ const video = { id: 'film', title: 'Film', videoPath: '/videos/film.webm', media
 
 const variant = (height: number) => ({
     id: `v${height}`,
+    kind: 'generated' as const,
+    videoCodec: 'h264',
     height,
     width: Math.round((height * 16) / 9),
     fileSize: height,
@@ -141,6 +143,28 @@ describe('useVideoQuality', () => {
         expect(result.current.src).toBe('/videos/film.webm');
         expect(showSnackbar).toHaveBeenCalledWith('qualityVariantUnavailable(480P)', 'warning');
         expect(variantsState.refresh).toHaveBeenCalled();
+    });
+
+    it('says so when an added version cannot be played, and resumes the original', () => {
+        settle({ ...list([]), variants: [{ ...variant(720), kind: 'uploaded', videoCodec: 'hevc' }] });
+        const { result } = renderQuality();
+        act(() => result.current.select('v720'));
+        expect(result.current.src).toBe('/api/video-variants/film/v720');
+
+        act(() => result.current.handleSourceError());
+        expect(result.current.src).toBe('/videos/film.webm');
+        expect(showSnackbar).toHaveBeenCalledWith('qualityAddedUnplayable(720P)', 'warning');
+        // jsdom plays nothing, so trying it did not become the preference.
+        expect(localStorage.getItem(QUALITY_PREFERENCE_STORAGE_KEY)).toBeNull();
+    });
+
+    it('does not take an added version for a finished transcode', () => {
+        const added = { ...variant(720), kind: 'uploaded' as const };
+        settle({ ...list([], { jobs: [{ height: 720, status: 'running', progress: 50, error: null }] }), variants: [added] });
+        const { result, rerender } = renderQuality();
+        settle({ ...list([], { jobs: [] }), variants: [added] });
+        rerender();
+        expect(result.current.readyVariant).toBeNull();
     });
 
     it('ignores a load error of the original', () => {

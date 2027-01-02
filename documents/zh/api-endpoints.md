@@ -98,17 +98,23 @@
   - Bilibili（`bilibiliSponsorBlockEnabled`）：用 BV 号以同样方式向 `bilibiliSponsorBlockServerUrl` 中的 BilibiliSponsorBlock 服务器查询（仅管理员可见，默认为空；可填写 BiliFlashDrop 等列出的节点），走 yt-dlp 设置里 Bilibili 使用的代理。片段用 CID 标明所属分 P。BV 号有片段时，服务器会向 Bilibili 的分 P 列表接口查询一次文件所属分 P（源 URL 中的 `?p=`，没有则为第 1 P）的 CID，只返回该分 P 的片段；Bilibili 无法回答时，状态为 `unavailable`。
   - 只有响应体是 JSON 列表时（SponsorBlock 就是这样返回的），404 才算"没有片段"；其他 404（例如失效服务器的错误页）视为查询失败。
   - 结果按服务器分别缓存在内存中（24 小时；视频或其 B 站分P没有片段时 1 小时）。访客只能读取可见视频。每个客户端每分钟最多 60 次请求。
-- `GET /api/videos/:id/variants` - 视频的清晰度变体：从原始文件转码出的较低清晰度副本，供播放器的清晰度菜单使用
-  - 响应：`{ original: { height, width, fileSize, container }, variants: [{ id, height, width, fileSize, container, url }] }`，变体从高到低排列。`url` 是下文的播放路由。
+- `GET /api/videos/:id/variants` - 播放器清晰度菜单中可选的其他文件：从原始文件转码出的较低清晰度副本，以及管理员添加的版本
+  - 响应：`{ original: { height, width, fileSize, container }, variants: [{ id, kind, height, width, fileSize, container, videoCodec, url }] }`，变体从高到低排列。`kind` 为 `generated`（转码生成的副本）或 `uploaded`（添加的版本，见下文 `/sources`）。`url` 是下文的播放路由。
   - 管理员还会得到 `generatable`（`[{ height, estimatedBytes }]`）、`jobs`（`[{ height, status, progress, error }]`，`status` 为 `queued`、`running` 或 `failed`）和 `capabilities`（`{ canTranscode, reason, busy, freeBytes, requiredBytes }`）。`reason` 为 `audio`、`cloud`、`mount`、`notLocal`、`sourceMissing`、`resolutionUnknown` 或 `ffmpegUnavailable`；正在重命名媒体库文件时 `busy` 为 `renaming`。
-  - 只列出文件存在、且由当前原始文件（大小、时长、尺寸都相同）生成的变体。访客只能读取可见视频。响应带 `Cache-Control: private, no-store`。
+  - 生成的变体只有在文件存在、且由当前原始文件（大小、时长、尺寸都相同）生成时才列出；添加的版本只要文件存在就会列出。访客只能读取可见视频。响应带 `Cache-Control: private, no-store`。
 - `POST /api/videos/:id/variants` - 排队转码（管理员）
   - 请求体：`{ height }`，取 1080、720、480 或 360，且低于原始高度。返回 `202 { job }`；同一高度已在排队或转码时，返回已有的任务。
   - 输出为 H.264/AAC、faststart 的 MP4，一次只转一个，并降低 CPU 优先级。需要带 libx264 的 `ffmpeg` 和 `ffprobe`。目前只支持 `/videos/...` 下的原始文件，不支持云端和挂载目录的视频。
   - 错误：`400` 带上面的 `reason` 代码或 `invalidHeight`；`409` 为 `variantExists`、`invalidHeight`、`renaming` 或不可用原因；`503` `ffmpegUnavailable`；`507` `insufficientSpace`，带 `{ freeBytes, requiredBytes }`（可用空间至少要有原始文件大小加 1 GiB）。
 - `POST /api/videos/:id/variants/jobs/:height/cancel` - 取消排队中或转码中的任务（管理员）。返回与 `GET` 相同的列表。
-- `DELETE /api/videos/:id/variants/:variantId` - 删除一个变体及其文件（管理员）。返回与 `GET` 相同的列表，或 `404 variantNotFound`。
-- `GET /api/video-variants/:videoId/:variantId` - 播放变体文件，支持字节范围请求（`Cache-Control: private`）。每次请求都检查所属视频的可见性；变体已删除或由旧的原始文件生成时返回 `404`。
+- `DELETE /api/videos/:id/variants/:variantId` - 删除一个生成的变体及其文件（管理员）。返回与 `GET` 相同的列表，或 `404 variantNotFound`。
+- `GET /api/video-variants/:videoId/:variantId` - 播放生成的变体或添加的版本，支持字节范围请求（`Cache-Control: private`）。每次请求都检查所属视频的可见性；文件已不存在，或生成的变体来自旧的原始文件时返回 `404`。
+- `GET /api/videos/:id/sources` - 管理员为视频添加的版本（管理员）
+  - 响应：`{ sources: [{ id, originalName, height, width, videoCodec, container, fileSize, durationSeconds, durationDiffers, available }] }`，从高到低排列。大小、尺寸、编码和时长都从文件测得，只有 `originalName` 来自上传。时长与原始文件相差超过 5 秒或 1%（取较大者）时，`durationDiffers` 为 `true`。服务器上文件缺失时，`available` 为 `false`。
+- `POST /api/videos/:id/sources` - 添加版本（管理员）
+  - `multipart/form-data`，文件放在 `source` 字段：`.mp4`、`.webm`、`.mkv`、`.avi`、`.mov`、`.m4v`、`.flv` 或 `.3gp`，最大 100 GB。返回 `201` 和与 `GET` 相同的列表。需要 `ffprobe`，不需要转码器。
+  - 错误：`400` 为 `invalidVideo`、`audio`（音频条目），或文件类型被拒绝时的说明文字；`404 videoNotFound`；同一文件已添加到此视频时为 `409 sourceExists`；`503 ffprobeUnavailable`。
+- `DELETE /api/videos/:id/sources/:sourceId` - 移除一个版本及其文件（管理员）。返回与 `GET` 相同的列表，或 `404 sourceNotFound`。
 - `POST /api/videos/:id/rate` - 评价视频
   - 请求体: `{ rating: number }` 其中 `1 <= rating <= 5`
 - `POST /api/videos/:id/refresh-thumbnail` - 刷新缩略图

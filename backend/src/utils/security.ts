@@ -458,6 +458,14 @@ export async function removeSafe(
   await fs.remove(safePath);
 }
 
+export function removeSafeSync(
+  filePath: string,
+  allowedDirOrDirs: string | readonly string[],
+): void {
+  const safePath = resolveTrustedPathForOperation(filePath, allowedDirOrDirs);
+  fs.removeSync(safePath);
+}
+
 export function copyFileSafeSync(
   sourcePath: string,
   sourceAllowedDirOrDirs: string | readonly string[],

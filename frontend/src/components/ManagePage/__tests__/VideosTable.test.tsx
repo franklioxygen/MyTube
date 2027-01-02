@@ -29,6 +29,10 @@ const mockFetchCollections = vi.fn();
 const mockShowSnackbar = vi.fn();
 const mockInvalidateQueries = vi.fn();
 
+vi.mock('../../VideoSourcesDialog', () => ({
+    default: ({ videoTitle }: { videoTitle: string }) => <div role="dialog">{videoTitle}</div>,
+}));
+
 vi.mock('../../../contexts/LanguageContext', () => ({
     useLanguage: () => ({ t: (key: string) => key }),
 }));
@@ -272,10 +276,18 @@ describe('VideosTable', () => {
         expect(screen.queryByLabelText('select all videos')).not.toBeInTheDocument();
         expect(screen.queryByLabelText('Refresh all file sizes')).not.toBeInTheDocument();
         expect(screen.queryAllByRole('button', { name: 'Re-download Video' })).toHaveLength(0);
+        expect(screen.queryAllByRole('button', { name: 'videoSourcesTitle' })).toHaveLength(0);
         expect(screen.queryByRole('button', { name: 'editDownloadTime' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'editPublishDate' })).not.toBeInTheDocument();
         expect(screen.getByText(formatDisplayDateTime(mockVideos[0].addedAt)).parentElement)
             .toHaveTextContent(`addedTime: ${formatDisplayDateTime(mockVideos[0].addedAt)}`);
+    });
+
+    it('opens the added versions of a video, which audio items do not have', () => {
+        renderTable({ displayedVideos: [mockVideos[0], { ...mockVideos[1], mediaType: 'audio' }] });
+
+        fireEvent.click(screen.getByRole('button', { name: 'videoSourcesTitle' }));
+        expect(screen.getByRole('dialog')).toHaveTextContent(mockVideos[0].title);
     });
 
     it('shows a spinner for the refresh file sizes action while refreshing', () => {

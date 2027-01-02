@@ -3,7 +3,8 @@ import path from "path";
 import { isOwnerSession } from "../middleware/requireAdmin";
 import { getVideoById } from "../services/storageService/videos";
 import type { Video } from "../services/storageService/types";
-import { variantDirectory, variantFilePath } from "../services/videoVariants/files";
+import { listPlayableSources, sourceDirectory, type VideoSourceRow } from "../services/videoSources";
+import { variantDirectory } from "../services/videoVariants/files";
 import {
   VariantRequestError,
   cancelVariantJob,
@@ -34,13 +35,31 @@ function variantUrl(videoId: string, variantId: string): string {
   return `/api/video-variants/${encodeURIComponent(videoId)}/${encodeURIComponent(variantId)}`;
 }
 
-function describeVariant(videoId: string, row: VideoVariantRow) {
+type PlayableFile =
+  | { kind: "generated"; row: VideoVariantRow }
+  | { kind: "uploaded"; row: VideoSourceRow };
+
+/**
+ * What the player can switch to, highest first: copies made from the original,
+ * then files an admin added. At the same height the copy comes first, since
+ * it is known to be H.264.
+ */
+function listPlayableFiles(video: Video): PlayableFile[] {
+  return [
+    ...listPlayableVariants(video).map((row) => ({ kind: "generated" as const, row })),
+    ...listPlayableSources(video.id).map((row) => ({ kind: "uploaded" as const, row })),
+  ].sort((a, b) => b.row.height - a.row.height);
+}
+
+function describeFile(videoId: string, { kind, row }: PlayableFile) {
   return {
     id: row.id,
+    kind,
     height: row.height,
     width: row.width,
     fileSize: row.fileSize,
     container: row.container,
+    videoCodec: row.videoCodec,
     url: variantUrl(videoId, row.id),
   };
 }
@@ -59,7 +78,7 @@ async function describeVariants(req: Request, video: Video) {
       fileSize: parsePositiveInteger(video.fileSize),
       container: originalContainer(video),
     },
-    variants: listPlayableVariants(video).map((row) => describeVariant(video.id, row)),
+    variants: listPlayableFiles(video).map((file) => describeFile(video.id, file)),
   };
   if (!isOwnerSession(req)) return response;
 
@@ -122,19 +141,20 @@ export async function cancel(req: Request, res: Response): Promise<void> {
 }
 
 /**
- * Streams one variant. Visibility is checked against the parent video on
- * every request, so hiding a video hides its variants at once; Range requests
+ * Streams one variant or added source. Visibility is checked against the parent video on
+ * every request, so hiding a video hides them at once; Range requests
  * are handled by sendFile.
  */
 export async function stream(req: Request, res: Response): Promise<void> {
   const video = getVideoById(String(req.params.videoId), getVisibilityScopedRole(req));
   const variantId = String(req.params.variantId);
-  const row = video ? listPlayableVariants(video).find((variant) => variant.id === variantId) : undefined;
-  if (!video || !row) {
+  const file = video ? listPlayableFiles(video).find(({ row }) => row.id === variantId) : undefined;
+  if (!video || !file) {
     res.status(404).json({ error: "variantNotFound" });
     return;
   }
-  setMountVideoHeaders(res, variantFilePath(video.id, row.fileName));
+  setMountVideoHeaders(res, file.row.fileName);
   res.setHeader("Cache-Control", "private");
-  res.sendFile(row.fileName, { root: variantDirectory(video.id) });
+  const root = file.kind === "uploaded" ? sourceDirectory(video.id) : variantDirectory(video.id);
+  res.sendFile(file.row.fileName, { root });
 }

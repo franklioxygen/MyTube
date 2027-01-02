@@ -22,6 +22,7 @@ import { useAuthorProfile } from '../hooks/useAuthorProfile';
 import { useCloudStorageUrl } from '../hooks/useCloudStorageUrl';
 import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/apiClient';
+import { VIDEO_INPUT_ACCEPT } from '../utils/videoCodecs';
 
 interface UploadModalProps {
     open: boolean;
@@ -74,7 +75,6 @@ const SUPPORTED_VIDEO_EXTENSIONS = new Set([
     '.3gp',
 ]);
 
-const VIDEO_INPUT_ACCEPT = 'video/*,.mp4,.webm,.mkv,.avi,.mov,.m4v,.flv,.3gp';
 const MAX_BATCH_UPLOAD_FILES = 100;
 const MAX_BATCH_UPLOAD_TOTAL_SIZE_BYTES = 100 * 1024 * 1024 * 1024;
 const MAX_BATCH_UPLOAD_TOTAL_SIZE_GB = 100;

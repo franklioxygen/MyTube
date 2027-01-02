@@ -189,7 +189,9 @@ export function getOverview(rangeDays = 30): OverviewSnapshot {
 
   const storageRow = sqlite
     .prepare(
-      "SELECT COALESCE(SUM(CAST(file_size AS INTEGER)), 0) AS bytes FROM videos WHERE file_size IS NOT NULL"
+      `SELECT COALESCE(SUM(CAST(file_size AS INTEGER)), 0)
+              + (SELECT COALESCE(SUM(file_size), 0) FROM video_sources) AS bytes
+         FROM videos WHERE file_size IS NOT NULL`
     )
     .get() as { bytes: number } | undefined;
   const totalStorageBytes = storageRow?.bytes ?? 0;

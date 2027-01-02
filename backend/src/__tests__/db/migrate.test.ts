@@ -11,6 +11,7 @@ const ensureFavoritesTablesMock = vi.hoisted(() => vi.fn());
 const ensureGestureCredentialTableMock = vi.hoisted(() => vi.fn());
 const ensureAuthorProfilesTableMock = vi.hoisted(() => vi.fn());
 const ensureFederationTablesMock = vi.hoisted(() => vi.fn());
+const ensureVideoSourcesTableMock = vi.hoisted(() => vi.fn());
 const ensureVideoVariantsTableMock = vi.hoisted(() => vi.fn());
 const ensureVideoAutoTagsColumnMock = vi.hoisted(() => vi.fn());
 const ensureCollectionSeasonColumnsMock = vi.hoisted(() => vi.fn());
@@ -81,6 +82,7 @@ vi.mock("../../services/storageService/migrations/schemaMigrations", () => ({
   ensureGestureCredentialTable: ensureGestureCredentialTableMock,
   ensureAuthorProfilesTable: ensureAuthorProfilesTableMock,
   ensureFederationTables: ensureFederationTablesMock,
+  ensureVideoSourcesTable: ensureVideoSourcesTableMock,
   ensureVideoVariantsTable: ensureVideoVariantsTableMock,
   ensureVideoAutoTagsColumn: ensureVideoAutoTagsColumnMock,
   ensureCollectionSeasonColumns: ensureCollectionSeasonColumnsMock,
@@ -115,6 +117,7 @@ describe("runMigrations", () => {
     ensureGestureCredentialTableMock.mockImplementation(() => undefined);
     ensureAuthorProfilesTableMock.mockImplementation(() => undefined);
     ensureFederationTablesMock.mockImplementation(() => undefined);
+    ensureVideoSourcesTableMock.mockImplementation(() => undefined);
     ensureVideoVariantsTableMock.mockImplementation(() => undefined);
   });
 
@@ -131,6 +134,7 @@ describe("runMigrations", () => {
     expect(ensureGestureCredentialTableMock).toHaveBeenCalledTimes(1);
     expect(ensureAuthorProfilesTableMock).toHaveBeenCalledTimes(1);
     expect(ensureFederationTablesMock).toHaveBeenCalledTimes(1);
+    expect(ensureVideoSourcesTableMock).toHaveBeenCalledTimes(1);
     expect(ensureVideoVariantsTableMock).toHaveBeenCalledTimes(1);
     expect(migrateLegacySharedVisitorPasswordMock).toHaveBeenCalledTimes(1);
     // The legacy import inserts full video rows, which need auto_tags.
@@ -169,6 +173,7 @@ describe("runMigrations", () => {
     expect(ensureGestureCredentialTableMock).toHaveBeenCalledTimes(1);
     expect(ensureAuthorProfilesTableMock).toHaveBeenCalledTimes(1);
     expect(ensureFederationTablesMock).toHaveBeenCalledTimes(1);
+    expect(ensureVideoSourcesTableMock).toHaveBeenCalledTimes(1);
     expect(ensureVideoVariantsTableMock).toHaveBeenCalledTimes(1);
     // Import/restore never rerun the startup column checks.
     expect(ensureVideoAutoTagsColumnMock).toHaveBeenCalledTimes(1);

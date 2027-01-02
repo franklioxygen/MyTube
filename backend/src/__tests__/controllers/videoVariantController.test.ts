@@ -138,10 +138,12 @@ describe("listing variants", () => {
       variants: [
         {
           id: variantId,
+          kind: "generated",
           height: 480,
           width: 853,
           fileSize: VARIANT_BYTES.length,
           container: "mp4",
+          videoCodec: "h264",
           url: `/api/video-variants/film/${variantId}`,
         },
       ],

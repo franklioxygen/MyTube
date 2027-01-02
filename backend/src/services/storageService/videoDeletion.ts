@@ -11,6 +11,7 @@ import { db } from "../../db";
 import { videos } from "../../db/schema";
 import { cancelDanmakuRefresh } from "../danmaku/service";
 import { removeVideoDanmakuFiles } from "../danmaku/files";
+import { removeDeletedVideoSources } from "../videoSources";
 import { removeVariantsForVideo } from "../videoVariants/variantService";
 import { DatabaseError } from "../../errors/DownloadErrors";
 import { resolveManagedWebPath } from "../filenameTemplate/pathHelpers";
@@ -74,6 +75,9 @@ export function deleteVideo(
     cancelDanmakuRefresh(id);
     removeVariantsForVideo(id);
     db.delete(videos).where(eq(videos.id, id)).run();
+    // After the row, unlike the variants: these files cannot be made again, so
+    // a delete that fails must leave them in place.
+    removeDeletedVideoSources(id);
     try { removeVideoDanmakuFiles(id); }
     catch { logger.warn("Could not clean deleted video's danmaku files", { videoId: id }); }
     bumpVideosListRevision();
