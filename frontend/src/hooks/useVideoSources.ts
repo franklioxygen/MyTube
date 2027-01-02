@@ -38,7 +38,8 @@ export function useVideoSources(videoId: string) {
                 headers: { 'Content-Type': 'multipart/form-data' },
                 timeout: 0,
                 signal,
-                onUploadProgress: ({ loaded, total }) => onProgress(Math.round((loaded * 100) / (total || 1))),
+                // Rounded down: 100 means the server has the whole file.
+                onUploadProgress: ({ loaded, total }) => onProgress(Math.floor((loaded * 100) / (total || 1))),
             });
             return response.data;
         },

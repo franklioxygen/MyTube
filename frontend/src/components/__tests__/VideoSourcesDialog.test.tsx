@@ -107,15 +107,22 @@ describe('VideoSourcesDialog', () => {
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
-    it('cannot be cancelled once the server is checking the file', async () => {
+    it('can be cancelled until the server has the whole file', async () => {
         renderDialog();
         await screen.findAllByRole('listitem');
+        let sent!: (loaded: number) => void;
         vi.mocked(api.post).mockImplementation((_url, _body, config) => {
-            config!.onUploadProgress!({ loaded: 5, total: 5 } as never);
+            sent = (loaded) => config!.onUploadProgress!({ loaded, total: 1000 } as never);
             return new Promise(() => {});
         });
         choose();
-        expect(await screen.findByText('videoSourcesChecking')).toBeInTheDocument();
+        await waitFor(() => expect(api.post).toHaveBeenCalled());
+        act(() => sent(999));
+        expect(screen.getByText('uploading 99%')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'cancel' })).toBeEnabled();
+
+        act(() => sent(1000));
+        expect(screen.getByText('videoSourcesChecking')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'cancel' })).toBeDisabled();
     });
 
