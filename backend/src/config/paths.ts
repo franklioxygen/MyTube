@@ -13,6 +13,10 @@ export const SUBTITLES_DIR: string = path.join(UPLOADS_DIR, "subtitles");
 // outside VIDEOS_DIR so scans, cleanup sweeps, file self-healing and media
 // server libraries never see them; served only through an authorized route.
 export const VARIANTS_DIR: string = path.join(UPLOADS_DIR, "variants");
+// Other versions of a video that an admin uploaded. Unlike VARIANTS_DIR these
+// cannot be made again, so they have a folder of their own that no variant
+// cleanup or reconciliation ever looks at.
+export const SOURCES_DIR: string = path.join(UPLOADS_DIR, "sources");
 export const CLOUD_THUMBNAIL_CACHE_DIR: string = path.join(
   UPLOADS_DIR,
   "cloud-thumbnail-cache"

@@ -6,6 +6,7 @@ import { getScanStatus, scanFiles, scanMountDirectories } from '../../controller
 import * as storageService from '../../services/storageService';
 
 vi.mock('../../services/storageService');
+vi.mock('../../services/videoSources', () => ({ getVideoSources: vi.fn(() => []) }));
 vi.mock('../../services/tmdbService', async () => {
   // Keep the real filename parser - it is pure (path + types only) and the
   // episode designator the scan builds is exactly what needs exercising.

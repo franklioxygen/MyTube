@@ -243,6 +243,35 @@ export const videoVariants = sqliteTable(
   ]
 );
 
+// Other versions of a video uploaded by an admin. Kept apart from
+// video_variants on purpose: those are derived files that many flows delete
+// freely, while these cannot be made again. Several may share a height.
+export const videoSources = sqliteTable(
+  "video_sources",
+  {
+    id: text("id").primaryKey(),
+    videoId: text("video_id")
+      .notNull()
+      .references(() => videos.id, { onDelete: "cascade" }),
+    // A file name inside the video's source folder, never a path.
+    fileName: text("file_name").notNull(),
+    // What the admin's file was called; shown to admins to tell files apart.
+    originalName: text("original_name").notNull(),
+    contentHash: text("content_hash").notNull(),
+    fileSize: integer("file_size").notNull(),
+    // All measured from the file, never taken from its name.
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    videoCodec: text("video_codec"),
+    container: text("container").notNull(),
+    durationSeconds: real("duration_seconds"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("video_sources_video_hash_uidx").on(table.videoId, table.contentHash),
+  ]
+);
+
 export const collections = sqliteTable(
   "collections",
   {

@@ -248,15 +248,37 @@ export interface SponsorSegment {
   videoDuration: number;
 }
 
-/** A lower-resolution copy of a video's original file (player quality menu). */
+/** Another file of a video that the player can switch to (player quality menu). */
 export interface VideoVariant {
   id: string;
+  /** `generated` was transcoded from the original; `uploaded` is a version an admin added. */
+  kind: 'generated' | 'uploaded';
   height: number;
   width: number;
   fileSize: number;
   container: string;
+  videoCodec: string | null;
   /** Relative to the backend; prefix with getBackendUrl() like other media. */
   url: string;
+}
+
+/** A version an admin added to a video, as its management dialog lists it. */
+export interface VideoSource {
+  id: string;
+  originalName: string;
+  height: number;
+  width: number;
+  videoCodec: string | null;
+  container: string;
+  fileSize: number;
+  durationSeconds: number | null;
+  durationDiffers: boolean;
+  /** False when its file is missing or incomplete on the server. */
+  available: boolean;
+}
+
+export interface VideoSourcesResponse {
+  sources: VideoSource[];
 }
 
 export interface VideoVariantJob {

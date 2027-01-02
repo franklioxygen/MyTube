@@ -706,6 +706,40 @@ export function ensureVideoVariantsTable(): void {
   }
 }
 
+/** The same self-heal for migration 0037's video_sources. */
+export function ensureVideoSourcesTable(): void {
+  try {
+    sqlite.exec(`
+      CREATE TABLE IF NOT EXISTS video_sources (
+        id text PRIMARY KEY NOT NULL,
+        video_id text NOT NULL,
+        file_name text NOT NULL,
+        original_name text NOT NULL,
+        content_hash text NOT NULL,
+        file_size integer NOT NULL,
+        width integer NOT NULL,
+        height integer NOT NULL,
+        video_codec text,
+        container text NOT NULL,
+        duration_seconds real,
+        created_at integer NOT NULL,
+        FOREIGN KEY (video_id) REFERENCES videos(id) ON UPDATE no action ON DELETE cascade
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS video_sources_video_hash_uidx ON video_sources (video_id, content_hash);
+    `);
+  } catch (error) {
+    logger.error(
+      "Error ensuring video_sources table exists",
+      error instanceof Error ? error : new Error(String(error))
+    );
+    throw new MigrationError(
+      "Failed to ensure video_sources table",
+      "video_sources_table",
+      error instanceof Error ? error : new Error(String(error))
+    );
+  }
+}
+
 export function ensureFavoritesTables(): void {
   try {
     sqlite

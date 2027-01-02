@@ -29,6 +29,10 @@ vi.mock("../../services/storageService", () => ({
   saveCollection: vi.fn(),
 }));
 
+vi.mock("../../services/videoSources", () => ({
+  getVideoSources: vi.fn(() => []),
+}));
+
 vi.mock("../../services/videoVariants/variantService", () => ({
   removeVariantsForVideo: vi.fn(),
 }));

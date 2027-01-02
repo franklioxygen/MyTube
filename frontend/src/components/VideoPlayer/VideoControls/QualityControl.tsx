@@ -14,10 +14,11 @@ import React, { useState, useSyncExternalStore } from 'react';
 import { useLanguage } from '../../../contexts/LanguageContext';
 import { useSnackbar } from '../../../contexts/SnackbarContext';
 import { useVideoVariants, variantRequestErrorCode } from '../../../hooks/useVideoVariants';
-import type { VideoVariantJob, VideoVariantsResponse, VideoVariantUnavailableReason } from '../../../types';
+import type { VideoVariant, VideoVariantJob, VideoVariantsResponse, VideoVariantUnavailableReason } from '../../../types';
 import type { TranslationKey } from '../../../utils/translations';
 import { formatSize } from '../../../utils/formatUtils';
-import { qualityLabel } from '../../../utils/videoQuality';
+import { formatMediaCodec } from '../../../utils/downloadMediaInfo';
+import { canBrowserPlay, qualityLabel } from '../../../utils/videoQuality';
 import QualityGenerateDialog from './QualityGenerateDialog';
 
 interface QualityControlProps {
@@ -71,7 +72,7 @@ const leaveRowButton = (event: React.KeyboardEvent<HTMLElement>) => {
 };
 
 /**
- * The player's quality menu: the files that exist, then (for admins) the
+ * The player's quality menu: the files that exist, added versions included, then (for admins) the
  * lower qualities that can be transcoded, with their progress.
  */
 const QualityControl: React.FC<QualityControlProps> = ({
@@ -92,8 +93,8 @@ const QualityControl: React.FC<QualityControlProps> = ({
     const selectedVariant = data.variants.find((variant) => variant.id === selectedVariantId) ?? null;
 
     const files = [
-        { id: null as string | null, height: data.original.height, fileSize: data.original.fileSize },
-        ...data.variants.map((variant) => ({ id: variant.id as string | null, height: variant.height, fileSize: variant.fileSize })),
+        { id: null as string | null, height: data.original.height, fileSize: data.original.fileSize, added: null as VideoVariant | null },
+        ...data.variants.map((variant) => ({ id: variant.id as string | null, height: variant.height, fileSize: variant.fileSize, added: variant.kind === 'uploaded' ? variant : null })),
     ].sort((a, b) => (b.height ?? Number.POSITIVE_INFINITY) - (a.height ?? Number.POSITIVE_INFINITY));
 
     const capabilities = data.capabilities;
@@ -178,7 +179,9 @@ const QualityControl: React.FC<QualityControlProps> = ({
                     const size = file.fileSize ? formatSize(file.fileSize) : null;
                     const detail = file.id === null
                         ? [t('qualityOriginal'), size].filter(Boolean).join(' · ')
-                        : size;
+                        : file.added
+                            ? [t('qualityAdded'), formatMediaCodec(file.added.videoCodec ?? undefined), size].filter(Boolean).join(' · ')
+                            : size;
                     return (
                         <MenuItem
                             key={file.id ?? 'original'}
@@ -194,8 +197,14 @@ const QualityControl: React.FC<QualityControlProps> = ({
                             </Typography>
                             <Typography variant="body2" color="text.secondary" sx={{ flexGrow: 1, ml: 1 }}>
                                 {detail}
+                                {file.added && !canBrowserPlay(file.added) && (
+                                    <Typography variant="caption" color="warning.main" component="span" sx={{ display: 'block' }}>
+                                        {t('qualityMayNotPlay')}
+                                    </Typography>
+                                )}
                             </Typography>
-                            {capabilities && file.id !== null && (
+                            {/* An added file cannot be made again: it is removed in its own dialog, which asks first. */}
+                            {capabilities && file.id !== null && !file.added && (
                                 <Tooltip title={t('qualityDeleteVariant')}>
                                     <IconButton
                                         size="small"

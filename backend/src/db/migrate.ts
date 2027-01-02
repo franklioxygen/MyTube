@@ -461,6 +461,7 @@ export async function runMigrations(options: RunMigrationsOptions = {}) {
       ensureGestureCredentialTable,
       ensureAuthorProfilesTable,
       ensureFederationTables,
+      ensureVideoSourcesTable,
       ensureVideoVariantsTable,
     } = await import(
       "../services/storageService/migrations/schemaMigrations"
@@ -488,6 +489,9 @@ export async function runMigrations(options: RunMigrationsOptions = {}) {
 
     // And for migration 0035's quality variants.
     ensureVideoVariantsTable();
+
+    // And for migration 0037's added video sources.
+    ensureVideoSourcesTable();
 
     const { migrateLegacySharedVisitorPassword } = await import(
       "../services/userService"

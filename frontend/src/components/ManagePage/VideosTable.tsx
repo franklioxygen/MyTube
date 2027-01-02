@@ -49,6 +49,7 @@ import VideoBatchToolbar from '../VideoBatchToolbar';
 import { useVideoSelection } from '../../hooks/useVideoSelection';
 import ConfirmationModal from '../ConfirmationModal';
 import UploadThumbnailModal from '../UploadThumbnailModal';
+import VideoSourcesDialog from '../VideoSourcesDialog';
 
 import { neutral, overlay } from '../../theme/colors';
 import { handleThumbnailError } from '../../utils/thumbnailPlaceholder';
@@ -215,6 +216,9 @@ const VideosTable: React.FC<VideosTableProps> = ({
 
     // Upload thumbnail state
     const [uploadThumbnailVideoId, setUploadThumbnailVideoId] = useState<string | null>(null);
+
+    // The video whose added versions are being managed
+    const [sourcesVideo, setSourcesVideo] = useState<Video | null>(null);
 
     // Re-download hook
     const { handleReDownload, isReDownloading } = useVideoReDownload();
@@ -701,6 +705,17 @@ const VideosTable: React.FC<VideosTableProps> = ({
                                                     </IconButton>
                                                 </Tooltip>
                                             )}
+                                            {video.mediaType !== 'audio' && (
+                                                <Tooltip title={t('videoSourcesTitle')} disableHoverListener={isTouch}>
+                                                    <IconButton
+                                                        color="primary"
+                                                        aria-label={t('videoSourcesTitle')}
+                                                        onClick={() => setSourcesVideo(video)}
+                                                    >
+                                                        <VideoLibrary />
+                                                    </IconButton>
+                                                </Tooltip>
+                                            )}
                                             <Tooltip title={deleteVideoLabel} disableHoverListener={isTouch}>
                                                 <IconButton
                                                     color="error"
@@ -746,6 +761,14 @@ const VideosTable: React.FC<VideosTableProps> = ({
                 cancelText={t('cancel')}
                 isDanger={true}
             />
+
+            {sourcesVideo && (
+                <VideoSourcesDialog
+                    videoId={sourcesVideo.id}
+                    videoTitle={sourcesVideo.title}
+                    onClose={() => setSourcesVideo(null)}
+                />
+            )}
 
             <UploadThumbnailModal
                 open={uploadThumbnailVideoId !== null}

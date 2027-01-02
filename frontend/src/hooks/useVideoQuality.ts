@@ -3,7 +3,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useSnackbar } from '../contexts/SnackbarContext';
 import type { Video, VideoVariant, VideoVariantJob } from '../types';
 import { isRemoteVideo } from '../utils/libraryItem';
-import { pickLowerVariant, pickVariantForPreference, qualityLabel } from '../utils/videoQuality';
+import { canChooseAutomatically, pickLowerVariant, pickVariantForPreference, qualityLabel } from '../utils/videoQuality';
 import { usePreferredQuality } from './usePreferredQuality';
 import { useVideoVariants } from './useVideoVariants';
 
@@ -72,10 +72,11 @@ export function useVideoQuality({ videoId, video, originalSrc, originalMediaPath
     const select = (variantId: string | null) => {
         if (!videoId) return;
         setChoice({ videoId, variantId });
-        const height = variantId
-            ? data?.variants.find((variant) => variant.id === variantId)?.height
-            : undefined;
-        setPreference(height ?? 'original');
+        const variant = variantId ? data?.variants.find((candidate) => candidate.id === variantId) : undefined;
+        // Trying a file this browser will probably refuse says nothing about
+        // the quality wanted for other videos.
+        if (variant && !canChooseAutomatically(variant)) return;
+        setPreference(variant?.height ?? 'original');
     };
 
     // For this video only: an offer taken because playback stalls now says
@@ -90,7 +91,7 @@ export function useVideoQuality({ videoId, video, originalSrc, originalMediaPath
         if (!videoId || !selectedVariant) return;
         setChoice({ videoId, variantId: null });
         showSnackbar(
-            t('qualityVariantUnavailable', { quality: qualityLabel(selectedVariant.height) }),
+            t(selectedVariant.kind === 'uploaded' ? 'qualityAddedUnplayable' : 'qualityVariantUnavailable', { quality: qualityLabel(selectedVariant.height) }),
             'warning'
         );
         void variants.refresh();
@@ -104,7 +105,7 @@ export function useVideoQuality({ videoId, video, originalSrc, originalMediaPath
     if (trackedJobs.key !== activeKey) {
         if (videoId && trackedJobs.videoId === videoId && data) {
             const finished = trackedJobs.heights.filter((height) => !activeHeights.includes(height));
-            const variant = data.variants.find((candidate) => finished.includes(candidate.height));
+            const variant = data.variants.find((candidate) => candidate.kind !== 'uploaded' && finished.includes(candidate.height));
             if (variant) setReady({ videoId, variant });
         }
         setTrackedJobs({ key: activeKey, videoId, heights: activeHeights });

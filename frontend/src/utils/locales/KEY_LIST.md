@@ -11,7 +11,7 @@ UPDATE_KEY_LIST=1 npx vitest run src/utils/locales/__tests__/localeParity.test.t
 
 This list is intentionally unnumbered. When new keys are inserted, only the local section order changes.
 
-Total keys: 1713
+Total keys: 1730
 
 ## Summary
 
@@ -66,7 +66,7 @@ Total keys: 1713
 | Filename template reference (information panel) | 46 | `filenameRefInformationTitle` | `filenameRefItemNestedPathDesc` |
 | Statistics | 87 | `statisticsTitle` | `openCollection` |
 | Gesture Login (admin only) | 58 | `or` | `danmakuDelete` |
-| Player quality (variants) | 31 | `quality` | `qualityCancelFailed` |
+| Player quality (variants) | 48 | `quality` | `videoSourcesRemoveFailed` |
 | Multi-instance federation | 81 | `federationTitle` | `federationLoadError` |
 
 ### Author avatar management
@@ -1950,6 +1950,23 @@ Total keys: 1713
 | `qualityGenerateRequestFailed` |
 | `qualityDeleteFailed` |
 | `qualityCancelFailed` |
+| `qualityAdded` |
+| `qualityMayNotPlay` |
+| `qualityAddedUnplayable` |
+| `videoSourcesTitle` |
+| `videoSourcesDescription` |
+| `videoSourcesEmpty` |
+| `videoSourcesAdd` |
+| `videoSourcesChecking` |
+| `videoSourcesAdded` |
+| `videoSourcesRemove` |
+| `videoSourcesRemoveConfirm` |
+| `videoSourcesMissing` |
+| `videoSourcesDurationDiffers` |
+| `videoSourcesInvalid` |
+| `videoSourcesExists` |
+| `videoSourcesAddFailed` |
+| `videoSourcesRemoveFailed` |
 
 ### Multi-instance federation
 

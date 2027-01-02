@@ -2,7 +2,7 @@ import multer from "multer";
 import { VIDEOS_DIR } from "../../config/paths";
 import { createVideoUploadStorage } from "../../utils/videoUpload";
 
-const MAX_VIDEO_UPLOAD_FILE_SIZE = 100 * 1024 * 1024 * 1024;
+export const MAX_VIDEO_UPLOAD_FILE_SIZE = 100 * 1024 * 1024 * 1024;
 const MAX_BATCH_UPLOAD_FILES = 100;
 const MAX_BATCH_UPLOAD_TOTAL_SIZE = MAX_VIDEO_UPLOAD_FILE_SIZE;
 const MAX_SINGLE_UPLOAD_FIELDS = 4;
@@ -15,7 +15,7 @@ export const videoBatchUploadStorage = createVideoUploadStorage(VIDEOS_DIR, {
 
 // Browsers send the multipart filename as raw UTF-8, but busboy decodes it as
 // latin1 unless told otherwise, which garbles every non-ASCII name.
-const UPLOAD_FILENAME_CHARSET = "utf8";
+export const UPLOAD_FILENAME_CHARSET = "utf8";
 
 const videoUploadOptions: multer.Options = {
   storage: videoUploadStorage,

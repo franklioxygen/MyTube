@@ -1,7 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import type { VideoVariantsResponse } from '../../types';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { VideoVariant, VideoVariantsResponse } from '../../types';
 import {
     QUALITY_PREFERENCE_STORAGE_KEY,
+    canBrowserPlay,
+    pickLowerVariant,
     pickVariantForPreference,
     qualityLabel,
     readQualityPreference,
@@ -12,6 +14,8 @@ const list = (originalHeight: number | null, heights: number[]): VideoVariantsRe
     original: { height: originalHeight, width: null, fileSize: 1000, container: 'webm' },
     variants: heights.map((height) => ({
         id: `v${height}`,
+        kind: 'generated' as const,
+        videoCodec: 'h264',
         height,
         width: Math.round((height * 16) / 9),
         fileSize: height,
@@ -42,6 +46,37 @@ describe('pickVariantForPreference', () => {
 
     it('does not pick an original of unknown height for a preference', () => {
         expect(pickVariantForPreference(720, list(null, [480]))).toBe('v480');
+    });
+});
+
+describe('added versions', () => {
+    const added = (height: number, extra: Partial<VideoVariant> = {}): VideoVariant => ({
+        id: `a${height}`, kind: 'uploaded', height, width: 1, fileSize: 1, container: 'mp4', videoCodec: 'av1', url: '', ...extra,
+    });
+    const withAdded = (...files: VideoVariant[]) => ({ ...list(1080, [360]), variants: [...files, ...list(1080, [360]).variants] });
+
+    beforeEach(() => {
+        vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockImplementation((type) => (type.includes('hvc1') ? '' : 'probably'));
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    it('knows what this browser is likely to play', () => {
+        expect(canBrowserPlay(added(720))).toBe(true);
+        expect(canBrowserPlay(added(720, { videoCodec: 'hevc' }))).toBe(false);
+        expect(canBrowserPlay(added(720, { container: 'mkv' }))).toBe(false);
+        expect(canBrowserPlay(added(720, { videoCodec: 'mpeg4' }))).toBe(false);
+        expect(canBrowserPlay(added(720, { videoCodec: null }))).toBe(false);
+    });
+
+    it('are chosen like generated copies, unless this browser is unlikely to play them', () => {
+        expect(pickVariantForPreference(720, withAdded(added(720)))).toBe('a720');
+        expect(pickVariantForPreference(720, withAdded(added(720, { videoCodec: 'hevc' })))).toBe('v360');
+        expect(pickLowerVariant(withAdded(added(720)), null)?.id).toBe('a720');
+        expect(pickLowerVariant(withAdded(added(720, { container: 'mkv' })), null)?.id).toBe('v360');
+    });
+
+    it('never open on their own without a preference', () => {
+        expect(pickVariantForPreference('original', withAdded(added(720)))).toBeNull();
     });
 });
 

@@ -23,3 +23,6 @@ export const VIDEO_CONTAINER_OPTIONS: {
   { value: "webm", labelKey: "preferredVideoContainer_webm" },
   { value: "mkv", labelKey: "preferredVideoContainer_mkv" },
 ];
+
+/** What a file picker for videos offers: the formats the server accepts. */
+export const VIDEO_INPUT_ACCEPT = "video/*,.mp4,.webm,.mkv,.avi,.mov,.m4v,.flv,.3gp";
