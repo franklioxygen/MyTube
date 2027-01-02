@@ -86,6 +86,12 @@ const MAX_AUDIO_DECODE_QUEUE = 48;
 const REBUFFER_FRAMES = 8;
 const REBUFFER_AUDIO_CHUNKS = 12;
 /**
+ * How much media must be downloaded before playback resumes after a stall. The
+ * decoded queues hold about half a second, so resuming on those alone over a
+ * slow connection plays for a second and stalls again, over and over.
+ */
+const REBUFFER_SECONDS = 5;
+/**
  * How long to wait for a blocked `AudioContext` to start. Autoplay policy can
  * leave `resume()` pending indefinitely, resolve it with the context still
  * suspended, or reject it, depending on the engine — so the outcome is decided
@@ -189,6 +195,12 @@ export class CompatibilityPlaybackEngine {
     private demuxEnded = false;
     private flushed = false;
     private awaitingKeyframe = true;
+    /**
+     * Whether anything has played since the source opened or was last sought.
+     * Until then `buffering` is the wait for the first output, which should be
+     * short, rather than a connection that could not keep up.
+     */
+    private hasPlayed = false;
     private destroyed = false;
     /**
      * Decoded output ending at or before this point (µs, origin-relative) is
@@ -268,7 +280,12 @@ export class CompatibilityPlaybackEngine {
             }
         }
 
-        if (!(await this.resumeClock())) {
+        const running = await this.resumeClock();
+        // A read can fail for good meanwhile, and that has to stay on screen.
+        if (this.destroyed || ['error'].includes(this.status)) {
+            return;
+        }
+        if (!running) {
             // Autoplay was refused. Stay ready so the play control still works;
             // the next call comes from a real user gesture and will succeed.
             this.setStatus(this.pausedMediaTime > 0 ? 'paused' : 'ready');
@@ -383,6 +400,7 @@ export class CompatibilityPlaybackEngine {
             // Retire any read already in flight before touching the demuxer, so
             // it cannot reposition the byte stream under a pending request.
             this.seekGeneration += 1;
+            demuxer.interrupt();
             await this.pumpTask?.catch(() => undefined);
 
             this.stopScheduledAudio();
@@ -397,6 +415,7 @@ export class CompatibilityPlaybackEngine {
             this.demuxEnded = false;
             this.flushed = false;
             this.awaitingKeyframe = true;
+            this.hasPlayed = false;
             this.presentFromUs = null;
             this.resetDecoders();
 
@@ -420,7 +439,9 @@ export class CompatibilityPlaybackEngine {
         this.lastPacketTime = landed;
         this.lastPacketEndTime = landed;
         this.options.onSeeked?.(this.pausedMediaTime);
-        await this.pump();
+        // Not awaited: without a network the first packet can take minutes, and
+        // the player holds back pause and further seeks until this one returns.
+        void this.pump();
 
         if (wasPlaying) {
             await this.play();
@@ -710,6 +731,8 @@ export class CompatibilityPlaybackEngine {
                 await this.audioDecoder?.flush();
             }
         } catch (error) {
+            // A seek gave up on this read; what it was for no longer matters.
+            if (generation !== this.seekGeneration) return;
             this.fail(error);
         }
     }
@@ -889,6 +912,7 @@ export class CompatibilityPlaybackEngine {
                 this.enterBuffering();
             } else {
                 const now = this.mediaTime;
+                this.hasPlayed = true;
                 this.drawDueFrames(now);
                 this.scheduleDueAudio(now);
                 void this.pump();
@@ -928,6 +952,9 @@ export class CompatibilityPlaybackEngine {
     private hasRebuffered(): boolean {
         if (this.demuxEnded) {
             return true;
+        }
+        if (this.hasPlayed && !this.demuxer?.hasBuffered(REBUFFER_SECONDS)) {
+            return false;
         }
         const videoReady =
             !this.videoDecoder || this.frameQueue.length >= REBUFFER_FRAMES;
@@ -985,11 +1012,12 @@ export class CompatibilityPlaybackEngine {
         const resumeAt =
             oldest === null ? this.pausedMediaTime : Math.min(this.pausedMediaTime, oldest);
 
-        if (!(await this.resumeClock())) {
-            this.setStatus('paused');
+        const running = await this.resumeClock();
+        if (this.status !== 'buffering') {
             return;
         }
-        if (this.status !== 'buffering') {
+        if (!running) {
+            this.setStatus('paused');
             return;
         }
         this.rebaseClock(resumeAt);

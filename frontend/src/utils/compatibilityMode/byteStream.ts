@@ -6,12 +6,33 @@
  * window of a streamed `fetch` response so a demuxer can walk the file
  * forwards cheaply, and re-issues a ranged request when it needs to jump
  * (an MP4 `moov` box sitting after `mdat` is the motivating case).
+ *
+ * The browser also rides out a bad network for `<video>`, so this does too: it
+ * downloads ahead of the demuxer, and a connection that drops or goes silent
+ * is replaced by one that continues from the last byte received.
  */
 
 const INITIAL_CAPACITY = 1 << 16; // 64 KiB
 const TRIM_THRESHOLD = 1 << 20; // reclaim consumed bytes past 1 MiB
 /** Jumping further ahead than this reopens the connection instead of draining. */
 const MAX_FORWARD_DRAIN = 512 * 1024;
+
+/** A connection that delivers nothing for this long is replaced. */
+const STALL_TIMEOUT_MS = 20_000;
+const RETRY_BASE_DELAY_MS = 500;
+const RETRY_MAX_DELAY_MS = 5_000;
+/** Retries before the first byte ever arrives: a source that never worked should say so soon. */
+const MAX_OPENING_RETRIES = 3;
+/** How long a reader waits for a source that did work to come back. */
+const RETRY_GIVE_UP_MS = 5 * 60_000;
+
+/** An answer that asking again will not change, such as a deleted file. */
+class MediaRequestError extends Error {}
+
+const INTERRUPTED = "Media read was interrupted";
+
+const isTransientStatus = (status: number): boolean =>
+  status >= 500 || status === 408 || status === 425 || status === 429;
 
 export interface ByteStreamOptions {
   signal?: AbortSignal;
@@ -45,21 +66,40 @@ export class ByteStream {
   private cursor = 0;
 
   private reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+  private connection: AbortController | null = null;
   private pendingSkip = 0;
   private eof = false;
+  /** Whether this source has ever delivered a byte. */
+  private delivered = false;
+
+  /** The one network read in flight, shared by the demuxer and the read-ahead. */
+  private pullTask: Promise<boolean> | null = null;
+  /** Bumped by every jump and by close, so a read for the old position is dropped. */
+  private epoch = 0;
+  /** When the demuxer last asked for bytes. */
+  private askedAt = 0;
+
+  private readAheadBytes = 0;
+  /** How far the demuxer jumps back and forth around its furthest read. */
+  private reach = 0;
+  /** The epoch the read-ahead is running for, or null while it is idle. */
+  private fillingEpoch: number | null = null;
+  private interrupted = false;
+  private rejectWait: ((error: Error) => void) | null = null;
 
   constructor(url: string, options: ByteStreamOptions = {}) {
     this.url = url;
     this.signal = options.signal;
     this.credentials = options.credentials ?? "same-origin";
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
+    this.signal?.addEventListener("abort", () => this.connection?.abort());
   }
 
   get position(): number {
     return this.cursor;
   }
 
-  /** Bytes already buffered ahead of the cursor. */
+  /** Bytes already buffered ahead of the cursor; negative after a seek past them. */
   get available(): number {
     return this.windowEnd - this.cursor;
   }
@@ -77,6 +117,24 @@ export class ByteStream {
     });
   }
 
+  /**
+   * From here on, keep `bytes` downloaded ahead of the cursor. `reach` is for a
+   * demuxer that moves between tracks: jumps up to that far back or forward
+   * stay on the open connection.
+   */
+  startReadAhead(bytes: number, reach = 0): void {
+    this.readAheadBytes = bytes;
+    this.reach = reach;
+  }
+
+  /**
+   * Whether the bytes up to `offset` have arrived, or will not arrive any
+   * sooner by waiting: the read-ahead is full, finished, failed or not running.
+   */
+  hasReached(offset: number): boolean {
+    return offset <= this.windowEnd || this.fillingEpoch !== this.epoch;
+  }
+
   private get windowEnd(): number {
     return this.windowStart + (this.dataEnd - this.dataStart);
   }
@@ -90,12 +148,32 @@ export class ByteStream {
    * Returns false when the stream ended first.
    */
   async ensure(count: number): Promise<boolean> {
+    void this.readAhead();
+    this.askedAt = Date.now();
     while (this.available < count) {
-      if (!(await this.pull())) {
+      if (this.interrupted) throw new Error(INTERRUPTED);
+      const interruption = new Promise<never>((_, reject) => {
+        this.rejectWait = reject;
+      });
+      if (!(await Promise.race([this.pull(), interruption]))) {
         return false;
       }
     }
     return true;
+  }
+
+  /**
+   * Fail every read that has to wait for the network, which can take minutes,
+   * until `resume`. That includes a read still working through downloaded bytes
+   * now. The connection stays for the seek that follows to reuse or replace.
+   */
+  interrupt(): void {
+    this.interrupted = true;
+    this.rejectWait?.(new Error(INTERRUPTED));
+  }
+
+  resume(): void {
+    this.interrupted = false;
   }
 
   /**
@@ -133,20 +211,17 @@ export class ByteStream {
       return;
     }
 
+    const drainLimit = Math.max(this.reach, this.reader ? MAX_FORWARD_DRAIN : 0);
     if (
-      this.reader &&
       offset > this.windowEnd &&
-      offset - this.windowEnd <= MAX_FORWARD_DRAIN
+      offset - this.windowEnd <= drainLimit
     ) {
-      this.cursor = this.windowEnd;
-      if (await this.ensure(offset - this.cursor)) {
-        this.cursor = offset;
-        this.trim();
-        return;
-      }
+      // The next read waits for it, so that a seek never waits for the network.
+      this.cursor = offset;
+      return;
     }
 
-    await this.closeReader();
+    this.supersede();
     this.dataStart = 0;
     this.dataEnd = 0;
     this.windowStart = offset;
@@ -155,78 +230,209 @@ export class ByteStream {
   }
 
   async close(): Promise<void> {
-    await this.closeReader();
+    this.readAheadBytes = 0;
+    this.supersede();
   }
 
-  private async pull(): Promise<boolean> {
-    if (this.eof) {
+  /** Abandon the connection and whatever is waiting on it. */
+  private supersede(): void {
+    this.epoch += 1;
+    this.pullTask = null;
+    this.dropConnection();
+  }
+
+  /** Download until `readAheadBytes` are waiting, without holding up the demuxer. */
+  private async readAhead(): Promise<void> {
+    const epoch = this.epoch;
+    if (this.fillingEpoch === epoch) {
+      return;
+    }
+    this.fillingEpoch = epoch;
+    try {
+      while (this.available < this.readAheadBytes && (await this.pull())) {
+        if (epoch !== this.epoch) return;
+      }
+    } catch {
+      // Only matters once the demuxer runs out, and its own read reports it.
+    } finally {
+      if (this.fillingEpoch === epoch) this.fillingEpoch = null;
+    }
+  }
+
+  /** Append the next bytes from the network. Returns false at the end of the file. */
+  private pull(): Promise<boolean> {
+    if (!this.pullTask) {
+      const task = this.pullWithRetry(this.epoch).finally(() => {
+        if (this.pullTask === task) this.pullTask = null;
+      });
+      this.pullTask = task;
+    }
+    return this.pullTask;
+  }
+
+  private async pullWithRetry(epoch: number): Promise<boolean> {
+    let failingSince: number | null = null;
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        return await this.pullOnce(epoch);
+      } catch (error) {
+        if (epoch !== this.epoch) throw error;
+        this.dropConnection();
+        failingSince ??= Date.now();
+        if (!this.canRetry(error, attempt, failingSince)) throw error;
+        const delay = Math.min(
+          RETRY_MAX_DELAY_MS,
+          RETRY_BASE_DELAY_MS * 2 ** attempt
+        );
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        if (epoch !== this.epoch) throw error;
+      }
+    }
+  }
+
+  private canRetry(
+    error: unknown,
+    attempt: number,
+    failingSince: number
+  ): boolean {
+    if (this.signal?.aborted || error instanceof MediaRequestError) {
       return false;
     }
-    if (!this.reader) {
-      await this.openReaderAt(this.windowEnd);
+    if (!this.delivered) {
+      return attempt < MAX_OPENING_RETRIES;
     }
-    const { done, value } = await this.reader!.read();
-    if (done || !value) {
+    // Counted from the demuxer's latest request: an outage the read-ahead met
+    // while playback was paused must not use up the time it has now.
+    return Date.now() - Math.max(failingSince, this.askedAt) < RETRY_GIVE_UP_MS;
+  }
+
+  private async pullOnce(epoch: number): Promise<boolean> {
+    // Checked against the size too: a connection lost right after the last byte
+    // would otherwise be reopened past the end of the file, which is an error.
+    if (
+      this.eof ||
+      (this.totalSize !== null && this.windowEnd >= this.totalSize)
+    ) {
       this.eof = true;
       return false;
     }
+    const reader = this.reader ?? (await this.openReader(epoch));
+    for (;;) {
+      const { done, value } = await this.orStall(reader.read());
+      if (epoch !== this.epoch) {
+        throw new Error("Media read was superseded");
+      }
+      if (done || !value) {
+        if (this.totalSize !== null && this.windowEnd < this.totalSize) {
+          throw new Error("Media connection closed early");
+        }
+        this.eof = true;
+        return false;
+      }
 
-    let bytes = value;
-    if (this.pendingSkip > 0) {
-      const skipped = Math.min(this.pendingSkip, bytes.length);
-      bytes = bytes.subarray(skipped);
+      const skipped = Math.min(this.pendingSkip, value.length);
       this.pendingSkip -= skipped;
+      // Bytes that are only skipped are no progress: returning for them would
+      // restart the retry limit on a connection that never gets past them.
+      if (skipped < value.length) {
+        this.append(value.subarray(skipped));
+        this.delivered = true;
+        return true;
+      }
     }
-    if (bytes.length > 0) {
-      this.append(bytes);
-    }
-    return true;
   }
 
-  private async openReaderAt(offset: number): Promise<void> {
+  /** `promise`, or a failure once the network has been silent for too long. */
+  private async orStall<T>(promise: Promise<T>): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([
+        promise,
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(
+            () => reject(new Error("Media connection timed out")),
+            STALL_TIMEOUT_MS
+          );
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /** Connect at the end of the window, so a replaced connection leaves no gap. */
+  private async openReader(
+    epoch: number
+  ): Promise<ReadableStreamDefaultReader<Uint8Array>> {
+    const offset = this.windowEnd;
     const headers: Record<string, string> = {};
     if (offset > 0) {
       headers.Range = `bytes=${offset}-`;
     }
 
-    const response = await this.fetchImpl(this.url, {
-      headers,
-      credentials: this.credentials,
-      signal: this.signal,
-    });
+    const connection = new AbortController();
+    this.connection = connection;
+    if (this.signal?.aborted) connection.abort();
+    const response = await this.orStall(
+      this.fetchImpl(this.url, {
+        headers,
+        credentials: this.credentials,
+        signal: connection.signal,
+      })
+    );
+    if (epoch !== this.epoch) {
+      void response.body?.cancel().catch(() => undefined);
+      throw new Error("Media read was superseded");
+    }
 
     if (!response.ok) {
-      throw new Error(`Media request failed with status ${response.status}`);
+      const message = `Media request failed with status ${response.status}`;
+      throw isTransientStatus(response.status)
+        ? new Error(message)
+        : new MediaRequestError(message);
     }
     if (!response.body) {
-      throw new Error("Media response has no readable body");
+      throw new MediaRequestError("Media response has no readable body");
     }
 
-    this.readTotalSize(response, offset);
+    // Kept as first reported: the read-ahead swallows this error, and adopting
+    // the new size would let the demuxer's next read accept the other file.
+    const size = this.statedSize(response);
+    if (size !== null && this.totalSize !== null && size !== this.totalSize) {
+      throw new MediaRequestError("The media file changed during playback");
+    }
+    this.totalSize ??= size;
 
     // A server that ignores Range restarts at byte 0; drop the prefix by hand.
     this.pendingSkip = offset > 0 && response.status !== 206 ? offset : 0;
     this.reader = response.body.getReader();
+    return this.reader;
   }
 
-  private readTotalSize(response: Response, offset: number): void {
+  /** The size of the whole file according to this response, if it says. */
+  private statedSize(response: Response): number | null {
     const contentRange = response.headers.get("Content-Range");
     if (contentRange) {
       const total = Number.parseInt(contentRange.split("/")[1] ?? "", 10);
       if (Number.isFinite(total)) {
-        this.totalSize = total;
-        return;
+        return total;
       }
     }
-    if (offset === 0) {
+    // A partial response states the length of its part here, and a compressed
+    // one its compressed length, not the size of the file.
+    if (
+      response.status !== 206 &&
+      !response.headers.get("Content-Encoding")
+    ) {
       const length = Number.parseInt(
         response.headers.get("Content-Length") ?? "",
         10
       );
       if (Number.isFinite(length)) {
-        this.totalSize = length;
+        return length;
       }
     }
+    return null;
   }
 
   private append(bytes: Uint8Array): void {
@@ -247,24 +453,20 @@ export class ByteStream {
   }
 
   private trim(): void {
-    const consumed = this.cursor - this.windowStart;
+    const consumed = this.cursor - this.reach - this.windowStart;
     if (consumed >= TRIM_THRESHOLD) {
       this.dataStart += consumed;
-      this.windowStart = this.cursor;
+      this.windowStart += consumed;
     }
   }
 
-  private async closeReader(): Promise<void> {
-    const reader = this.reader;
+  private dropConnection(): void {
+    const { reader, connection } = this;
     this.reader = null;
+    this.connection = null;
     this.pendingSkip = 0;
-    if (!reader) {
-      return;
-    }
-    try {
-      await reader.cancel();
-    } catch {
-      // A cancelled/aborted body is expected when we jump or tear down.
-    }
+    connection?.abort();
+    // A cancelled/aborted body is expected when we jump or tear down.
+    void reader?.cancel().catch(() => undefined);
   }
 }

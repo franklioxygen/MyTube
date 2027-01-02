@@ -8,6 +8,8 @@ export interface FakeFetchOptions {
   /** Emulate a server that ignores `Range` and always replies with the whole file. */
   ignoreRange?: boolean;
   chunkSize?: number;
+  /** Break every connection after it delivered this many bytes. */
+  dropAfter?: number;
 }
 
 export interface FakeFetch {
@@ -20,7 +22,7 @@ export const createFakeMediaFetch = (
   bytes: Uint8Array,
   options: FakeFetchOptions = {}
 ): FakeFetch => {
-  const { ignoreRange = false, chunkSize = 8 } = options;
+  const { ignoreRange = false, chunkSize = 8, dropAfter = Infinity } = options;
   const requestedOffsets: number[] = [];
 
   const fetchImpl = (async (_input: RequestInfo | URL, init?: RequestInit) => {
@@ -38,6 +40,10 @@ export const createFakeMediaFetch = (
       pull(controller) {
         if (offset >= payload.length) {
           controller.close();
+          return;
+        }
+        if (offset >= dropAfter) {
+          controller.error(new TypeError("network error"));
           return;
         }
         controller.enqueue(payload.subarray(offset, offset + chunkSize));

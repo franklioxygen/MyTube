@@ -20,6 +20,21 @@ export const MAX_SAMPLE_TABLE_ENTRIES = 8_000_000;
 /** Largest `moov` box we will buffer. */
 export const MAX_MOOV_BYTES = 64 * 1024 * 1024;
 
+/**
+ * Encoded media to keep downloaded ahead of playback. Leaves room in a 32 MiB
+ * buffer, and holds 20 seconds of 10 Mbps video.
+ */
+export const READ_AHEAD_BYTES = 24 * 1024 * 1024;
+
+/** The same for an audio track with a connection of its own, about a minute of it. */
+export const AUDIO_READ_AHEAD_BYTES = 1024 * 1024;
+
+/**
+ * Tracks whose samples lie further apart than this in the file are read over
+ * separate connections instead of being kept in memory between them.
+ */
+export const MAX_INTERLEAVE_REACH_BYTES = 4 * 1024 * 1024;
+
 /** Largest EBML header element (`Info`, `Tracks`, `BlockGroup`) we will buffer. */
 export const MAX_HEADER_ELEMENT_BYTES = 8 * 1024 * 1024;
 
