@@ -395,6 +395,7 @@ export class CompatibilityPlaybackEngine {
             // Retire any read already in flight before touching the demuxer, so
             // it cannot reposition the byte stream under a pending request.
             this.seekGeneration += 1;
+            demuxer.interrupt();
             await this.pumpTask?.catch(() => undefined);
 
             this.stopScheduledAudio();
@@ -723,6 +724,8 @@ export class CompatibilityPlaybackEngine {
                 await this.audioDecoder?.flush();
             }
         } catch (error) {
+            // A seek gave up on this read; what it was for no longer matters.
+            if (generation !== this.seekGeneration) return;
             this.fail(error);
         }
     }

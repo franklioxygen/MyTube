@@ -55,6 +55,11 @@ export interface MediaDemuxer {
    */
   seek(timeUs: number): Promise<number>;
   /**
+   * Make a `next` that is waiting for the network reject now. Only a `seek` may
+   * follow, because the packet being read is lost.
+   */
+  interrupt(): void;
+  /**
    * Whether the next `seconds` of media are downloaded, or waiting longer would
    * not change that. Never false for good: a caller may wait on it.
    */

@@ -82,6 +82,7 @@ export class ByteStream {
   private reach = 0;
   /** The epoch the read-ahead is running for, or null while it is idle. */
   private fillingEpoch: number | null = null;
+  private rejectWait: ((error: Error) => void) | null = null;
 
   constructor(url: string, options: ByteStreamOptions = {}) {
     this.url = url;
@@ -147,11 +148,22 @@ export class ByteStream {
     void this.readAhead();
     this.askedAt = Date.now();
     while (this.available < count) {
-      if (!(await this.pull())) {
+      const interrupted = new Promise<never>((_, reject) => {
+        this.rejectWait = reject;
+      });
+      if (!(await Promise.race([this.pull(), interrupted]))) {
         return false;
       }
     }
     return true;
+  }
+
+  /**
+   * Fail a read that is waiting for the network, which can take minutes, so the
+   * caller can seek. The connection stays for the seek to reuse or replace.
+   */
+  interrupt(): void {
+    this.rejectWait?.(new Error("Media read was interrupted"));
   }
 
   /**
@@ -376,11 +388,13 @@ export class ByteStream {
       throw new MediaRequestError("Media response has no readable body");
     }
 
-    const knownSize = this.totalSize;
-    this.readTotalSize(response, offset);
-    if (knownSize !== null && this.totalSize !== knownSize) {
+    // Kept as first reported: the read-ahead swallows this error, and adopting
+    // the new size would let the demuxer's next read accept the other file.
+    const size = this.statedSize(response, offset);
+    if (size !== null && this.totalSize !== null && size !== this.totalSize) {
       throw new MediaRequestError("The media file changed during playback");
     }
+    this.totalSize ??= size;
 
     // A server that ignores Range restarts at byte 0; drop the prefix by hand.
     this.pendingSkip = offset > 0 && response.status !== 206 ? offset : 0;
@@ -388,13 +402,13 @@ export class ByteStream {
     return this.reader;
   }
 
-  private readTotalSize(response: Response, offset: number): void {
+  /** The size of the whole file according to this response, if it says. */
+  private statedSize(response: Response, offset: number): number | null {
     const contentRange = response.headers.get("Content-Range");
     if (contentRange) {
       const total = Number.parseInt(contentRange.split("/")[1] ?? "", 10);
       if (Number.isFinite(total)) {
-        this.totalSize = total;
-        return;
+        return total;
       }
     }
     if (offset === 0) {
@@ -403,9 +417,10 @@ export class ByteStream {
         10
       );
       if (Number.isFinite(length)) {
-        this.totalSize = length;
+        return length;
       }
     }
+    return null;
   }
 
   private append(bytes: Uint8Array): void {

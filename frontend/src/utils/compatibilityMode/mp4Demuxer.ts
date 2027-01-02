@@ -775,6 +775,11 @@ export async function createMp4Demuxer(
       return chosen.timestamp;
     },
 
+    interrupt(): void {
+      videoStream.interrupt();
+      audioStream.interrupt();
+    },
+
     hasBuffered(seconds: number): boolean {
       const until = (samples[cursor]?.timestamp ?? 0) + seconds * 1e6;
       for (let index = cursor; index < samples.length; index += 1) {

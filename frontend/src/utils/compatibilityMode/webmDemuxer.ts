@@ -810,6 +810,10 @@ export async function createWebmDemuxer(
       return chosen.timeUs;
     },
 
+    interrupt(): void {
+      stream.interrupt();
+    },
+
     hasBuffered(seconds: number): boolean {
       // Clusters do not say how long they are in advance, so go by the average
       // bitrate. Without a size or duration there is nothing to wait for.

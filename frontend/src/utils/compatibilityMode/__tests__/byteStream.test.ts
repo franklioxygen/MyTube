@@ -251,6 +251,44 @@ describe("ByteStream on an unreliable network", () => {
       /changed during playback/
     );
   });
+
+  it("still refuses a changed file that the read-ahead met first", async () => {
+    const before = createFakeMediaFetch(bytes, { dropAfter: 16 });
+    const after = createFakeMediaFetch(new Uint8Array(100));
+    let calls = 0;
+    const fetchImpl = ((...args: Parameters<typeof fetch>) => {
+      calls += 1;
+      return (calls === 1 ? before : after).fetchImpl(...args);
+    }) as typeof fetch;
+    const stream = new ByteStream(URL, { fetchImpl });
+    stream.startReadAhead(64);
+    await stream.require(8);
+
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(calls).toBe(2);
+
+    await expect(settleWithin(stream.require(32), 60_000)).rejects.toThrow(
+      /changed during playback/
+    );
+  });
+
+  it("lets a waiting read be interrupted, keeping what was downloaded", async () => {
+    const { stream, restore } = openOutage();
+    const waiting = stream.require(64);
+    waiting.catch(() => undefined);
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    stream.interrupt();
+    await expect(waiting).rejects.toThrow(/interrupted/);
+
+    await stream.seek(4);
+    expect(Array.from(await stream.require(8))).toEqual(
+      Array.from(bytes.subarray(4, 12))
+    );
+    restore();
+    const rest = await settleWithin(stream.require(52), 10_000);
+    expect(Array.from(rest)).toEqual(Array.from(bytes.subarray(12)));
+  });
 });
 
 describe("ByteStream read-ahead", () => {
@@ -270,18 +308,50 @@ describe("ByteStream read-ahead", () => {
   });
 
   it("drops a read for the old position when jumping away", async () => {
-    const { fake, stream } = openStream();
-    stream.startReadAhead(64);
-    await stream.require(1);
-    await stream.seek(40);
-    // Nothing is buffered at the new position yet, whatever was under way.
-    await stream.seek(4);
-
-    expect(Array.from(await stream.require(4))).toEqual([4, 5, 6, 7]);
+    const file = Uint8Array.from({ length: 2 * 1024 * 1024 }, (_, i) => i % 251);
+    const fake = createFakeMediaFetch(file, { chunkSize: 64 * 1024 });
+    const connections: AbortSignal[] = [];
+    let deliverLate: () => void = () => undefined;
+    const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      connections.push(init!.signal!);
+      const response = await fake.fetchImpl(input, init);
+      if (connections.length > 1) return response;
+      // The first connection delivers a little and then holds the next read.
+      let held = false;
+      const reader = {
+        read: () => {
+          if (!held) {
+            held = true;
+            return Promise.resolve({ done: false, value: file.slice(0, 1024) });
+          }
+          return new Promise((resolve) => {
+            deliverLate = () =>
+              resolve({ done: false, value: new Uint8Array(4096).fill(255) });
+          });
+        },
+        cancel: async () => undefined,
+      };
+      return {
+        ok: true,
+        status: 200,
+        headers: response.headers,
+        body: { getReader: () => reader },
+      } as unknown as Response;
+    }) as typeof fetch;
+    const stream = new ByteStream("https://example.test/media", { fetchImpl });
+    stream.startReadAhead(256 * 1024);
+    await stream.require(16);
     await turn();
-    expect(Array.from(await stream.require(56))).toEqual(
-      Array.from(bytes.subarray(8))
+
+    const target = 1536 * 1024;
+    await stream.seek(target);
+    expect(connections[0].aborted).toBe(true);
+    const read = stream.require(8192);
+    deliverLate();
+
+    expect(Array.from(await read)).toEqual(
+      Array.from(file.subarray(target, target + 8192))
     );
-    expect(fake.requestedOffsets[0]).toBe(0);
+    expect(fake.requestedOffsets).toEqual([0, target]);
   });
 });

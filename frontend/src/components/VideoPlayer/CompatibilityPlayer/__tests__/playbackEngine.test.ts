@@ -259,6 +259,7 @@ const buildDemuxer = (options: DemuxerOptions = {}) => {
 
   let index = 0;
   let releaseStall: (() => void) | null = null;
+  let interruptStall: ((error: Error) => void) | null = null;
   let stallReleased = false;
   const seeks: number[] = [];
   // A demuxer reads one byte stream, so next() and seek() must never overlap.
@@ -308,8 +309,9 @@ const buildDemuxer = (options: DemuxerOptions = {}) => {
         await Promise.resolve();
         if (seekInFlight) overlappingReads += 1;
         if (stallAfter !== undefined && !stallReleased && index >= stallAfter) {
-          await new Promise<void>((resolve) => {
+          await new Promise<void>((resolve, reject) => {
             releaseStall = resolve;
+            interruptStall = reject;
           });
         }
         return index < packets.length ? packets[index++] : null;
@@ -318,6 +320,7 @@ const buildDemuxer = (options: DemuxerOptions = {}) => {
       }
     },
     hasBuffered: vi.fn(() => true),
+    interrupt: () => interruptStall?.(new Error("Media read was interrupted")),
     close: vi.fn(async () => undefined),
   };
 
@@ -949,6 +952,27 @@ describe("CompatibilityPlaybackEngine", () => {
     await settle();
 
     expect(videoDecoders[0].decoded.length).toBeGreaterThan(0);
+    await engine.destroy();
+  });
+
+  it("seeks at once while a read is still waiting for the network", async () => {
+    // Regression: a read may retry for minutes, and the seek waited for it.
+    const { seeks } = buildDemuxer({ packets: packetsUpTo(4), stallAfter: 12 });
+    const onSeeked = vi.fn();
+    const snapshots: PlaybackSnapshot[] = [];
+    const engine = new CompatibilityPlaybackEngine(fakeCanvas(), {
+      onChange: (snapshot) => snapshots.push(snapshot),
+      onSeeked,
+    });
+    await engine.load("https://example.test/media");
+    await settle();
+
+    void engine.seek(0);
+    await settle();
+
+    expect(seeks).toHaveLength(1);
+    expect(onSeeked).toHaveBeenCalledWith(0);
+    expect(snapshots[snapshots.length - 1].status).not.toBe("error");
     await engine.destroy();
   });
 
