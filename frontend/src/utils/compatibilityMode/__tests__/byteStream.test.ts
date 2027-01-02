@@ -34,6 +34,20 @@ describe("ByteStream", () => {
     await expect(stream.require(8)).rejects.toThrow(/Unexpected end of media/);
   });
 
+  it("does not take the length of a compressed response for the file size", async () => {
+    const fake = createFakeMediaFetch(bytes);
+    const fetchImpl = (async (...args: Parameters<typeof fetch>) => {
+      const response = await fake.fetchImpl(...args);
+      response.headers.set("Content-Encoding", "gzip");
+      response.headers.set("Content-Length", "20");
+      return response;
+    }) as typeof fetch;
+    const stream = new ByteStream("https://example.test/media", { fetchImpl });
+
+    expect(Array.from(await stream.require(64))).toEqual(Array.from(bytes));
+    expect(stream.totalSize).toBeNull();
+  });
+
   it("serves a short forward seek from the open connection", async () => {
     const { fake, stream } = openStream();
 

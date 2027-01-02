@@ -1010,6 +1010,40 @@ describe("CompatibilityPlaybackEngine", () => {
     await engine.destroy();
   });
 
+  it("keeps reporting a failure that arrives while the clock restarts", async () => {
+    // Regression: the read after a seek runs alongside play(), which then
+    // replaced the error with a paused player that could do nothing.
+    const { demuxer } = buildDemuxer({ packets: withKeyframes(packetsUpTo(4)) });
+    const snapshots: PlaybackSnapshot[] = [];
+    const engine = new CompatibilityPlaybackEngine(fakeCanvas(), {
+      onChange: (snapshot) => snapshots.push(snapshot),
+    });
+    const latest = () => snapshots[snapshots.length - 1];
+    await engine.load("https://example.test/media");
+    await settle();
+    await engine.play();
+
+    let finishResume: () => void = () => undefined;
+    audioContexts[0].resume = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finishResume = resolve;
+        })
+    );
+    demuxer.next = async () => {
+      throw new Error("Media request failed with status 404");
+    };
+    const seeking = engine.seek(2);
+    await settle();
+    expect(latest().status).toBe("error");
+
+    finishResume();
+    await seeking;
+    await settle();
+    expect(latest().status).toBe("error");
+    expect(latest().error).toMatch(/404/);
+  });
+
   it("does not read from the demuxer while a seek is repositioning it", async () => {
     // The decoders' dequeue events fire independently of the render loop, so a
     // pump could start mid-seek and read from a byte stream the demuxer was

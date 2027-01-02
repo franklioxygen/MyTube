@@ -418,8 +418,12 @@ export class ByteStream {
         return total;
       }
     }
-    // A partial response states the length of its part here, not of the file.
-    if (response.status !== 206) {
+    // A partial response states the length of its part here, and a compressed
+    // one its compressed length, not the size of the file.
+    if (
+      response.status !== 206 &&
+      !response.headers.get("Content-Encoding")
+    ) {
       const length = Number.parseInt(
         response.headers.get("Content-Length") ?? "",
         10

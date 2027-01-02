@@ -280,7 +280,12 @@ export class CompatibilityPlaybackEngine {
             }
         }
 
-        if (!(await this.resumeClock())) {
+        const running = await this.resumeClock();
+        // A read can fail for good meanwhile, and that has to stay on screen.
+        if (this.destroyed || ['error'].includes(this.status)) {
+            return;
+        }
+        if (!running) {
             // Autoplay was refused. Stay ready so the play control still works;
             // the next call comes from a real user gesture and will succeed.
             this.setStatus(this.pausedMediaTime > 0 ? 'paused' : 'ready');
@@ -1007,11 +1012,12 @@ export class CompatibilityPlaybackEngine {
         const resumeAt =
             oldest === null ? this.pausedMediaTime : Math.min(this.pausedMediaTime, oldest);
 
-        if (!(await this.resumeClock())) {
-            this.setStatus('paused');
+        const running = await this.resumeClock();
+        if (this.status !== 'buffering') {
             return;
         }
-        if (this.status !== 'buffering') {
+        if (!running) {
+            this.setStatus('paused');
             return;
         }
         this.rebaseClock(resumeAt);
