@@ -99,7 +99,7 @@ export class ByteStream {
     return this.cursor;
   }
 
-  /** Bytes already buffered ahead of the cursor. */
+  /** Bytes already buffered ahead of the cursor; negative after a seek past them. */
   get available(): number {
     return this.windowEnd - this.cursor;
   }
@@ -216,12 +216,9 @@ export class ByteStream {
       offset > this.windowEnd &&
       offset - this.windowEnd <= drainLimit
     ) {
-      this.cursor = this.windowEnd;
-      if (await this.ensure(offset - this.cursor)) {
-        this.cursor = offset;
-        this.trim();
-        return;
-      }
+      // The next read waits for it, so that a seek never waits for the network.
+      this.cursor = offset;
+      return;
     }
 
     this.supersede();

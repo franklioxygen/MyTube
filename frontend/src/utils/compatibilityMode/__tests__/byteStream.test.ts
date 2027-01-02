@@ -299,6 +299,25 @@ describe("ByteStream on an unreliable network", () => {
     );
   });
 
+  it("never waits for the network to seek", async () => {
+    const { stream, restore } = openOutage();
+    stream.startReadAhead(64, 32);
+    await stream.ensure(16);
+    await vi.advanceTimersByTimeAsync(5_000);
+
+    // Just past the downloaded bytes, which the open connection would reach.
+    await settleWithin(stream.seek(32), 0);
+    expect(stream.position).toBe(32);
+    // Going back to what is there still works during the outage.
+    await stream.seek(4);
+    expect(Array.from(await stream.require(4))).toEqual([4, 5, 6, 7]);
+
+    await stream.seek(32);
+    restore();
+    const read = await settleWithin(stream.require(8), 10_000);
+    expect(Array.from(read)).toEqual(Array.from(bytes.subarray(32, 40)));
+  });
+
   it("stays interrupted for a read that only starts waiting later", async () => {
     const { stream } = openOutage();
     await stream.ensure(16);

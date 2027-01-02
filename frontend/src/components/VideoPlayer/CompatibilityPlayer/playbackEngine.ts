@@ -434,7 +434,9 @@ export class CompatibilityPlaybackEngine {
         this.lastPacketTime = landed;
         this.lastPacketEndTime = landed;
         this.options.onSeeked?.(this.pausedMediaTime);
-        await this.pump();
+        // Not awaited: without a network the first packet can take minutes, and
+        // the player holds back pause and further seeks until this one returns.
+        void this.pump();
 
         if (wasPlaying) {
             await this.play();

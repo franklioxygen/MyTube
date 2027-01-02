@@ -976,6 +976,40 @@ describe("CompatibilityPlaybackEngine", () => {
     await engine.destroy();
   });
 
+  it("finishes a seek and can pause while the new position has no data", async () => {
+    // Regression: the seek waited for the first frames, and the player queues
+    // everything pressed meanwhile behind it.
+    const { release } = buildDemuxer({
+      packets: withKeyframes(packetsUpTo(4)),
+      stallAfter: 0,
+    });
+    const snapshots: PlaybackSnapshot[] = [];
+    const engine = new CompatibilityPlaybackEngine(fakeCanvas(), {
+      onChange: (snapshot) => snapshots.push(snapshot),
+    });
+    const latest = () => snapshots[snapshots.length - 1];
+    await engine.load("https://example.test/media");
+    await settle();
+    await engine.play();
+    await runFrames(2);
+
+    await engine.seek(2);
+    await runFrames(2);
+    expect(latest().status).toBe("buffering");
+
+    engine.pause();
+    expect(latest().status).toBe("paused");
+    expect(latest().currentTime).toBeCloseTo(2, 1);
+
+    await engine.play();
+    release();
+    await settle();
+    await runFrames(4);
+    await settle();
+    expect(latest().status).toBe("playing");
+    await engine.destroy();
+  });
+
   it("does not read from the demuxer while a seek is repositioning it", async () => {
     // The decoders' dequeue events fire independently of the render loop, so a
     // pump could start mid-seek and read from a byte stream the demuxer was
