@@ -158,7 +158,8 @@ const VideoSourcesDialog: React.FC<VideoSourcesDialogProps> = ({ videoId, videoT
                     <input ref={inputRef} type="file" hidden accept={VIDEO_INPUT_ACCEPT} onChange={handleFile} data-testid="video-source-input" />
                 </DialogContent>
                 <DialogActions>
-                    {uploading && <Button onClick={() => uploadRef.current?.abort()}>{t('cancel')}</Button>}
+                    {/* Once the server has the whole file, aborting would only hide what it decides. */}
+                    {uploading && <Button disabled={progress >= 100} onClick={() => uploadRef.current?.abort()}>{t('cancel')}</Button>}
                     <Button
                         variant="contained"
                         startIcon={<CloudUpload />}

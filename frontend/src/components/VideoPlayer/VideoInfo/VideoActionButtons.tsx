@@ -373,51 +373,49 @@ const VideoActionButtons: React.FC<VideoActionButtonsProps> = ({
         </Stack>
     );
 
-    if (isMobile) {
-        return (
-            <>
-                <VideoKebabMenuButtons
-                    onPlayWith={canPlay ? (anchor) => setPlayerMenuAnchor(anchor) : undefined}
-                    onShare={handleShare}
-                    onAddToCollection={onAddToCollection}
-                    onDelete={onDelete}
-                    isDeleting={isDeleting}
-                    isTogglingVisibility={isTogglingVisibility}
-                    onToggleVisibility={onToggleVisibility}
-                    isTogglingLock={isTogglingLock}
-                    onToggleLock={onToggleLock}
-                    isReDownloading={isReDownloading}
-                    onReDownload={onReDownload}
-                    onManageSources={handleManageSources}
-                    isLocked={isLocked}
-                    video={video}
-                />
-                <Menu
-                    anchorEl={playerMenuAnchor}
-                    open={Boolean(playerMenuAnchor)}
-                    onClose={handlePlayerMenuClose}
-                    anchorOrigin={{
-                        vertical: 'bottom',
-                        horizontal: 'left',
-                    }}
-                    transformOrigin={{
-                        vertical: 'top',
-                        horizontal: 'left',
-                    }}
-                >
-                    {getAvailablePlayers().map((player) => (
-                        <MenuItem key={player.id} onClick={() => handlePlayerSelect(player.id)}>
-                            {player.labelKey ? t(player.labelKey) : player.name}
-                        </MenuItem>
-                    ))}
-                    <MenuItem onClick={() => handlePlayerSelect('copy')}>{t('copyUrl')}</MenuItem>
-                </Menu>
-                {sourcesDialog}
-            </>
-        );
-    }
+    const mobileButtons = (
+        <>
+            <VideoKebabMenuButtons
+                onPlayWith={canPlay ? (anchor) => setPlayerMenuAnchor(anchor) : undefined}
+                onShare={handleShare}
+                onAddToCollection={onAddToCollection}
+                onDelete={onDelete}
+                isDeleting={isDeleting}
+                isTogglingVisibility={isTogglingVisibility}
+                onToggleVisibility={onToggleVisibility}
+                isTogglingLock={isTogglingLock}
+                onToggleLock={onToggleLock}
+                isReDownloading={isReDownloading}
+                onReDownload={onReDownload}
+                onManageSources={handleManageSources}
+                isLocked={isLocked}
+                video={video}
+            />
+            <Menu
+                anchorEl={playerMenuAnchor}
+                open={Boolean(playerMenuAnchor)}
+                onClose={handlePlayerMenuClose}
+                anchorOrigin={{
+                    vertical: 'bottom',
+                    horizontal: 'left',
+                }}
+                transformOrigin={{
+                    vertical: 'top',
+                    horizontal: 'left',
+                }}
+            >
+                {getAvailablePlayers().map((player) => (
+                    <MenuItem key={player.id} onClick={() => handlePlayerSelect(player.id)}>
+                        {player.labelKey ? t(player.labelKey) : player.name}
+                    </MenuItem>
+                ))}
+                <MenuItem onClick={() => handlePlayerSelect('copy')}>{t('copyUrl')}</MenuItem>
+            </Menu>
+        </>
+    );
 
-    return <>{actionButtons}{sourcesDialog}</>;
+    // One place for both layouts: a resize must not remount a dialog mid-upload.
+    return <>{isMobile ? mobileButtons : actionButtons}{sourcesDialog}</>;
 };
 
 export default VideoActionButtons;

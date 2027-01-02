@@ -32,6 +32,26 @@ describe('VideoActionButtons: video versions', () => {
         expect(screen.getByRole('dialog')).toHaveTextContent('film');
     });
 
+    it('keeps the dialog mounted when the window crosses to the phone layout', async () => {
+        let isPhone = false;
+        const originalMatchMedia = window.matchMedia;
+        window.matchMedia = (query) => ({
+            get matches() { return isPhone; },
+            media: query,
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList;
+        const { rerender } = render(<VideoActionButtons video={film} isDeleting={false} />);
+        fireEvent.click(entry()!);
+        const dialog = await screen.findByRole('dialog');
+
+        isPhone = true;
+        rerender(<VideoActionButtons video={film} isDeleting={false} />);
+        expect(entry()).not.toBeInTheDocument();
+        expect(screen.getByRole('dialog')).toBe(dialog);
+        window.matchMedia = originalMatchMedia;
+    });
+
     it('is not offered to visitors, or for audio and remote items', () => {
         const { rerender } = render(<VideoActionButtons video={{ ...film, mediaType: 'audio' }} isDeleting={false} />);
         expect(entry()).not.toBeInTheDocument();

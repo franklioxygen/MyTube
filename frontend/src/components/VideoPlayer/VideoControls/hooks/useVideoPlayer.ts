@@ -126,9 +126,15 @@ export const useVideoPlayer = ({
     lastStartTimeRetryAtRef.current = 0;
   }, []);
 
-  const isAtOrPastStartTimeRestore = useCallback((time: number, targetTime: number) => {
-    return time + START_TIME_APPLY_TOLERANCE_SECONDS >= targetTime;
-  }, []);
+  // Against the target this file can reach: a position carried over from a
+  // longer version lies past the end of a shorter one. The pending target
+  // itself keeps the full position, for a fallback to the longer file.
+  const isAtOrPastStartTimeRestore = useCallback(
+    (videoElement: HTMLVideoElement, time: number, targetTime: number) =>
+      time + START_TIME_APPLY_TOLERANCE_SECONDS >=
+      clampPlaybackTime(targetTime, videoElement.duration),
+    [clampPlaybackTime]
+  );
 
   const retryPendingStartTimeRestore = useCallback(
     (videoElement: HTMLVideoElement) => {
@@ -138,7 +144,7 @@ export const useVideoPlayer = ({
       }
 
       const currentTime = videoElement.currentTime;
-      if (isAtOrPastStartTimeRestore(currentTime, targetTime)) {
+      if (isAtOrPastStartTimeRestore(videoElement, currentTime, targetTime)) {
         clearPendingStartTimeRestore();
         return;
       }
@@ -164,7 +170,7 @@ export const useVideoPlayer = ({
         return false;
       }
 
-      if (isAtOrPastStartTimeRestore(time, targetTime)) {
+      if (isAtOrPastStartTimeRestore(videoElement, time, targetTime)) {
         clearPendingStartTimeRestore();
         return false;
       }

@@ -23,7 +23,9 @@ export function useVideoSources(videoId: string) {
 
     // The player's menu lists them too. It only gains or loses an entry: what
     // is playing changes when the viewer picks it, or when it is removed.
-    const replace = (data: VideoSourcesResponse) => {
+    const replace = async (data: VideoSourcesResponse) => {
+        // A list request still under way would put the older list back.
+        await queryClient.cancelQueries({ queryKey });
         queryClient.setQueryData(queryKey, data);
         void queryClient.invalidateQueries({ queryKey: videoVariantsQueryKey(videoId) });
     };

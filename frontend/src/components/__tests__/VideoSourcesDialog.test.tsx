@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { AxiosError, AxiosHeaders, CanceledError } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { videoVariantsQueryKey } from '../../hooks/useVideoVariants';
@@ -30,8 +30,8 @@ const refusal = (status: number, error: string) =>
 
 const file = new File(['video'], 'next.mp4', { type: 'video/mp4' });
 
-function renderDialog(sources: VideoSource[] = [source]) {
-    vi.mocked(api.get).mockResolvedValue({ data: { sources } } as never);
+function renderDialog(sources: VideoSource[] = [source], list = Promise.resolve({ data: { sources } })) {
+    vi.mocked(api.get).mockReturnValue(list as never);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const invalidate = vi.spyOn(client, 'invalidateQueries');
     const onClose = vi.fn();
@@ -105,6 +105,33 @@ describe('VideoSourcesDialog', () => {
         fireEvent.click(cancel);
         await waitFor(() => expect(screen.getByRole('button', { name: 'close' })).toBeEnabled());
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('cannot be cancelled once the server is checking the file', async () => {
+        renderDialog();
+        await screen.findAllByRole('listitem');
+        vi.mocked(api.post).mockImplementation((_url, _body, config) => {
+            config!.onUploadProgress!({ loaded: 5, total: 5 } as never);
+            return new Promise(() => {});
+        });
+        choose();
+        expect(await screen.findByText('videoSourcesChecking')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'cancel' })).toBeDisabled();
+    });
+
+    it('keeps an added version when an older list arrives after it', async () => {
+        let answerList!: (response: { data: { sources: VideoSource[] } }) => void;
+        renderDialog([], new Promise((resolve) => { answerList = resolve; }));
+        vi.mocked(api.post).mockResolvedValue({ data: { sources: [source] } } as never);
+        choose();
+        expect(await screen.findByText('film 2160p.mp4')).toBeInTheDocument();
+
+        await act(async () => {
+            answerList({ data: { sources: [] } });
+            // The query cache tells its observers in a later task.
+            await new Promise((resolve) => setTimeout(resolve, 20));
+        });
+        expect(screen.getByText('film 2160p.mp4')).toBeInTheDocument();
     });
 
     it('asks before removing a version', async () => {
