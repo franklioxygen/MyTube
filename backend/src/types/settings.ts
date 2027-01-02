@@ -237,6 +237,9 @@ export interface Settings {
   telegramDownloadEnabled?: boolean;
   telegramNotifyOnSuccess?: boolean;
   telegramNotifyOnFail?: boolean;
+  // Reach Telegram through the proxy of the yt-dlp configuration, whatever
+  // proxyOnlyYoutube says.
+  telegramUseProxy?: boolean;
   twitchClientId?: string;
   twitchClientSecret?: string;
   downloadFilenameMode?: DownloadFilenameMode;
@@ -337,6 +340,7 @@ export const defaultSettings: Settings = {
   telegramDownloadEnabled: false,
   telegramNotifyOnSuccess: true,
   telegramNotifyOnFail: true,
+  telegramUseProxy: false,
   twitchClientId: "",
   twitchClientSecret: "",
   downloadFilenameMode: "legacy",

@@ -375,6 +375,9 @@ export const zh = {
   telegramDownloadEnabled: "允许 Telegram 链接下载",
   telegramNotifyOnSuccess: "成功时通知",
   telegramNotifyOnFail: "失败时通知",
+  telegramUseProxy: "机器人使用代理",
+  telegramUseProxyDescription:
+    "通过 yt-dlp 配置中设置的代理连接 Telegram，即使该代理仅应用于 YouTube。",
   twitchSubscriptions: "Twitch 订阅",
   twitchSettingsDescription:
     "MyTube 会检查你订阅的 Twitch 频道是否有新的 VOD，并在 Twitch 发布后自动下载。",

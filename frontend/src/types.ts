@@ -404,6 +404,7 @@ export interface Settings {
   telegramDownloadEnabled?: boolean;
   telegramNotifyOnSuccess?: boolean;
   telegramNotifyOnFail?: boolean;
+  telegramUseProxy?: boolean;
   twitchClientId?: string;
   twitchClientSecret?: string;
   deploymentSecurity?: DeploymentSecurityModel;

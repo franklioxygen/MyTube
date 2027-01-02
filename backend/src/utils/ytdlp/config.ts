@@ -39,7 +39,12 @@ export function parseYtDlpConfig(configText: string): Record<string, any> {
   const lines = configText.split("\n");
 
   for (const rawLine of lines) {
-    const line = stripConfigComment(rawLine.trim());
+    // `--proxy=URL` is read like `--proxy URL`. The requests MyTube makes itself
+    // look for the proxy by name and would otherwise go out directly.
+    const line = stripConfigComment(rawLine.trim()).replace(
+      /^--proxy=/,
+      "--proxy "
+    );
 
     // Skip empty lines and comments
     if (!line) {

@@ -588,14 +588,18 @@ export const testTelegramNotification = async (
   req: Request,
   res: Response
 ): Promise<void> => {
-  const { botToken, chatId } = req.body;
+  const { botToken, chatId, useProxy } = req.body;
   if (!botToken || !chatId) {
     sendBadRequest(res, "botToken and chatId are required");
     return;
   }
 
   const { TelegramService } = await import("../services/telegramService");
-  const result = await TelegramService.sendTestMessage(botToken, chatId);
+  const result = await TelegramService.sendTestMessage(
+    botToken,
+    chatId,
+    typeof useProxy === "boolean" ? useProxy : undefined
+  );
   if (result.ok) {
     res.json({ success: true });
   } else {

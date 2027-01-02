@@ -347,7 +347,8 @@ Run the two-instance system test, which starts two real backends from throwaway 
 - `POST /api/settings/tags/rename` - Rename tag
   - Body: `{ oldTag: string, newTag: string }`
 - `POST /api/settings/telegram/test` - Send a test Telegram notification
-  - Body: `{ botToken: string, chatId: string }`
+  - Body: `{ botToken: string, chatId: string, useProxy?: boolean }`
+  - `useProxy` sends the test through the configured proxy or directly; omit it to use the saved `telegramUseProxy` setting
 - `GET /api/settings/ytdlp/version` - Report the yt-dlp the backend runs and the latest release on PyPI
   - By default this probes only the local binary and does not contact PyPI
   - Query: `checkLatest=true` explicitly looks up the latest release on PyPI

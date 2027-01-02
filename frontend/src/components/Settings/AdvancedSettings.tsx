@@ -13,6 +13,7 @@ interface AdvancedSettingsProps {
     telegramDownloadEnabled?: boolean;
     telegramNotifyOnSuccess?: boolean;
     telegramNotifyOnFail?: boolean;
+    telegramUseProxy?: boolean;
     onChange: (field: keyof Settings, value: any) => void;
 }
 
@@ -23,6 +24,7 @@ const AdvancedSettings: React.FC<AdvancedSettingsProps> = ({
     telegramDownloadEnabled = false,
     telegramNotifyOnSuccess = true,
     telegramNotifyOnFail = true,
+    telegramUseProxy = false,
     onChange,
 }) => {
     const { t } = useLanguage();
@@ -40,6 +42,7 @@ const AdvancedSettings: React.FC<AdvancedSettingsProps> = ({
             await api.post('/settings/telegram/test', {
                 botToken: telegramBotToken,
                 chatId: telegramChatId,
+                useProxy: telegramUseProxy,
             });
             setTestResult({ type: 'success', message: t('telegramTestSuccess') });
         } catch (error: unknown) {
@@ -121,6 +124,19 @@ const AdvancedSettings: React.FC<AdvancedSettingsProps> = ({
                         }
                         label={t('telegramNotifyOnFail')}
                     />
+                    <FormControlLabel
+                        control={
+                            <Switch
+                                checked={telegramUseProxy}
+                                onChange={(e) => onChange('telegramUseProxy', e.target.checked)}
+                                disabled={!telegramEnabled}
+                            />
+                        }
+                        label={t('telegramUseProxy')}
+                    />
+                    <Typography variant="body2" color="text.secondary">
+                        {t('telegramUseProxyDescription')}
+                    </Typography>
                 </Box>
 
                 <Box>

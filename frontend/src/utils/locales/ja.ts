@@ -390,6 +390,9 @@ export const ja = {
   telegramDownloadEnabled: "Telegramリンクのダウンロードを許可",
   telegramNotifyOnSuccess: "成功時に通知",
   telegramNotifyOnFail: "失敗時に通知",
+  telegramUseProxy: "ボットにプロキシを使用",
+  telegramUseProxyDescription:
+    "yt-dlp 設定のプロキシを経由して Telegram に接続します。プロキシを YouTube のみに適用している場合も使用します。",
   twitchSubscriptions: "Twitch サブスクリプション",
   twitchSettingsDescription:
     "MyTube は登録した Twitch チャンネルの新しい VOD を確認し、Twitch で公開され次第ダウンロードします。",

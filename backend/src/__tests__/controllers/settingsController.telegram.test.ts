@@ -70,8 +70,17 @@ describe("testTelegramNotification", () => {
 
     await testTelegramNotification(req as Request, res as Response);
 
-    expect(mockSendTestMessage).toHaveBeenCalledWith("valid-token", "valid-chat");
+    expect(mockSendTestMessage).toHaveBeenCalledWith("valid-token", "valid-chat", undefined);
     expect(jsonMock).toHaveBeenCalledWith({ success: true });
+  });
+
+  it("should pass on the proxy switch of the form", async () => {
+    req.body = { botToken: "valid-token", chatId: "valid-chat", useProxy: true };
+    mockSendTestMessage.mockResolvedValue({ ok: true });
+
+    await testTelegramNotification(req as Request, res as Response);
+
+    expect(mockSendTestMessage).toHaveBeenCalledWith("valid-token", "valid-chat", true);
   });
 
   it("should return 400 when test message fails", async () => {
