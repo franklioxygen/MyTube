@@ -310,29 +310,29 @@ export class ByteStream {
       return false;
     }
     const reader = this.reader ?? (await this.openReader(epoch));
-    const { done, value } = await this.orStall(reader.read());
-    if (epoch !== this.epoch) {
-      throw new Error("Media read was superseded");
-    }
-    if (done || !value) {
-      if (this.totalSize !== null && this.windowEnd < this.totalSize) {
-        throw new Error("Media connection closed early");
+    for (;;) {
+      const { done, value } = await this.orStall(reader.read());
+      if (epoch !== this.epoch) {
+        throw new Error("Media read was superseded");
       }
-      this.eof = true;
-      return false;
-    }
+      if (done || !value) {
+        if (this.totalSize !== null && this.windowEnd < this.totalSize) {
+          throw new Error("Media connection closed early");
+        }
+        this.eof = true;
+        return false;
+      }
 
-    let bytes = value;
-    if (this.pendingSkip > 0) {
-      const skipped = Math.min(this.pendingSkip, bytes.length);
-      bytes = bytes.subarray(skipped);
+      const skipped = Math.min(this.pendingSkip, value.length);
       this.pendingSkip -= skipped;
+      // Bytes that are only skipped are no progress: returning for them would
+      // restart the retry limit on a connection that never gets past them.
+      if (skipped < value.length) {
+        this.append(value.subarray(skipped));
+        this.delivered = true;
+        return true;
+      }
     }
-    if (bytes.length > 0) {
-      this.append(bytes);
-      this.delivered = true;
-    }
-    return true;
   }
 
   /** `promise`, or a failure once the network has been silent for too long. */

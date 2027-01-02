@@ -210,6 +210,18 @@ describe("ByteStream on an unreliable network", () => {
     ).rejects.toThrow("Failed to fetch");
   });
 
+  it("gives up when a server without Range never gets past the old bytes", async () => {
+    // Every connection restarts at byte 0 and breaks where the last one did.
+    const fake = createFakeMediaFetch(bytes, { ignoreRange: true, dropAfter: 16 });
+    const stream = new ByteStream(URL, { fetchImpl: fake.fetchImpl });
+
+    await expect(
+      settleWithin(stream.require(32), 6 * 60_000)
+    ).rejects.toThrow("network error");
+    // Backing off to one attempt per five seconds.
+    expect(fake.requestedOffsets.length).toBeLessThan(80);
+  });
+
   it("starts over after an outage that outlasted a pause", async () => {
     const { stream, restore } = openOutage();
     stream.startReadAhead(64);
